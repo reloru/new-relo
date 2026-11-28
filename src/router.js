@@ -627,11 +627,12 @@ const PAGE_HANDLERS = {
   "/weather": {
     source: "the National Weather Service",
     load: async ({ env }) => {
-      const [{ data, cache }, burnban] = await Promise.all([loadWeather(env), loadBurnBan(env).catch(NO_BAN)]);
-      return { data, cache, burnban };
+      // The pollen row is optional: a pollen failure drops it, never the page.
+      const [{ data, cache }, burnban, pollen] = await Promise.all([loadWeather(env), loadBurnBan(env).catch(NO_BAN), loadPollen(env).catch(() => null)]);
+      return { data, cache, burnban, pollen };
     },
-    html: (d, lang) => renderHtml(d.data, lang, d.burnban),
-    md: (d, lang) => renderMarkdown(d.data, lang, d.burnban),
+    html: (d, lang) => renderHtml(d.data, lang, d.burnban, d.pollen),
+    md: (d, lang) => renderMarkdown(d.data, lang, d.burnban, d.pollen),
     headers: hubHeaders("/weather"),
   },
   "/hourly": { source: "the National Weather Service", load: weatherData, html: hourlyHtml, md: hourlyMarkdown },

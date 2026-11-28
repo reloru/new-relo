@@ -11,6 +11,7 @@ import { BASE_CSS } from "../assets/base-css.js";
 import { topbar, footer } from "../chrome.js";
 import { JSONLD_SITE, sharedHead } from "../seo.js";
 import { SITE } from "../config.js";
+import { RAIN_POP_MIN } from "../features/weather.js";
 
 const PATH = "/methods";
 
@@ -31,7 +32,9 @@ const SECTIONS = [
     pages: ["/weather", "/hourly", "/alerts"],
     p: [
       ["From the U.S. National Weather Service's public API for Crosby's coordinates (29.9119, -95.0608). The site keeps the latest copy and refreshes it on a schedule; each page shows when it was last refreshed.", "Del API público del Servicio Meteorológico Nacional de EE. UU. para las coordenadas de Crosby (29.9119, -95.0608). El sitio guarda la copia más reciente y la actualiza periódicamente; cada página muestra cuándo se actualizó."],
-      ["\"Now\" is the forecast hour that covers the current time, not the first hour NWS lists, which can lag the clock by an hour or more.", "\"Ahora\" es la hora del pronóstico que abarca la hora actual, no la primera hora que lista el NWS, que puede ir una hora o más atrás del reloj."],
+      ["The temperature at the top of the weather page is NWS's forecast for the hour that covers the current time, not a thermometer reading. NWS lists hours from when it made the forecast, which can be an hour or more behind the clock, so the site picks the hour by the time.", "La temperatura en la parte superior de la página del clima es el pronóstico del NWS para la hora que abarca el momento actual, no la lectura de un termómetro. El NWS lista las horas desde que hizo el pronóstico, que puede ir una hora o más atrás del reloj, así que el sitio elige la hora por el reloj."],
+      ["\"Feels like\" is the heat index or the wind chill, worked out with NWS's own formulas from the forecast temperature, humidity and wind. The hourly strip shows it only when some hour feels noticeably different from the air temperature. Phone apps use their own formulas and can read a few degrees apart.", "La \"sensación térmica\" es el índice de calor o la sensación por viento, calculados con las fórmulas del propio NWS a partir de la temperatura, la humedad y el viento del pronóstico. La franja por hora la muestra solo cuando alguna hora se siente notablemente distinta a la temperatura del aire. Las apps del teléfono usan sus propias fórmulas y pueden variar unos grados."],
+      [`A chance of rain is NWS's probability of precipitation: the chance that at least 0.01 inch falls at a given spot in Crosby during that hour or period. "Rain in the forecast" lists every period NWS words as rain, showers, thunderstorms, drizzle, sleet or snow, or gives a chance of ${RAIN_POP_MIN}% or more. The wording counts because NWS writes "slight chance" for some periods it scores just under ${RAIN_POP_MIN}%.`, `La probabilidad de lluvia es la probabilidad de precipitación del NWS: la probabilidad de que caiga al menos 0.01 pulgada en un punto dado de Crosby durante esa hora o periodo. "Lluvia en el pronóstico" lista cada periodo que el NWS describe con lluvia, chubascos, tormentas, llovizna, aguanieve o nieve, o con una probabilidad de ${RAIN_POP_MIN}% o más. La descripción cuenta porque el NWS escribe "ligera probabilidad" en algunos periodos que califica justo debajo de ${RAIN_POP_MIN}%.`],
       ["Active alerts are the ones NWS lists for Crosby's point. This site is not an alerting service: rely on official warnings, a weather radio or Wireless Emergency Alerts.", "Las alertas activas son las que el NWS lista para el punto de Crosby. Este sitio no es un servicio de alertas: confía en los avisos oficiales, un radio meteorológico o las Alertas Inalámbricas de Emergencia."],
     ],
   },
@@ -66,16 +69,16 @@ const SECTIONS = [
   },
   {
     h: ["Air quality and UV", "Calidad del aire y UV"],
-    pages: ["/air"],
+    pages: ["/air", "/weather"],
     p: [
-      ["The air-quality index is measured by EPA/AirNow monitors for the Houston reporting area that includes Crosby. When AirNow is not reporting, a modeled index for Crosby's coordinates from Open-Meteo is shown instead and labeled \"modeled\" wherever it appears.", "El índice de calidad del aire lo miden los monitores de EPA/AirNow para el área de reporte de Houston que incluye a Crosby. Cuando AirNow no reporta, se muestra en su lugar un índice modelado de Open-Meteo para las coordenadas de Crosby, marcado como \"modelado\" donde aparece."],
-      ["The UV index is EPA's forecast. When EPA's hourly product is unavailable, the site shows EPA's daily peak instead, for the date it was issued.", "El índice UV es el pronóstico de la EPA. Cuando el producto por hora de la EPA no está disponible, el sitio muestra el pico diario de la EPA, para la fecha en que se emitió."],
+      ["The air-quality index is measured by EPA/AirNow monitors for the Houston reporting area that includes Crosby. Crosby has no monitor of its own, so each pollutant is read from the nearest monitor reporting it, some miles away; the air quality page names each one. When AirNow is not reporting, a modeled index for Crosby's coordinates from Open-Meteo is shown instead and labeled \"modeled\" wherever it appears.", "El índice de calidad del aire lo miden los monitores de EPA/AirNow para el área de reporte de Houston que incluye a Crosby. Crosby no tiene monitor propio, así que cada contaminante se toma del monitor más cercano que lo reporta, a algunas millas; la página de calidad del aire nombra cada uno. Cuando AirNow no reporta, se muestra en su lugar un índice modelado de Open-Meteo para las coordenadas de Crosby, marcado como \"modelado\" donde aparece."],
+      ["The UV index is EPA's forecast for Crosby's ZIP code. The weather page shows the day's forecast peak, and tomorrow's once today's daytime forecast has passed. When EPA's hourly product is unavailable, the site shows EPA's daily peak instead, for the date it was issued.", "El índice UV es el pronóstico de la EPA para el código postal de Crosby. La página del clima muestra el pico previsto del día, y el de mañana cuando ya pasó el pronóstico diurno de hoy. Cuando el producto por hora de la EPA no está disponible, el sitio muestra el pico diario de la EPA, para la fecha en que se emitió."],
     ],
   },
   {
     h: ["Pollen and mold", "Polen y moho"],
-    pages: ["/pollen"],
-    p: [["The Houston Health Department's measured count, published weekday mornings, on the National Allergy Bureau scale. It is a real measurement for the Houston area, not a forecast; weekends and holidays carry the last count.", "El conteo medido del Departamento de Salud de Houston, publicado las mañanas entre semana, en la escala del National Allergy Bureau. Es una medición real para el área de Houston, no un pronóstico; los fines de semana y feriados muestran el último conteo."]],
+    pages: ["/pollen", "/weather"],
+    p: [["The Houston Health Department's measured count, published weekday mornings, on the National Allergy Bureau scale. It is a real measurement for the Houston area, not a forecast; weekends and holidays carry the last count, and the weather page names its day. The weather page's pollen row is the highest of the tree, weed and grass categories; mold is its own row.", "El conteo medido del Departamento de Salud de Houston, publicado las mañanas entre semana, en la escala del National Allergy Bureau. Es una medición real para el área de Houston, no un pronóstico; los fines de semana y feriados muestran el último conteo, y la página del clima dice de qué día es. La fila de polen de la página del clima es la categoría más alta entre árboles, malezas y pastos; el moho tiene su propia fila."]],
   },
   {
     h: ["Burn bans", "Prohibiciones de quemas"],

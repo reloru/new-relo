@@ -80,9 +80,29 @@ lacks(air, "2026-11-10 22:00 CST", "/air: AirNow's raw stamp");
 lacks(air, " , ", "/air: a space before a comma");
 has(await page("/air", "text/markdown"), "Measured Nov 10, 2026, 10:00 PM CT.", "/air as Markdown: the reading's time");
 
+has(air, '<span class="psite">Clinton</span>', "/air: a measured reading names its monitor");
+
+// /weather against the fixture, whose clock is Tue Nov 10, 2026, 10:20 PM CST.
 const weatherMd = await page("/weather", "text/markdown");
-has(weatherMd, "Air 60 (Moderate, Clinton monitor)", "/weather as Markdown: a measured reading names its monitor");
+has(weatherMd, "- [Air quality](https://crosbynews.com/air): Moderate (60)\n", "/weather as Markdown: the air row, linked to /air");
 lacks(weatherMd, "modeled", "/weather as Markdown: a measured reading called modeled");
+// The evening: today's daytime period is gone, so the high is tomorrow's.
+has(weatherMd, "**63°F**, Chance Showers And Thunderstorms. Feels like 63°. Low 60°, high tomorrow 77°.", "/weather as Markdown: now, feels like, then tonight's low and tomorrow's high");
+// Monday is 16% but NWS words it as a rain chance; Veterans Day (11%, patchy fog) is not.
+has(
+  weatherMd,
+  "## Rain in the forecast\n- Tonight: 66%, Showers And Thunderstorms Likely\n- Saturday Night: 22%, Slight Chance Rain Showers\n- Sunday: 38%, Chance Rain Showers\n- Sunday Night: 30%, Chance Showers And Thunderstorms then Slight Chance Showers And Thunderstorms\n- Monday: 16%, Slight Chance Rain Showers\n\n",
+  "/weather as Markdown: every period NWS words as rain, and nothing else",
+);
+// hourly[0] starts at 9 PM; the hour covering the clock is 10 PM.
+has(weatherMd, "| --- | --- | --- | --- |\n| 10 PM | 63°F | Chance Showers And Thunderstorms | 32% |\n", "/weather as Markdown: the 12 hours start at the hour covering the clock");
+has(weatherMd, "- [Pollen](https://crosbynews.com/pollen): Low\n- [Mold](https://crosbynews.com/pollen): Heavy\n", "/weather as Markdown: the worst pollen group and mold, from today's count");
+lacks(weatherMd, "UV", "/weather as Markdown: a UV row with no UV data");
+const weatherHtml = await page("/weather");
+has(weatherHtml, '<span class="hour-time">10 PM</span>', "/weather: the strip starts at 10 PM");
+lacks(weatherHtml, '<span class="hour-time">9 PM</span>', "/weather: the strip shows the hour already gone");
+has(weatherHtml, '<dt><a href="/pollen">Pollen</a></dt><dd>Low</dd>', "/weather: the pollen row links /pollen");
+has(await page("/es/weather"), '<dt><a href="/es/pollen">Polen</a></dt><dd>Bajo</dd>', "/es/weather: the pollen row links /es/pollen");
 
 // Lake Houston (HSJT2) has no flood categories in the fixture.
 const water = await page("/water");
@@ -106,7 +126,25 @@ lacks(home, "Fast, ad-free", "/: a sales word in the description");
 const weather = JSON.parse(h.kv.store.get("weather"));
 weather.aqi = { ...weather.aqi, measured: false, source: "open-meteo", observed: null, dominantSite: null };
 h.kv.store.set("weather", JSON.stringify(weather));
-has(await page("/weather", "text/markdown"), "Air 60 (Moderate, modeled)", "/weather as Markdown: the fallback reading says modeled");
+has(await page("/weather", "text/markdown"), "- [Air quality](https://crosbynews.com/air): Moderate (60), modeled\n", "/weather as Markdown: the fallback reading says modeled");
+
+// A weekend: the latest pollen count is Friday's, and the row says so. Weeds
+// are the worst group in this count, though trees come first.
+const pollen = JSON.parse(h.kv.store.get("pollen"));
+h.kv.store.set("pollen", JSON.stringify({ ...pollen, countDate: "2026-11-06", groups: { ...pollen.groups, tree: { category: "None", count: 0 }, weed: { category: "Medium", count: 30 } } }));
+has(await page("/weather", "text/markdown"), "- [Pollen](https://crosbynews.com/pollen): Medium (Friday's count)\n", "/weather as Markdown: the worst pollen group, and an older count names its day");
+has(await page("/es/weather", "text/markdown"), "- [Polen](https://crosbynews.com/es/pollen): Medio (conteo del viernes)\n", "/es/weather as Markdown: an older pollen count names its day");
+h.kv.store.set("pollen", JSON.stringify(pollen));
+
+// EPA's UV for tomorrow (the evening shows tomorrow's peak): 4 at noon, 5 at 1 PM.
+weather.uv = { hourly: [{ date: "2026-11-11", hour: 12, value: 4 }, { date: "2026-11-11", hour: 13, value: 5 }, { date: "2026-11-11", hour: 14, value: 3 }] };
+// A dry week: no period worded as rain or at 20% or more.
+weather.periods = weather.periods.map((p) => ({ ...p, shortForecast: "Sunny", probabilityOfPrecipitation: { value: 10 } }));
+h.kv.store.set("weather", JSON.stringify(weather));
+const dryMd = await page("/weather", "text/markdown");
+has(dryMd, "- Peak UV tomorrow: Moderate (5)\n", "/weather as Markdown: tomorrow's UV peak in the evening");
+has(dryMd, "## Rain in the forecast\nNo rain in the forecast through Tuesday.\n", "/weather as Markdown: a dry forecast names the last day it covers");
+has(await page("/es/weather"), '<p class="rain-none">No hay lluvia en el pronóstico hasta el martes.</p>', "/es/weather: a dry forecast names the last day it covers");
 
 if (failures.length) {
   console.error(`Display checks failed (${failures.length}):\n  ${failures.join("\n  ")}`);
