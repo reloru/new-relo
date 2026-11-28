@@ -128,11 +128,12 @@ weather.aqi = { ...weather.aqi, measured: false, source: "open-meteo", observed:
 h.kv.store.set("weather", JSON.stringify(weather));
 has(await page("/weather", "text/markdown"), "- [Air quality](https://crosbynews.com/air): Moderate (60), modeled\n", "/weather as Markdown: the fallback reading says modeled");
 
-// A weekend: the latest pollen count is Friday's, and the row says so.
+// A weekend: the latest pollen count is Friday's, and the row says so. Weeds
+// are the worst group in this count, though trees come first.
 const pollen = JSON.parse(h.kv.store.get("pollen"));
-h.kv.store.set("pollen", JSON.stringify({ ...pollen, countDate: "2026-11-06" }));
-has(await page("/weather", "text/markdown"), "- [Pollen](https://crosbynews.com/pollen): Low (Friday's count)\n", "/weather as Markdown: an older pollen count names its day");
-has(await page("/es/weather", "text/markdown"), "- [Polen](https://crosbynews.com/es/pollen): Bajo (conteo del viernes)\n", "/es/weather as Markdown: an older pollen count names its day");
+h.kv.store.set("pollen", JSON.stringify({ ...pollen, countDate: "2026-11-06", groups: { ...pollen.groups, tree: { category: "None", count: 0 }, weed: { category: "Medium", count: 30 } } }));
+has(await page("/weather", "text/markdown"), "- [Pollen](https://crosbynews.com/pollen): Medium (Friday's count)\n", "/weather as Markdown: the worst pollen group, and an older count names its day");
+has(await page("/es/weather", "text/markdown"), "- [Polen](https://crosbynews.com/es/pollen): Medio (conteo del viernes)\n", "/es/weather as Markdown: an older pollen count names its day");
 h.kv.store.set("pollen", JSON.stringify(pollen));
 
 // EPA's UV for tomorrow (the evening shows tomorrow's peak): 4 at noon, 5 at 1 PM.
