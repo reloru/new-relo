@@ -153,12 +153,11 @@ export function outdoorRows(data, pollen, lang) {
     rows.push({ label: T(lang, "Air quality", "Calidad del aire"), href: href("/air"), value: `${aqiCategory(aqi.usAqi, lang)} (${aqi.usAqi})${aqi.measured ? "" : `, ${T(lang, "modeled", "modelado")}`}` });
   }
   if (pollen?.countDate && pollen.groups) {
-    const note = pollenCountNote(pollen.countDate, lang);
-    const withNote = (v) => (note ? `${v} (${note})` : v);
+    const note = pollenCountNote(pollen.countDate, lang) || undefined;
     const worst = ["tree", "weed", "grass"].map((k) => pollen.groups[k]).filter(Boolean)
       .reduce((a, b) => (!a || pollenCatRank(b.category) > pollenCatRank(a.category) ? b : a), null);
-    if (worst) rows.push({ label: T(lang, "Pollen", "Polen"), href: href("/pollen"), value: withNote(pollenCatLabel(worst.category, lang)) });
-    if (pollen.groups.mold) rows.push({ label: T(lang, "Mold", "Moho"), href: href("/pollen"), value: withNote(pollenCatLabel(pollen.groups.mold.category, lang)) });
+    if (worst) rows.push({ label: T(lang, "Pollen", "Polen"), href: href("/pollen"), value: pollenCatLabel(worst.category, lang), note });
+    if (pollen.groups.mold) rows.push({ label: T(lang, "Mold", "Moho"), href: href("/pollen"), value: pollenCatLabel(pollen.groups.mold.category, lang), note });
   }
   const sun = sunTimesForCtDate(Date.now());
   if (sun) {
@@ -244,7 +243,7 @@ export function renderOutdoors(data, pollen, lang) {
   return `<section class="card">
     <h2>${T(lang, "Sun, air and pollen", "Sol, aire y polen")}</h2>
     <dl class="facts">
-${rows.map((r) => `      <div><dt>${r.href ? `<a href="${r.href}">${esc(r.label)}</a>` : esc(r.label)}</dt><dd>${esc(r.value)}</dd></div>`).join("\n")}
+${rows.map((r) => `      <div><dt>${r.href ? `<a href="${r.href}">${esc(r.label)}</a>` : esc(r.label)}</dt><dd>${esc(r.value)}${r.note ? `<span class="note">${esc(r.note)}</span>` : ""}</dd></div>`).join("\n")}
     </dl>
   </section>`;
 }
@@ -337,10 +336,11 @@ ${JSONLD_SITE}
   .hour-pop { font-size:0.75rem; color:var(--muted); white-space:nowrap; }
   .hour-pop.wet { color:var(--link); font-weight:700; }
 
-  .facts { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:0 1.5rem; margin:0; }
+  .facts { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:0 1.5rem; margin:0; }
   .facts div { display:flex; justify-content:space-between; gap:1rem; padding:0.4rem 0; border-top:1px solid var(--line); }
   .facts dt { color:var(--muted); }
   .facts dd { margin:0; font-weight:700; text-align:right; }
+  .facts dd .note { display:block; font-size:0.78rem; font-weight:400; color:var(--muted); }
 
   .periods { display:grid; gap:0.75rem; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); }
   .period { background:var(--card); border-radius:12px; padding:0.85rem 1rem; box-shadow:0 1px 3px rgba(0,0,0,0.07); }
@@ -437,7 +437,7 @@ export function renderMarkdown(data, lang, burnban, pollen) {
   const rows = outdoorRows(data, pollen, lang);
   if (rows.length) {
     out.push(T(lang, "## Sun, air and pollen", "## Sol, aire y polen"));
-    for (const r of rows) out.push(`- ${r.href ? `[${r.label}](${SITE}${r.href})` : r.label}: ${r.value}`);
+    for (const r of rows) out.push(`- ${r.href ? `[${r.label}](${SITE}${r.href})` : r.label}: ${r.value}${r.note ? ` (${r.note})` : ""}`);
     out.push("");
   }
 

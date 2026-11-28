@@ -134,6 +134,7 @@ const pollen = JSON.parse(h.kv.store.get("pollen"));
 h.kv.store.set("pollen", JSON.stringify({ ...pollen, countDate: "2026-11-06", groups: { ...pollen.groups, tree: { category: "None", count: 0 }, weed: { category: "Medium", count: 30 } } }));
 has(await page("/weather", "text/markdown"), "- [Pollen](https://crosbynews.com/pollen): Medium (Friday's count)\n", "/weather as Markdown: the worst pollen group, and an older count names its day");
 has(await page("/es/weather", "text/markdown"), "- [Polen](https://crosbynews.com/es/pollen): Medio (conteo del viernes)\n", "/es/weather as Markdown: an older pollen count names its day");
+has(await page("/weather"), '<dt><a href="/pollen">Mold</a></dt><dd>Heavy<span class="note">Friday\'s count</span></dd>', "/weather: the count's day sits under the value");
 h.kv.store.set("pollen", JSON.stringify(pollen));
 
 // EPA's UV for tomorrow (the evening shows tomorrow's peak): 4 at noon, 5 at 1 PM.
