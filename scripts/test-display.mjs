@@ -159,7 +159,7 @@ has(uv, '<p class="uv-sub">Peak tomorrow, Wednesday, Nov 11</p>', "/uv: whose pe
 has(uv, "<p>Protection needed. Seek shade during late morning through mid-afternoon.", "/uv: the EPA guidance for 3 to 7");
 has(uv, '<li class="b-mod"><span>1 PM</span><span class="bar"><span style="width:100%"></span></span><span class="v"><strong>5</strong>Moderate</span></li>', "/uv: the 1 PM hour");
 has(uv, '<li class="b-low"><span>2 PM</span><span class="bar"><span style="width:60%"></span></span><span class="v"><strong>3</strong>Moderate</span></li>'.replace("b-low", "b-mod"), "/uv: the 2 PM hour, scaled against the peak");
-has(await page("/es/uv"), '<p class="uv-sub">Pico de mañana, Miércoles 11 de nov</p>', "/es/uv: whose peak it is");
+has(await page("/es/uv"), '<p class="uv-sub">Pico de mañana, miércoles 11 de nov</p>', "/es/uv: whose peak it is");
 has(await page("/uv", "text/markdown"), "**Peak tomorrow, Wednesday, Nov 11: 5 (Moderate)**", "/uv as Markdown: the peak");
 has(dryMd, "## Rain in the forecast\nNo rain in the forecast through Tuesday.\n", "/weather as Markdown: a dry forecast names the last day it covers");
 has(await page("/es/weather"), '<p class="rain-none">No hay lluvia en el pronóstico hasta el martes.</p>', "/es/weather: a dry forecast names the last day it covers");

@@ -47,8 +47,8 @@ const uvLevel = (v) => (v >= 11 ? "ext" : v >= 8 ? "vhigh" : v >= 6 ? "high" : v
 const uvClass = (v) => `u-${uvLevel(v)}`;
 
 const loc = (lang) => (lang === "es" ? "es-MX" : "en-US");
-const capFirst = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
-const dayName = (date, lang) => capFirst(new Date(`${date}T18:00:00Z`).toLocaleDateString(loc(lang), { timeZone: "UTC", weekday: "long", month: "short", day: "numeric" }));
+// Always used after a comma, so Spanish keeps its lowercase weekday.
+const dayName = (date, lang) => new Date(`${date}T18:00:00Z`).toLocaleDateString(loc(lang), { timeZone: "UTC", weekday: "long", month: "short", day: "numeric" });
 const hourName = (h, lang) => new Date(Date.UTC(2000, 0, 1, h)).toLocaleString(loc(lang), { timeZone: "UTC", hour: "numeric" });
 
 // What the page shows: the forecast day (tomorrow once today's daytime
