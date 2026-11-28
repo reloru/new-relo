@@ -294,8 +294,8 @@ export function apiPollen(data) {
 }
 
 export function pollenHtml(data, lang) {
-  const title = T(lang, "Pollen &amp; Mold", "Polen y moho");
-  const titlePlain = T(lang, "Pollen & Mold", "Polen y moho");
+  const title = T(lang, "Crosby, TX Pollen and Mold Count", "Conteo de polen y moho de Crosby, TX");
+  const titlePlain = title;
   const desc = T(
     lang,
     "The Houston Health Department's measured daily pollen and mold count for the Houston / Crosby, TX area: tree, weed and grass pollen and mold spores.",
@@ -323,7 +323,7 @@ export function pollenHtml(data, lang) {
 <html lang="${T(lang, "en", "es-MX")}">
 <head>
 <meta charset="utf-8">
-<title>${title} &mdash; Crosby, TX &mdash; crosbynews.com</title>
+<title>${title} &mdash; crosbynews.com</title>
 <meta name="description" content="${esc(desc)}">
 <meta property="og:title" content="${title}">
 <meta property="og:description" content="${esc(desc)}">
@@ -433,7 +433,7 @@ ${footer({ page: "/pollen", lang, source: T(lang, `Pollen and mold count measure
 export function pollenMarkdown(data, lang) {
   const hasCount = data.countDate && Object.keys(data.groups ?? {}).length > 0;
   const out = [
-    `# ${T(lang, "Pollen & Mold", "Polen y moho")}`,
+    `# ${T(lang, "Crosby, TX Pollen and Mold Count", "Conteo de polen y moho de Crosby, TX")}`,
     "",
     `_${T(
       lang,
