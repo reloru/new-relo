@@ -75,15 +75,13 @@ export const addDays = (day, k) => {
   const [y, m, d] = day.split("-").map(Number);
   return new Date(Date.UTC(y, m - 1, d + k, 12)).toISOString().slice(0, 10);
 };
-// The instant Central midnight opens `day`: 05:00 UTC under daylight time,
-// 06:00 UTC under standard time.
+// The instant Central midnight opens `day`. Under daylight time that is 05:00
+// UTC; under standard time 05:00 UTC is still 11 PM the day before, and
+// midnight is an hour later.
 export function ctMidnight(day) {
   const [y, m, d] = day.split("-").map(Number);
-  for (const h of [5, 6]) {
-    const t = Date.UTC(y, m - 1, d, h);
-    if (new Date(t).toLocaleString("en-GB", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }) === `${String(d).padStart(2, "0")}/${String(m).padStart(2, "0")}/${y}, 00:00`) return t;
-  }
-  return Date.UTC(y, m - 1, d, 6);
+  const t = Date.UTC(y, m - 1, d, 5);
+  return new Date(t).toLocaleDateString("en-CA", { timeZone: TZ }) === day ? t : t + 3600e3;
 }
 
 export async function loadRain(env) {
