@@ -131,7 +131,10 @@ has(lake, '<time datetime="2001-07-11">Jul 11, 2001</time></td><td class="num">1
 has(lake, '<td class="num">595 (#)</td><td class="num">3.7</td>', "a count is marked (#)");
 has(lake, '<tr><td>2001</td><td class="num">2</td><td class="num">2</td><td class="num">1,588 · 595 (#)</td><td class="num">3.7</td></tr>', "a year mixing a count with an MPN shows both, apart");
 has(lake, '<tr><td>2026</td><td class="num">2</td><td class="num">2</td><td class="num">59</td><td class="num">9.9</td></tr>', "the 2026 summary");
-has(lake, "that suggests a meter left in the water for a day", "the limits are printed");
+has(lake, "so the newest result here can be half a year old", "the limits are printed");
+has(lake, 'A range (low–high) means TCEQ published several results that day.', "how to read a range");
+has(lake, 'href="/methods#samples"', "the samples link to their methods section");
+has(await (await h.get("/methods")).text(), "that suggests a meter left in the water for a day", "the day-long meter readings are explained on /methods");
 has(lake, 'href="https://www.waterqualitydata.us/provider/STORET/TCEQMAIN/TCEQMAIN-11212/"', "the station links to the portal");
 lacks(lake, "Cedar Bayou at US 90", "Lake Houston's page shows only its own station");
 lacks(lake, "Luce Bayou at the Grand Parkway", "Luce Bayou has no gauge page");

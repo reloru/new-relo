@@ -16,6 +16,7 @@
 
 import { T } from "../i18n.js";
 import { esc } from "../lib/format.js";
+import { SITE } from "../config.js";
 
 // `lid` is the river gauge whose page shows the station; null shows it on
 // /fishing only.
@@ -206,17 +207,17 @@ const intro = (lang) =>
     "Muestras de agua tomadas por el programa de monitoreo de la Comisión de Calidad Ambiental de Texas y publicadas en el Water Quality Portal: bacterias (E. coli), oxígeno disuelto y claridad medida como profundidad Secchi (hasta qué profundidad se ve un disco blanco y negro). Son resultados fechados, no lecturas en vivo.",
   );
 
-// What the numbers cannot tell you. Printed wherever the samples are shown.
+// What a reader needs beside the table: how old the results are, what one
+// result can say, and how to read a cell. How same-day duplicates and
+// day-long meter deployments are handled is on /methods#samples.
 export function waterSampleLimits(lang) {
   return [
     T(lang, "Each value is one result from one day, published by TCEQ months after the sample was taken, so the newest result here can be half a year old.", "Cada valor es un resultado de un día, publicado por la TCEQ meses después de tomar la muestra, así que el resultado más reciente aquí puede tener medio año."),
     T(lang, "Bacteria counts swing widely from day to day and after rain; a single result is a snapshot, not a verdict on the water. This site does not compare results with Texas water-quality standards.", "Los conteos de bacterias varían mucho de un día a otro y después de la lluvia; un solo resultado es una instantánea, no un veredicto sobre el agua. Este sitio no compara los resultados con las normas de calidad del agua de Texas."),
-    T(lang, "Where TCEQ published more than one result for a measure on the same day without saying what separates them, the range is shown (low–high). Oxygen can differ with depth, and the portal does not say at what depth each reading was taken.", "Cuando la TCEQ publicó más de un resultado de una medida el mismo día sin decir qué los distingue, se muestra el rango (bajo–alto). El oxígeno puede variar con la profundidad, y el portal no dice a qué profundidad se tomó cada lectura."),
-    T(lang, "On some days TCEQ published several oxygen values from one sampling activity, with a count of readings (96 or 144) that suggests a meter left in the water for a day, and nothing naming which value is which. That day's oxygen is left out here; its E. coli and clarity are kept, and a day with nothing else measured is not listed.", "Algunos días la TCEQ publicó varios valores de oxígeno de una misma actividad de muestreo, con un conteo de lecturas (96 o 144) que sugiere un medidor dejado en el agua un día, sin indicar cuál valor es cuál. El oxígeno de ese día se omite aquí; se conservan su E. coli y su claridad, y un día sin otra medida no aparece."),
-    T(lang, "The portal publishes these results as plain numbers, without less-than or greater-than flags, so a value at the edge of a lab method's range is shown as published.", "El portal publica estos resultados como números simples, sin indicadores de menor que o mayor que, así que un valor en el límite del rango de un método de laboratorio se muestra tal como se publicó."),
-    T(lang, "E. coli is in MPN (most probable number) per 100 mL; values marked (#) were published as a count per 100 mL instead, and are kept apart. A dash means the measure was not taken that day.", "El E. coli está en NMP (número más probable) por 100 mL; los valores marcados (#) se publicaron como un conteo por 100 mL y se muestran aparte. Un guion significa que la medida no se tomó ese día."),
+    T(lang, "E. coli is in MPN (most probable number) per 100 mL; values marked (#) were published as a count per 100 mL instead, and are kept apart. A range (low–high) means TCEQ published several results that day. A dash means the measure was not taken that day.", "El E. coli está en NMP (número más probable) por 100 mL; los valores marcados (#) se publicaron como un conteo por 100 mL y se muestran aparte. Un rango (bajo–alto) significa que la TCEQ publicó varios resultados ese día. Un guion significa que la medida no se tomó ese día."),
   ];
 }
+const methodsLine = (lang) => T(lang, "How same-day results and day-long meter readings are handled", "Cómo se manejan los resultados del mismo día y las lecturas de medidores de un día entero");
 
 const span1 = (s, lang) => T(lang, `${s.visits.toLocaleString("en-US")} sampling days from ${dayText(s.first, lang)} to ${dayText(s.last, lang)}.`, `${s.visits.toLocaleString("es-MX")} días de muestreo del ${dayText(s.first, lang)} al ${dayText(s.last, lang)}.`);
 const hasAny = (stations) => Array.isArray(stations) && stations.some((s) => s.visits);
@@ -275,6 +276,7 @@ export function waterSamplesHtml(stations, lang, opts = {}) {
     <ul class="limits">
 ${waterSampleLimits(lang).map((n) => `      <li>${esc(n)}</li>`).join("\n")}
     </ul>
+    <p class="note"><a href="${lang === "es" ? "/es/methods" : "/methods"}#samples">${esc(methodsLine(lang))}</a></p>
   </section>`;
 }
 
@@ -298,6 +300,6 @@ export function waterSamplesMarkdown(stations, lang, opts = {}) {
     }
     out.push(`${T(lang, "Station", "Estación")}: ${wqStationUrl(s.id)}`, "");
   }
-  out.push(`### ${T(lang, "About these samples", "Sobre estas muestras")}`, "", ...waterSampleLimits(lang).map((n) => `- ${n}`), "");
+  out.push(`### ${T(lang, "About these samples", "Sobre estas muestras")}`, "", ...waterSampleLimits(lang).map((n) => `- ${n}`), "", `${methodsLine(lang)}: ${SITE}${lang === "es" ? "/es/methods" : "/methods"}#samples`, "");
   return out;
 }

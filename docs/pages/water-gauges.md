@@ -73,10 +73,10 @@ stages, so its crest table has no comparison column.
   peak flows still show where USGS published them (Sheldon, 2021 onward).
 - **River flood warnings: live since 2026-11-12, archive before.** The cron
   files them from NWS's own flood products (`recordRiverWarnings()`,
-  `docs/ops/record.md`); earlier ones come from the IEM archive. The page says
-  both, with the start date (`RIVER_WARNINGS_OBSERVED_FROM`), and prints the
-  earliest gauge warning in the record (computed) so a gap before it is not
-  read as "no flooding".
+  `docs/ops/record.md`); earlier ones come from the IEM archive. The page
+  prints only the limit, the earliest gauge warning in the record (computed),
+  so a gap before it is not read as "no flooding"; where the warnings come
+  from is on `/methods#water` and `/methods#history`.
 
 ## Data and failure
 

@@ -18,7 +18,7 @@ import { BASE_CSS } from "../assets/base-css.js";
 import { HOME_SCRIPT } from "../assets/client-scripts.js";
 import { topbar, footer } from "../chrome.js";
 import { JSONLD_SITE, sharedHead } from "../seo.js";
-import { uvPeakOn, uvCategory, aqiCategory, aqiSourceNote } from "./air.js";
+import { uvPeakOn, uvCategory, aqiCategory } from "./air.js";
 import { waterCatLabel, waterCatClass, WATER_FLOOD_CATS, WATER_CAT_ORDER } from "./water.js";
 import { tropicsStormLine, tropicsDisturbanceLine, tropicsWatchPeak, tropicsWatchAreas } from "./tropics.js";
 import { alertsBanner, ALERT_BANNER_CSS, alertRank, alertSummaryLine } from "./alerts.js";
@@ -211,8 +211,8 @@ export function glanceExplainers(lang, aqi) {
   const items = [
     T(
       lang,
-      "<strong>Feels like</strong> is the heat index or wind chill, worked out with the National Weather Service's formulas. It is shown only where it adds something. The table lists it when the highest value forecast for the rest of today is at or above the day's high. The top of the page shows it beside the temperature when the current hour feels noticeably different from the air temperature. Phone apps use their own formulas and often read a few degrees cooler on humid days.",
-      "<strong>Sensación térmica</strong>: el índice de calor o la sensación por viento, calculados con las fórmulas del Servicio Meteorológico Nacional. Solo se muestra donde aporta algo. La tabla la incluye cuando el valor más alto previsto para lo que resta del día iguala o supera la máxima del día. Arriba de la página aparece junto a la temperatura cuando la hora actual se siente notablemente distinta a la temperatura del aire. Las apps del teléfono usan sus propias fórmulas y suelen marcar unos grados menos en días húmedos."
+      "<strong>Feels like</strong> is the heat index or wind chill: how warm or cold the air feels once humidity or wind is counted. It is shown only where it adds something. Phone apps use their own formulas and often read a few degrees cooler on humid days.",
+      "<strong>Sensación térmica</strong>: el índice de calor o la sensación por viento, es decir, qué tan caliente o frío se siente el aire contando la humedad o el viento. Solo se muestra donde aporta algo. Las apps del teléfono usan sus propias fórmulas y suelen marcar unos grados menos en días húmedos."
     ),
     T(
       lang,
@@ -233,7 +233,7 @@ export function glanceExplainers(lang, aqi) {
       lang,
       "<strong>Air quality</strong> is the U.S. Air Quality Index right now, on a scale of 0 to 500. 0 to 50 is good, 51 to 100 moderate, 101 to 150 unhealthy for sensitive groups, and anything above 150 unhealthy for everyone.",
       "<strong>Calidad del aire</strong>: el Índice de Calidad del Aire de EE. UU. en este momento, en una escala de 0 a 500. De 0 a 50 es buena, de 51 a 100 moderada, de 101 a 150 insalubre para grupos sensibles y arriba de 150 insalubre para todos."
-    )} ${aqiSourceNote(aqi, lang)} <a href="${airUrl}">${T(lang, "More on the air quality page", "Más en la página de calidad del aire")}</a>.`,
+    )} ${aqi && !aqi.measured ? T(lang, "The monitors are not reporting, so this number is a modeled estimate.", "Los monitores no están reportando, así que este número es una estimación modelada.") : T(lang, "It is measured by monitors in the Houston area, some miles from Crosby.", "Lo miden monitores del área de Houston, a algunas millas de Crosby.")} <a href="${airUrl}">${T(lang, "More on the air quality page", "Más en la página de calidad del aire")}</a>.`,
   ];
   return `<details class="about"><summary>${T(lang, "What these numbers mean", "Qué significan estos números")}</summary>${items.map((a) => `<p>${a}</p>`).join("")}</details>`;
 }

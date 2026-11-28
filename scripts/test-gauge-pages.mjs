@@ -100,8 +100,7 @@ const get = async (path, accept = "text/html") => {
   has(live, "36.53", "the live stage sits inside the nosnippet block");
   // No river flood warning for this gauge in the seeded archive.
   has(main, "The record holds no river flood warnings for this gauge.", "empty warning list says so");
-  has(main, "Since Thu, Nov 12, 2026 this site records river flood warnings itself", "says when live recording began");
-  has(main, "dated Feb 18, 2008", "archive start is the earliest gauge warning (17:04 UTC = 11:04 AM CT, same day)");
+  has(main, "River flood warnings in the record start on Feb 18, 2008, so a flood before then can be missing from this list.", "the record's start is the earliest gauge warning (17:04 UTC = 11:04 AM CT, same day)");
   // Every link on the page that points at a page stays English here.
   has(main, 'href="/water"', "breadcrumb to /water");
 }

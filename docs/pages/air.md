@@ -88,10 +88,12 @@ site names stay in their official English.
 Measured-vs-modeled is disclosed everywhere the number appears, via
 `aqiSourceTag()` (short — "Baytown Garth monitor" or "modeled") and
 `aqiSourceNote()` (the full sentence listing per-pollutant monitors): this page,
-the homepage glance explainer and data-source footnote, `/api/air`,
-`/api/weather`, and the MCP tools. The `/weather` "Sun, air and pollen" row
-carries only the category and number, plus ", modeled" when the reading is
-not measured; the monitor names are here and on `/methods`. The disclosure also lives on
+`/api/air`, `/api/weather`, and the MCP tools. The homepage glance explainer
+says in one sentence whether the number is measured by Houston-area monitors
+or modeled, and its data-source footnote names AirNow or Open-Meteo. The
+`/weather` "Sun, air and pollen" row carries only the category and number,
+plus ", modeled" when the reading is not measured. The monitor names are here
+and on `/methods`. The disclosure also lives on
 `/about`. Unlike UV, AQI is meaningful day and night, so it is never gated.
 
 AirNow stamps its reading in local time (`observed`, e.g. "2026-11-16 15:00

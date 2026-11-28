@@ -780,7 +780,7 @@ ${JSONLD_SITE}
 ${topbar("/burn-ban", lang)}
 <main id="main">
   <h1>${esc(title)}</h1>
-  <p class="intro">${T(lang, "Whether outdoor burning is banned in unincorporated Harris County, which includes Crosby. The status comes from the Texas A&M Forest Service's statewide map and is checked every 15 minutes. When the Harris County Fire Marshal's Office announces a lift before the map shows it, this page follows the office.", "Si está prohibido quemar al aire libre en la parte no incorporada del condado de Harris, que incluye a Crosby. El estado viene del mapa estatal del Servicio Forestal de Texas A&M y se revisa cada 15 minutos. Cuando la Oficina del Jefe de Bomberos del condado de Harris anuncia que se levantó antes de que el mapa lo muestre, esta página sigue a la oficina.")}</p>
+  <p class="intro">${T(lang, "Whether outdoor burning is banned in unincorporated Harris County, which includes Crosby. The status follows the Texas A&M Forest Service's statewide map, or the Harris County Fire Marshal's Office when it announces a lift before the map shows it.", "Si está prohibido quemar al aire libre en la parte no incorporada del condado de Harris, que incluye a Crosby. El estado sigue el mapa estatal del Servicio Forestal de Texas A&M, o a la Oficina del Jefe de Bomberos del condado de Harris cuando anuncia que se levantó antes de que el mapa lo muestre.")}</p>
   ${status}
   ${checkedLine}
   ${sinceLine}

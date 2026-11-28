@@ -24,7 +24,7 @@ the D1 record.
 | "How to read it" — oxygen bands, turbidity defined (formazin nephelometric units, higher is cloudier, the clear and stained cutoffs), and that the numbers cannot promise a bite | static |
 | TPWD license + water-safety note linking `/water` | static |
 | Per-station link to the USGS monitoring-location page | `usgsSiteUrl(id)` |
-| Water samples: for each of the four TCEQ stations, the latest 6 sampling days (E. coli, oxygen, Secchi clarity in inches), its span on record, a link to its portal page, and the limits list (`waterSampleLimits`). Not `data-nosnippet`: it is the record | D1 `water_samples` |
+| Water samples: for each of the four TCEQ stations, the latest 6 sampling days (E. coli, oxygen, Secchi clarity in inches), its span on record, a link to its portal page, the three limits a reader needs (`waterSampleLimits`: how old the results are, what one result can say, how to read a cell) and a link to `/methods#samples`, which holds the rest (same-day duplicates, day-long meter readings, depth, missing less-than flags). Not `data-nosnippet`: it is the record | D1 `water_samples` |
 
 **Location selection is fishing-first, not data-first.** Only waters people fish,
 each matched to its nearest USGS station. Lake Houston (three in-lake stations

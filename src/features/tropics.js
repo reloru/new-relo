@@ -586,7 +586,7 @@ ${JSONLD_SITE}
 ${topbar("/tropics", lang)}
 <main id="main">
   <h1>${esc(title)}</h1>
-  <p class="intro">${T(lang, "Tropical storms and hurricanes in the Atlantic, and the areas the National Hurricane Center is watching in case one forms. Checked about every hour.", "Tormentas tropicales y huracanes en el Atlántico, y las zonas que el Centro Nacional de Huracanes vigila por si se forma uno. Se revisa más o menos cada hora. Los avisos y nombres de las tormentas aparecen en inglés, como los publica el NHC.")}${data.updated ? ` ${T(lang, "Updated", "Actualizado")} ${dateStamp(data.updated, lang)}.` : ""}</p>
+  <p class="intro">${T(lang, "Tropical storms and hurricanes in the Atlantic, and the areas the National Hurricane Center is watching in case one forms.", "Tormentas tropicales y huracanes en el Atlántico, y las zonas que el Centro Nacional de Huracanes vigila por si se forma uno. Los avisos y nombres de las tormentas aparecen en inglés, como los publica el NHC.")}${data.updated ? ` ${T(lang, "Updated", "Actualizado")} ${dateStamp(data.updated, lang)}.` : ""}</p>
   <div data-nosnippet>
   ${status}
   <p class="basin-note">${esc(tropicsBasinNote(data, lang))}</p>

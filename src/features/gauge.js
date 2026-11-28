@@ -24,7 +24,7 @@ import { topbar, footer } from "../chrome.js";
 import { JSONLD_SITE, sharedHead } from "../seo.js";
 import { SITE } from "../config.js";
 import { pageFor, gaugePagePath } from "../registry.js";
-import { FLOOD_RANK_NAME, RIVER_WARNINGS_OBSERVED_FROM, ctDay } from "../record.js";
+import { FLOOD_RANK_NAME, ctDay } from "../record.js";
 import { WATER_GAUGES, WATER_STATE_CSS, loadWater, waterState, waterContext, waterCatLabel, nwpsGaugeUrl, noStagesNote } from "./water.js";
 import { loadWaterSamples, stationsForGauge, waterSamplesHtml, waterSamplesMarkdown, WQ_CSS } from "./waterquality.js";
 
@@ -244,13 +244,15 @@ function notes(d, lang) {
   return out;
 }
 
+// Where the warning record starts, the limit a reader needs. Where it comes
+// from is on /methods#history.
 function warningsText(d, lang) {
-  const live = dayText(RIVER_WARNINGS_OBSERVED_FROM, lang);
   const from = d.warningsArchiveFrom ? ctDate(d.warningsArchiveFrom, lang) : null;
+  if (!from) return "";
   return T(
     lang,
-    `Since ${live} this site records river flood warnings itself, from the National Weather Service's own flood products; earlier ones come from the Iowa Environmental Mesonet's archive of NWS products.${from ? ` The earliest river flood warning in the record for any gauge this site tracks is dated ${from}. The record does not reach back further, so a flood before that date can be missing from this list.` : ""}`,
-    `Desde el ${live} este sitio registra los avisos de inundación fluvial por su cuenta, a partir de los productos de inundación del Servicio Meteorológico Nacional; los anteriores provienen del archivo de productos del NWS del Iowa Environmental Mesonet.${from ? ` El aviso de inundación fluvial más antiguo del registro para los medidores que sigue este sitio es del ${from}. El registro no llega más atrás, así que una inundación anterior a esa fecha puede faltar en esta lista.` : ""}`,
+    `River flood warnings in the record start on ${from}, so a flood before then can be missing from this list.`,
+    `Los avisos de inundación fluvial del registro empiezan el ${from}, así que una inundación anterior puede faltar en esta lista.`,
   );
 }
 
@@ -485,7 +487,7 @@ export function gaugeMarkdown(d, lang) {
   } else {
     out.push(T(lang, "The record holds no river flood warnings for this gauge.", "El registro no tiene avisos de inundación fluvial para este medidor."));
   }
-  out.push("", warningsText(d, lang), "");
+  if (warningsText(d, lang)) out.push("", warningsText(d, lang), "");
   out.push(`## ${T(lang, "Daily readings recorded by this site", "Lecturas diarias registradas por este sitio")}`, "", dailyText(d, lang), "");
   if (d.daily.length) {
     out.push(`| ${T(lang, "Day", "Día")} | ${T(lang, "High", "Máximo")} | ${T(lang, "Low", "Mínimo")} | ${T(lang, "Highest category", "Categoría más alta")} | ${T(lang, "Readings", "Lecturas")} |`, "|---|---|---|---|---|");

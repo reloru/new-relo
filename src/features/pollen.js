@@ -371,8 +371,8 @@ ${topbar("/pollen", lang)}
   <h1>${titlePlain}</h1>
   <p class="intro">${T(
     lang,
-    "This count is measured, not modeled. The Houston Health Department laboratory, a certified National Allergy Bureau counting station, samples the air around the clock and publishes the count every weekday morning. Pollen travels a long way on the wind, so the Houston count is a fair guide to the air in Crosby.",
-    "Este conteo es medido, no modelado. El laboratorio del Departamento de Salud de Houston, una estación de conteo certificada por el National Allergy Bureau, muestrea el aire todo el día y publica el conteo cada mañana entre semana. El polen viaja lejos con el viento, así que el conteo de Houston es una buena guía para el aire de Crosby."
+    "A measured count from the Houston Health Department's lab, not a forecast. Pollen travels a long way on the wind, so the Houston count is a fair guide to the air in Crosby.",
+    "Un conteo medido por el laboratorio del Departamento de Salud de Houston, no un pronóstico. El polen viaja lejos con el viento, así que el conteo de Houston es una buena guía para el aire de Crosby."
   )}</p>
   ${
     hasCount
