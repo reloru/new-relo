@@ -55,9 +55,9 @@ export const PAGES = [
     path: "/weather", section: "weather", maxAge: 300,
     name: { en: "Weather", es: "Clima" },
     nav: { en: "Weather", es: "Clima", desktop: true },
-    desc: { en: "Current conditions, 12-hour hourly strip, and 7-day forecast.", es: "Condiciones actuales, franja horaria de 12 horas y pronóstico a 7 días." },
-    llms: "Current conditions, 12-hour hourly strip, and 7-day forecast for Crosby, TX.",
-    feeds: ["weather"],
+    desc: { en: "The temperature now, when rain is expected, the next 12 hours, UV, air quality and pollen, and the 7-day forecast.", es: "La temperatura ahora, cuándo se espera lluvia, las próximas 12 horas, UV, calidad del aire y polen, y el pronóstico a 7 días." },
+    llms: "The Crosby, TX forecast from the National Weather Service: the temperature now with feels-like and the next high and low, every forecast period NWS words as rain, the next 12 hours, the day's UV peak, air quality and the pollen and mold count, and the 7-day forecast.",
+    feeds: ["weather", "pollen"],
   },
   {
     path: "/hourly", section: "weather", maxAge: 300,

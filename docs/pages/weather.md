@@ -1,85 +1,95 @@
-# `/weather` — full forecast
+# `/weather` — the Crosby forecast
 
-Current conditions, a 12-hour strip, and the 7-day forecast. This is what the
-root served before the 2026 nav restructure; `/weather` is now its canonical
-home, and every sub-page's back-link ("← Back to the forecast") points here.
+Laid out for the questions people bring: how warm is it, will it rain, what
+do the next hours hold, is the air or the pollen bad. How each number is
+obtained lives on `/methods` ("Weather, forecast and alerts", "Air quality and
+UV", "Pollen and mold"), linked from the page's "Also" line, not repeated
+beside the numbers.
 
 | | |
 |---|---|
-| **Handlers** | `renderHtml(data, lang)` / `renderMarkdown(data, lang)` — `src/features/weather.js` |
-| **Route** | `PAGE_HANDLERS["/weather"]` (`src/router.js`) |
+| **Handlers** | `renderHtml(data, lang, burnban, pollen)` / `renderMarkdown(...)` — `src/features/weather.js` |
+| **Route** | `PAGE_HANDLERS["/weather"]` (`src/router.js`) loads weather, burn ban and pollen in parallel; a burn-ban or pollen failure drops only its line |
 | **Spanish** | `/es/weather`, same handlers, `lang="es"` |
+| **Registry** | feeds `weather`, `pollen` (sitemap `<lastmod>`) |
 | **Cache** | `public, max-age=300` |
 | **Negotiation** | `Accept: text/markdown` or `?format=md`; `Vary: Accept` |
-| **Extra headers** | `Link: linkHeader("/weather", lang)` (markdown alternate, sitemap, api-catalog, OpenAPI service-desc), `x-cache`, `x-markdown-tokens` (Markdown only) |
+| **Extra headers** | `Link: linkHeader("/weather", lang)`, `x-cache`, `x-markdown-tokens` (Markdown only) |
 
-## Content blocks
+## Content blocks, top to bottom
+
+Everything live sits in `data-nosnippet` (`test-freshness` checks no
+temperature is quotable).
 
 | Block | Source |
 |---|---|
-| Active alerts — compact `alertsBanner()` (count, worst type, one summary line) linking to `/alerts` | `weather` KV `alerts` |
-| Hero (`renderHero`) — temp, condition, feels-like, wind, humidity, dew point, UV (gated to UV > 0), air quality with source tag, sunrise/sunset | `weather` KV; current hour from `currentHourly(data)` |
+| Active alerts, compact `alertsBanner()` linking to `/alerts` | `weather.alerts` |
+| Top panel (`renderHero`): the `<h1>`, "Updated" clock stamp (`clockStamp`, a `<time>`), icon, temperature, condition, "Feels like" (`feelsLikeRawF`, shown whenever it computes), next high and low (`highLow`) | `currentHourly(data)`, `weather.periods` |
+| NWS's own sentence for the first period | `periods[0].detailedForecast` |
 | Spanish-only NWS note (`ES_NWS_NOTE`) | static |
-| 12-hour strip (`renderHourly`) | `weather.hourly.slice(0, 12)` |
-| 7-day forecast cards (`renderDaily`) — night periods tinted | `weather.periods` |
-| Footer link row → `/hourly`, `/radar`, `/water` | static |
+| Rain in the forecast (`renderRainOutlook`): every period whose short forecast names rain, showers, thunder, drizzle, sleet, snow or storms, or whose chance is `RAIN_POP_MIN` (20)% or more; otherwise "No rain in the forecast through <last period>" | `rainPeriods(weather.periods)` |
+| Next 12 hours (`renderHourly`): time, icon, temperature, a "Feels" row only when some hour is ≥ 3° off (`feelsLikeF`), rain chance; link to `/hourly` | `nextHours(data)`: starts at the hour covering the clock, never `hourly[0]` |
+| Sun, air and pollen (`renderOutdoors` / `outdoorRows`): peak UV today (tomorrow's once today's daytime period is gone, as on `/`), air quality category and number (", modeled" when not measured) linking `/air`, the worst of tree/weed/grass and mold linking `/pollen` with "(Friday's count)" when the count is not today's, sunrise, sunset. A row with no data is left out | `uvPeakOn`, `weather.aqi`, `pollen` KV, `sunTimesForCtDate` |
+| Seven-day forecast cards (`renderDaily`), night periods tinted | `weather.periods` |
+| "Also" links: `/radar`, `/rain`, `/water`, `/methods`; the burn-ban line when a ban is in effect | static, `burnban` KV |
+
+The Markdown carries the same blocks in the same order.
 
 ## Data
 
-`loadWeather(env)` reads the `weather` KV key; on a missing or stale-shaped entry
-it fetches live, warms the cache, and reports `x-cache: miss-warmed` (or
-`miss-warmfail` if the write failed). Cron refreshes the key every 15 minutes.
+`loadWeather(env)` reads the `weather` KV key; on a missing or stale-shaped
+entry it fetches live, warms the cache, and reports `x-cache: miss-warmed` (or
+`miss-warmfail`). The cron refreshes the key every 15 minutes.
 
-`fetchWeather(env)` fans out in parallel to NWS (`api.weather.gov`, `points` →
-`forecast` + `forecastHourly` + active alerts), EPA UV, the AQI chain, and the
-nearby-ozone cross-reference. The three non-NWS calls are failure-tolerant — each
-degrades to `null` rather than blocking the NWS refresh. 48 hourly periods are
-kept; this page slices 12.
+`fetchWeather(env)` fans out in parallel to NWS (`points` → `forecast` +
+`forecastHourly` + active alerts), EPA UV, the AQI chain and the nearby-ozone
+cross-reference. The non-NWS calls degrade to `null` rather than block the NWS
+refresh. 48 hourly periods are kept.
 
 **UV has two EPA products and a fallback between them.** `fetchUv()` reads the
 hourly forecast (`getEnvirofactsUVHOURLY`); when that fails it reads the daily
-one (`getEnvirofactsUVDAILY`, a single row: the forecast day's peak) and
-returns `{ hourly: [], daily: { date, peak }, degraded }`. `uvPeakOn()` uses
-hourly rows when a date has them and the daily peak otherwise, so the
-homepage's UV row survives an hourly outage; there is no current-hour value in
-that state and nothing invents one. Added after EPA's hourly product answered
-404 for every Texas ZIP for more than a day from 2026-11-10 while the daily
-product stayed up.
+one (`getEnvirofactsUVDAILY`, a single row: the forecast day's peak).
+`uvPeakOn()` uses hourly rows when a date has them and the daily peak
+otherwise. With neither, the UV row is left out. Added after EPA's hourly
+product answered 404 for every Texas ZIP for more than a day from 2026-11-10.
 
-Derived in-Worker, not NWS fields: `feelsLikeF()` (heat index / wind chill, shown
-only when ≥ 3°F from air temp) and `sunTimes()`.
+Derived in-Worker, not NWS fields: `feelsLikeRawF()` / `feelsLikeF()` (heat
+index / wind chill) and `sunTimesForCtDate()`.
 
-On throw: `renderError`, 502.
-
-## Canonical & sitemap
-
-- Canonical `https://crosbynews.com/weather` · Spanish `/es/weather`
-- `hreflangTags("/weather")`
-- In `PAGE_PATHS` → `Link: rel="canonical"`
-- `sitemap.xml`: yes — `changefreq: hourly`, `priority: 0.9`, `lastmod` present
+On a weather load failure: `renderError`, 502.
 
 ## Meta
 
-- Title "Crosby, TX Weather" / "Clima de Crosby, TX" — `crosbynews.com`
-- Per-language description naming NWS and the 15-minute cadence
+- Title "Crosby, TX Weather Forecast" / "Pronóstico del clima de Crosby, TX"
+- Description (both languages) names NWS, the temperature now, when rain is
+  expected, the next 12 hours and the seven days; no live value
 - OG title/description, `og:type: website`, `og:url` = canonical
-- JSON-LD: `JSONLD_SITE` only. **No forecast markup** — no truthful schema.org
-  type exists for a forecast, and inventing one is out of policy.
-- `sharedHead(lang)` (`src/seo.js`): viewport, `theme-color` `#0b3d61`, `og:site_name`, absolute `og:image` (`/og-image.png`, 512×512 PNG with type/width/height/alt), `twitter:card`, PNG tab icons, inline 180px PNG `apple-touch-icon`, `<link rel="manifest">`
+- JSON-LD: `JSONLD_SITE` only. No forecast markup: no truthful schema.org type
+  exists for a forecast.
 
 ## CSP
 
-Inlines `HOME_SCRIPT` (`src/assets/client-scripts.js`), hash-allow-listed by `contentSecurityPolicy()`. One of
-only two pages that carry it (the other is `/`).
+Inlines `HOME_SCRIPT` (`src/assets/client-scripts.js`), hash-allow-listed by
+`contentSecurityPolicy()`. One of only two pages that carry it (the other is
+`/`).
 
 ## Locale
 
-Same handlers, `lang="es"`. `shortForecast` values are translated through
-`ES_SHORT` (compound "X then Y" split on " then " and looked up per segment,
-unmapped phrases falling back to English); period names, weekdays, wind and
-compass directions through `ES_PERIOD` / `ES_WEEKDAY` / `ES_DIR`.
+Same handlers, `lang="es"`. `shortForecast` values go through `ES_SHORT`
+(compound "X then Y" split and looked up per segment, unmapped phrases falling
+back to English); period names, weekdays, wind and compass directions through
+`ES_PERIOD` / `ES_WEEKDAY` / `ES_DIR`; pollen categories through
+`pollenCatLabel()`. `detailedForecast` paragraphs and all alert text stay in
+NWS's official English, with `ES_NWS_NOTE` saying so.
 
-`detailedForecast` paragraphs and **all alert text stay in NWS's official
-English**, with `ES_NWS_NOTE` on the page saying so. NWS exposes no Spanish
-forecast or alert API and paused its experimental auto-translation in 2025;
-mistranslating a warning is unsafe.
+## Tested
+
+`scripts/test-display.mjs`, against the fixture clock (Tue Nov 10, 2026,
+10:20 PM CST): the rain list (Monday at 16% included for its wording, Veterans
+Day at 11% and fog left out), the strip starting at 10 PM rather than
+`hourly[0]`'s 9 PM, tonight's low before tomorrow's high, the air row measured
+and modeled, pollen and mold from today's count and from Friday's, both
+languages; a dry week ("No rain in the forecast through Tuesday", Spanish
+"hasta el martes") and tomorrow's UV peak from a mutated copy.
+`test-freshness` (no quotable temperature, `<time>` stamps), `test-wording`,
+`test-contrast`.
