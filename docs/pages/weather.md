@@ -29,7 +29,7 @@ temperature is quotable).
 | Spanish-only NWS note (`ES_NWS_NOTE`) | static |
 | Rain in the forecast (`renderRainOutlook`): every period whose short forecast names rain, showers, thunder, drizzle, sleet, snow or storms, or whose chance is `RAIN_POP_MIN` (20)% or more; otherwise "No rain in the forecast through <last period>" | `rainPeriods(weather.periods)` |
 | Next 12 hours (`renderHourly`): time, icon, temperature, a "Feels" row only when some hour is ≥ 3° off (`feelsLikeF`), rain chance; link to `/hourly` | `nextHours(data)`: starts at the hour covering the clock, never `hourly[0]` |
-| Sun, air and pollen (`renderOutdoors` / `outdoorRows`): peak UV today (tomorrow's once today's daytime period is gone, as on `/`), air quality category and number (", modeled" when not measured) linking `/air`, the worst of tree/weed/grass and mold linking `/pollen` with "(Friday's count)" when the count is not today's, sunrise, sunset. A row with no data is left out | `uvPeakOn`, `weather.aqi`, `pollen` KV, `sunTimesForCtDate` |
+| Sun, air and pollen (`renderOutdoors` / `outdoorRows`): peak UV today (tomorrow's once today's daytime period is gone, as on `/`), air quality category and number (", modeled" when not measured) linking `/air`, the worst of tree/weed/grass and mold linking `/pollen` with the count's day ("Friday's count") on a muted line under the value when the count is not today's, sunrise, sunset. Two columns on desktop. A row with no data is left out | `uvPeakOn`, `weather.aqi`, `pollen` KV, `sunTimesForCtDate` |
 | Seven-day forecast cards (`renderDaily`), night periods tinted | `weather.periods` |
 | "Also" links: `/radar`, `/rain`, `/water`, `/methods`; the burn-ban line when a ban is in effect | static, `burnban` KV |
 
