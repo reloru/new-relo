@@ -368,7 +368,7 @@ ${topbar("/weather", lang)}
   ${renderOutdoors(data, pollen, lang)}
   ${renderDaily(data.periods ?? [], lang)}
   </div>
-  <p class="lead">${T(lang, "Also:", "También:")} <a href="${href("/radar")}">${T(lang, "radar", "radar")}</a>, <a href="${href("/rain")}">${T(lang, "how much rain has fallen", "cuánta lluvia ha caído")}</a>, <a href="${href("/water")}">${T(lang, "river and bayou levels", "niveles de ríos y bayous")}</a>, <a href="${href("/methods")}">${T(lang, "where these numbers come from", "de dónde vienen estas cifras")}</a>.</p>
+  <p class="lead">${T(lang, "Also:", "También:")} <a href="${href("/radar")}">${T(lang, "radar", "radar")}</a>, <a href="${href("/rain")}">${T(lang, "how much rain has fallen", "cuánta lluvia ha caído")}</a>, <a href="${href("/water")}">${T(lang, "river and bayou levels", "niveles de ríos y bayous")}</a>, <a href="${href("/methods")}#weather">${T(lang, "where these numbers come from", "de dónde vienen estas cifras")}</a>.</p>
   ${burnban?.status === "Yes" ? `<p class="lead"><span aria-hidden="true">&#128293;</span> ${T(lang, "A burn ban is in effect for Harris County.", "Hay una prohibición de quemas vigente en el condado de Harris.")} <a href="${href("/burn-ban")}">${T(lang, "What the ban covers", "Qué abarca la prohibición")}</a></p>` : ""}
 </main>
 ${footer({ page: "/weather", lang, source: T(lang, `Data from the U.S. National Weather Service (<a href="https://weather.gov">weather.gov</a>).`, `Datos del Servicio Meteorológico Nacional de EE. UU. (<a href="https://weather.gov">weather.gov</a>).`), data })}
@@ -448,7 +448,7 @@ export function renderMarkdown(data, lang, burnban, pollen) {
     out.push(p.detailedForecast, "");
   }
 
-  out.push("---", `${T(lang, "Where these numbers come from", "De dónde vienen estas cifras")}: ${canonicalFor("/methods", lang)} · [crosbynews.com](${canonicalFor("/", lang)})`);
+  out.push("---", `${T(lang, "Where these numbers come from", "De dónde vienen estas cifras")}: ${canonicalFor("/methods", lang)}#weather · [crosbynews.com](${canonicalFor("/", lang)})`);
   return out.join("\n");
 }
 

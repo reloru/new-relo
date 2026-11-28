@@ -5,7 +5,11 @@ computed, and its limits, by topic (rules every number follows; weather and
 alerts; river levels and flood history; warning history; air quality and UV;
 pollen; burn bans; water samples; tropics, traffic, fishing waters; school
 calendar and news).
-Each topic links the page(s) it describes.
+Each topic links the page(s) it describes, and each section has an `id`
+(`rules`, `weather`, `water`, `rain`, `samples`, `history`, `air`, `pollen`,
+`burn-ban`, `tropics`, `school`) so a page can link its own topic:
+`/rain` links `/methods#rain`, `/weather` links `/methods#weather`. Keep the
+ids stable; renaming one breaks those links.
 
 | | |
 |---|---|
