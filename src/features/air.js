@@ -485,7 +485,7 @@ export function airHtml(weather, lang) {
   const aqi = weather.aqi;
   const has = aqi?.usAqi != null;
   const band = has ? aqiBand(aqi.usAqi) : null;
-  const title = T(lang, "Air Quality", "Calidad del aire");
+  const title = T(lang, "Crosby, TX Air Quality", "Calidad del aire de Crosby, TX");
   const desc = T(
     lang,
     "Air quality (AQI) for the Houston / Crosby, TX area, measured by EPA/AirNow monitors, with each pollutant and what the number means for your health.",
@@ -509,7 +509,7 @@ export function airHtml(weather, lang) {
 <html lang="${T(lang, "en", "es-MX")}">
 <head>
 <meta charset="utf-8">
-<title>${esc(title)} &mdash; Crosby, TX &mdash; crosbynews.com</title>
+<title>${esc(title)} &mdash; crosbynews.com</title>
 <meta name="description" content="${esc(desc)}">
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(desc)}">
@@ -620,7 +620,7 @@ ${footer({ page: "/air", lang, source: aqi?.measured ? T(lang, `Air quality meas
 
 export function airMarkdown(weather, lang) {
   const aqi = weather.aqi;
-  const out = [`# ${T(lang, "Air Quality", "Calidad del aire")}`, ""];
+  const out = [`# ${T(lang, "Crosby, TX Air Quality", "Calidad del aire de Crosby, TX")}`, ""];
   if (aqi?.usAqi != null) {
     const band = aqiBand(aqi.usAqi);
     out.push(

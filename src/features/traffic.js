@@ -260,7 +260,7 @@ export function apiTraffic(data) {
 export function trafficHtml(data, lang) {
   const incidents = data.incidents;
   const closures = data.closures;
-  const title = T(lang, "Crosby Roads & Traffic", "Caminos y tráfico de Crosby");
+  const title = T(lang, "Crosby, TX Traffic and Lane Closures", "Tráfico y cierres de carriles en Crosby, TX");
   const desc = T(
     lang,
     "Traffic incidents and scheduled lane closures from Houston TranStar for the roads around Crosby, TX: US-90, FM-2100, FM-1942 and IH-10 East.",
@@ -397,7 +397,7 @@ export function trafficMarkdown(data, lang) {
   const incidents = data.incidents;
   const closures = data.closures;
   const out = [
-    `# ${T(lang, "Crosby Roads & Traffic", "Caminos y tráfico de Crosby")}`,
+    `# ${T(lang, "Crosby, TX Traffic and Lane Closures", "Tráfico y cierres de carriles en Crosby, TX")}`,
     "",
     `_${T(lang, "Incidents and lane closures on US-90, FM-2100, FM-1942, and the Crosby stretch of IH-10 East, from Houston TranStar.", "Incidentes y cierres de carriles en US-90, FM-2100, FM-1942 y el tramo de Crosby de IH-10 East, según Houston TranStar.")}${data.updated ? ` ${T(lang, "Updated", "Actualizado")} ${fullTime(data.updated, lang)} CT.` : ""}_`,
     "",

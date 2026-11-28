@@ -79,6 +79,10 @@ has(air, 'measured <time datetime="2026-11-11T04:00:00.000Z">Nov 10, 2026, 10:00
 lacks(air, "2026-11-10 22:00 CST", "/air: AirNow's raw stamp");
 lacks(air, " , ", "/air: a space before a comma");
 has(await page("/air", "text/markdown"), "Measured Nov 10, 2026, 10:00 PM CT.", "/air as Markdown: the reading's time");
+// Titles lead with the place, the way people search.
+has(air, "<title>Crosby, TX Air Quality &mdash; crosbynews.com</title>", "/air: title");
+has(await page("/pollen"), "<h1>Crosby, TX Pollen and Mold Count</h1>", "/pollen: heading");
+has(await page("/es/traffic"), "<title>Tráfico y cierres de carriles en Crosby, TX &mdash; crosbynews.com</title>", "/es/traffic: title");
 
 has(air, '<span class="psite">Clinton</span>', "/air: a measured reading names its monitor");
 
