@@ -120,6 +120,7 @@ lacks(fishing, '<p class="fnote"></p>', "/fishing: an empty note");
 
 const home = await page("/");
 has(home, '<p class="hub-water-detail">No gauge near Crosby is at flood stage</p>', "/: the water card says what All normal means");
+has(home, "It is measured by monitors in the Houston area, some miles from Crosby.", "/: the air explainer says the reading is measured");
 lacks(home, "Fast, ad-free", "/: a sales word in the description");
 
 // A modeled reading is still labelled as one.
@@ -127,6 +128,7 @@ const weather = JSON.parse(h.kv.store.get("weather"));
 weather.aqi = { ...weather.aqi, measured: false, source: "open-meteo", observed: null, dominantSite: null };
 h.kv.store.set("weather", JSON.stringify(weather));
 has(await page("/weather", "text/markdown"), "- [Air quality](https://crosbynews.com/air): Moderate (60), modeled\n", "/weather as Markdown: the fallback reading says modeled");
+has(await page("/"), "The monitors are not reporting, so this number is a modeled estimate.", "/: the air explainer says the fallback reading is modeled");
 
 // A weekend: the latest pollen count is Friday's, and the row says so. Weeds
 // are the worst group in this count, though trees come first.

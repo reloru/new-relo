@@ -21,7 +21,7 @@ nav restructure.
 | Alerts banner (`alertsBanner()`, **now in `src/features/alerts.js`**) — progressive disclosure: hidden when quiet, compact red banner with count + condensed types + `alertSummaryLine()` for 1–3, count + highest-severity type only for 4+ | `weather` KV `alerts`, ranked by `ALERT_SEVERITY_RANK` |
 | Tropics strip (`hubTropicsBanner`) — violet, self-hides when the basin is quiet | `tropics` KV |
 | Today (`todayGlance` → `{today, now}`) — day outlook (High, Low, Feels like, Rain chance, UV index, Wind, Gusts), then a "Right now" sub-heading over Humidity, Dew point, Air quality | `weather` KV, incl. the folded-in `uv` and `aqi` objects |
-| "What these numbers mean" (`glanceExplainers`) — one native `<details>` with a paragraph per number | static copy + `aqiSourceNote()` for the air-quality one |
+| "What these numbers mean" (`glanceExplainers`) — one native `<details>` with a paragraph per number | static copy; the air-quality one says measured or modeled in one sentence. Display rules (when feels like appears) are on `/methods#weather` |
 | Glance date stamp (`glanceStamp`) and data-source footnote (`glanceSourceLine`) | `weather.updated` + `relTime()` |
 | Forecast card — the next two periods, then links to hourly, radar and rain totals | `weather` KV |
 | Alerts status card — count or "None" | `weather` KV `alerts` |
