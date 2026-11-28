@@ -145,9 +145,32 @@ weather.uv = { hourly: [{ date: "2026-11-11", hour: 12, value: 4 }, { date: "202
 weather.periods = weather.periods.map((p) => ({ ...p, shortForecast: "Sunny", probabilityOfPrecipitation: { value: 10 } }));
 h.kv.store.set("weather", JSON.stringify(weather));
 const dryMd = await page("/weather", "text/markdown");
-has(dryMd, "- Peak UV tomorrow: Moderate (5)\n", "/weather as Markdown: tomorrow's UV peak in the evening");
+has(dryMd, "- [Peak UV tomorrow](https://crosbynews.com/uv): Moderate (5)\n", "/weather as Markdown: tomorrow's UV peak in the evening, linked to /uv");
+has(await page("/weather"), '<dt><a href="/uv">Peak UV tomorrow</a></dt><dd>Moderate (5)</dd>', "/weather: the UV row links /uv");
+// /uv from the same EPA rows: tomorrow's peak in the evening, its hours, and
+// the EPA band for a 5 (3 to 7).
+const uv = await page("/uv");
+has(uv, '<span class="uv-num">5</span>', "/uv: the peak");
+has(uv, '<p class="uv-sub">Peak tomorrow, Wednesday, Nov 11</p>', "/uv: whose peak it is");
+has(uv, "<p>Protection needed. Seek shade during late morning through mid-afternoon.", "/uv: the EPA guidance for 3 to 7");
+has(uv, '<li class="b-mod"><span>1 PM</span><span class="bar"><span style="width:100%"></span></span><span class="v"><strong>5</strong>Moderate</span></li>', "/uv: the 1 PM hour");
+has(uv, '<li class="b-low"><span>2 PM</span><span class="bar"><span style="width:60%"></span></span><span class="v"><strong>3</strong>Moderate</span></li>'.replace("b-low", "b-mod"), "/uv: the 2 PM hour, scaled against the peak");
+has(await page("/es/uv"), '<p class="uv-sub">Pico de mañana, Miércoles 11 de nov</p>', "/es/uv: whose peak it is");
+has(await page("/uv", "text/markdown"), "**Peak tomorrow, Wednesday, Nov 11: 5 (Moderate)**", "/uv as Markdown: the peak");
 has(dryMd, "## Rain in the forecast\nNo rain in the forecast through Tuesday.\n", "/weather as Markdown: a dry forecast names the last day it covers");
 has(await page("/es/weather"), '<p class="rain-none">No hay lluvia en el pronóstico hasta el martes.</p>', "/es/weather: a dry forecast names the last day it covers");
+
+// EPA's hourly product down: the daily peak alone, and the page says the hours are missing.
+weather.uv = { hourly: [], daily: { date: "2026-11-11", peak: 8 }, degraded: true };
+h.kv.store.set("weather", JSON.stringify(weather));
+const uvDaily = await page("/uv");
+has(uvDaily, '<div class="uv-hero u-vhigh" data-nosnippet>', "/uv: a peak of 8 is very high");
+has(uvDaily, "<p>Extra protection needed.", "/uv: the EPA guidance for 8 and up");
+has(uvDaily, "The EPA&#39;s hour-by-hour forecast is not available right now".replace("&#39;", "'"), "/uv: no hours, said so");
+weather.uv = null;
+h.kv.store.set("weather", JSON.stringify(weather));
+has(await page("/uv"), "The EPA's UV forecast is not available right now.", "/uv: no UV data, said so");
+lacks(await page("/uv"), '<div class="uv-hero', "/uv: no panel without data");
 
 if (failures.length) {
   console.error(`Display checks failed (${failures.length}):\n  ${failures.join("\n  ")}`);

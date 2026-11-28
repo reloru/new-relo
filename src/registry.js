@@ -166,6 +166,14 @@ export const PAGES = [
     feeds: ["air"],
   },
   {
+    path: "/uv", section: "weather", maxAge: 900,
+    name: { en: "UV Index", es: "Índice UV" },
+    nav: { en: "UV Index", es: "Índice UV", desktop: false },
+    desc: { en: "The EPA's UV index forecast for Crosby: the day's peak, hour by hour, and what each level means.", es: "El pronóstico del índice UV de la EPA para Crosby: el pico del día, hora por hora y qué significa cada nivel." },
+    llms: "The EPA's UV index forecast for Crosby, TX (ZIP 77532): the day's peak (tomorrow's in the evening), the current hour, the forecast hour by hour, and the EPA's protective guidance for each band.",
+    feeds: ["uv"],
+  },
+  {
     path: "/burn-ban", section: "weather", maxAge: 1800,
     name: { en: "Burn Ban Status", es: "Estado de la prohibición de quemas" },
     nav: { en: "Burn Ban", es: "Prohibición de quemas", desktop: false },

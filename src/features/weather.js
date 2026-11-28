@@ -17,7 +17,7 @@ import { alertsBanner, ALERT_BANNER_CSS } from "./alerts.js";
 import { HOME_SCRIPT } from "../assets/client-scripts.js";
 import { topbar, footer } from "../chrome.js";
 import { JSONLD_SITE, sharedHead } from "../seo.js";
-import { fetchUv, uvCurrent, uvPeakToday, uvPeakOn, uvCategory, ctDateStr, fetchAqi, fetchNearbyOzone,
+import { fetchUv, uvCurrent, uvPeakToday, uvPeakOn, uvFocusDate, uvCategory, ctDateStr, fetchAqi, fetchNearbyOzone,
          aqiCategory, aqiApiObject } from "./air.js";
 import { pollenCatLabel, pollenCatRank } from "./pollen.js";
 
@@ -144,10 +144,9 @@ export function outdoorRows(data, pollen, lang) {
   const href = (p) => (lang === "es" ? esPath(p) : p);
   const rows = [];
   const today = ctDateStr(Date.now());
-  const day = (data.periods ?? []).find((p) => p.isDaytime);
-  const uvDate = day && ctDateStr(Date.parse(day.startTime)) !== today ? ctDateStr(Date.parse(day.startTime)) : today;
+  const uvDate = uvFocusDate(data);
   const uv = uvPeakOn(data, uvDate);
-  if (uv != null) rows.push({ label: uvDate === today ? T(lang, "Peak UV today", "UV máximo hoy") : T(lang, "Peak UV tomorrow", "UV máximo mañana"), value: `${uvCategory(uv, lang)} (${uv})` });
+  if (uv != null) rows.push({ label: uvDate === today ? T(lang, "Peak UV today", "UV máximo hoy") : T(lang, "Peak UV tomorrow", "UV máximo mañana"), href: href("/uv"), value: `${uvCategory(uv, lang)} (${uv})` });
   const aqi = data.aqi;
   if (aqi?.usAqi != null) {
     rows.push({ label: T(lang, "Air quality", "Calidad del aire"), href: href("/air"), value: `${aqiCategory(aqi.usAqi, lang)} (${aqi.usAqi})${aqi.measured ? "" : `, ${T(lang, "modeled", "modelado")}`}` });

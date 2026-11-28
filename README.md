@@ -47,6 +47,9 @@ with no framework and no runtime dependencies.
 - **[Air Quality](https://crosbynews.com/air)** — the measured U.S. Air Quality
   Index for the Houston-Galveston-Brazoria area (which includes Crosby) from
   EPA/AirNow monitors, with a per-pollutant breakdown and health guidance.
+- **[UV Index](https://crosbynews.com/uv)** — the EPA's UV index forecast for
+  Crosby's ZIP code: the day's peak, hour by hour, and the EPA's guidance for
+  each level.
 - **[Pollen & Mold](https://crosbynews.com/pollen)** — the Houston Health
   Department's measured daily tree, weed, grass, and mold count for the Crosby
   area, published weekday mornings.
