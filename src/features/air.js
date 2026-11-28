@@ -121,6 +121,13 @@ export function uvPeakOn(data, date) {
   return daily && daily.date === date && Number.isFinite(daily.peak) ? daily.peak : null;
 }
 export const uvPeakToday = (data) => uvPeakOn(data, ctDateStr(Date.now()));
+// The day a UV forecast is about: today, or tomorrow once NWS's first daytime
+// period is tomorrow's (the evening), when today's peak is behind us.
+export function uvFocusDate(data) {
+  const today = ctDateStr(Date.now());
+  const day = (data?.periods ?? []).find((p) => p.isDaytime);
+  return day ? ctDateStr(Date.parse(day.startTime)) : today;
+}
 // Merge today's rows from the previous `uv` snapshot into a fresh fetch, for
 // hours the fresh product no longer carries. Fresh rows win on overlap; rows
 // for any other date are dropped, so the carry ends at CT midnight on its own.

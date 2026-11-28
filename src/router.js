@@ -19,6 +19,7 @@ import { TZ, SITE } from "./config.js";
 import { linkHeader, conditional } from "./lib/http.js";
 import { centralStamp } from "./lib/format.js";
 import { airHtml, airMarkdown, apiAir } from "./features/air.js";
+import { uvHtml, uvMarkdown } from "./features/uv.js";
 import { loadWeather, renderHtml, renderMarkdown, apiWeather, badgeSvg } from "./features/weather.js";
 import { aboutHtml, aboutMarkdown } from "./pages/about.js";
 import { developersHtml, developersMarkdown } from "./pages/developers.js";
@@ -673,6 +674,7 @@ const PAGE_HANDLERS = {
   // The AQI is folded into the weather cache (AirNow measured / Open-Meteo
   // modeled fallback); there is no separate KV key.
   "/air": { source: "the air-quality monitors", load: weatherData, html: airHtml, md: airMarkdown },
+  "/uv": { source: "the EPA's UV forecast", load: weatherData, html: uvHtml, md: uvMarkdown },
   "/burn-ban": {
     source: "the Texas A&M Forest Service",
     // Weather rides along failure-tolerant: it only ever ADDS the "right now"

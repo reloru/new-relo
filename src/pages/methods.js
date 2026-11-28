@@ -83,10 +83,10 @@ const SECTIONS = [
   {
     id: "air",
     h: ["Air quality and UV", "Calidad del aire y UV"],
-    pages: ["/air", "/weather"],
+    pages: ["/air", "/uv", "/weather"],
     p: [
       ["The air-quality index is measured by EPA/AirNow monitors for the Houston reporting area that includes Crosby. Crosby has no monitor of its own, so each pollutant is read from the nearest monitor reporting it, some miles away; the air quality page names each one. When AirNow is not reporting, a modeled index for Crosby's coordinates from Open-Meteo is shown instead and labeled \"modeled\" wherever it appears.", "El índice de calidad del aire lo miden los monitores de EPA/AirNow para el área de reporte de Houston que incluye a Crosby. Crosby no tiene monitor propio, así que cada contaminante se toma del monitor más cercano que lo reporta, a algunas millas; la página de calidad del aire nombra cada uno. Cuando AirNow no reporta, se muestra en su lugar un índice modelado de Open-Meteo para las coordenadas de Crosby, marcado como \"modelado\" donde aparece."],
-      ["The UV index is EPA's forecast for Crosby's ZIP code. The weather page shows the day's forecast peak, and tomorrow's once today's daytime forecast has passed. When EPA's hourly product is unavailable, the site shows EPA's daily peak instead, for the date it was issued.", "El índice UV es el pronóstico de la EPA para el código postal de Crosby. La página del clima muestra el pico previsto del día, y el de mañana cuando ya pasó el pronóstico diurno de hoy. Cuando el producto por hora de la EPA no está disponible, el sitio muestra el pico diario de la EPA, para la fecha en que se emitió."],
+      ["The UV index is EPA's forecast for Crosby's ZIP code. The weather page shows the day's forecast peak, and tomorrow's once today's daytime forecast has passed; the UV page shows that day hour by hour, with the EPA's guidance for each band. When EPA's hourly product is unavailable, the site shows EPA's daily peak instead, for the date it was issued.", "El índice UV es el pronóstico de la EPA para el código postal de Crosby. La página del clima muestra el pico previsto del día, y el de mañana cuando ya pasó el pronóstico diurno de hoy; la página UV muestra ese día hora por hora, con la guía de la EPA para cada banda. Cuando el producto por hora de la EPA no está disponible, el sitio muestra el pico diario de la EPA, para la fecha en que se emitió."],
     ],
   },
   {
@@ -125,7 +125,7 @@ const t = (pair, lang) => (lang === "es" ? pair[1] : pair[0]);
 const pageName = (p, lang) =>
   ({
     "/weather": ["Weather", "Clima"], "/hourly": ["Hourly", "Por hora"], "/alerts": ["Alerts", "Alertas"], "/water": ["Water levels", "Niveles de agua"],
-    "/history": ["Warning history", "Historial de avisos"], "/rain": ["Rain totals", "Totales de lluvia"], "/air": ["Air quality", "Calidad del aire"], "/pollen": ["Pollen", "Polen"],
+    "/history": ["Warning history", "Historial de avisos"], "/rain": ["Rain totals", "Totales de lluvia"], "/air": ["Air quality", "Calidad del aire"], "/uv": ["UV index", "Índice UV"], "/pollen": ["Pollen", "Polen"],
     "/burn-ban": ["Burn ban", "Prohibición de quemas"], "/tropics": ["Tropics", "Trópicos"], "/traffic": ["Traffic", "Tráfico"],
     "/fishing": ["Fishing", "Pesca"], "/calendar": ["School calendar", "Calendario escolar"], "/news": ["News", "Noticias"],
   })[p][lang === "es" ? 1 : 0];

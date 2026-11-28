@@ -132,6 +132,7 @@ const MODIFIERS = [
   ["features/tropics.js", /^\.status-[\w-]+$/],
   ["features/burnban.js", /^\.status-[\w-]+$/],
   ["features/air.js", /^\.a-[\w-]+$/],
+  ["features/uv.js", /^\.u-[\w-]+$/],
 ];
 const STRUCTURAL = new Set([".status-icon", ".status-title", ".status-sub"]);
 const fills = []; // [where, selector, stop]
