@@ -314,7 +314,7 @@ export function homeHtml(weather, water, news, cal, tropics, burnban, lang) {
       <section class="hub-card" data-nosnippet>
         <h2><a href="${lk("/weather")}">${T(lang, "Forecast", "Pronóstico")}</a></h2>
         <ul class="peek">${dayPeek || `<li class="muted">${T(lang, "The forecast is not available right now.", "El pronóstico no está disponible en este momento.")}</li>`}</ul>
-        <p class="hub-links"><a href="${lk("/hourly")}">${T(lang, "Hour by hour", "Hora por hora")}</a>, <a href="${lk("/radar")}">${T(lang, "radar", "radar")}</a>, <a href="${lk("/rain")}">${T(lang, "measured rain", "lluvia medida")}</a></p>
+        <p class="hub-links"><a href="${lk("/hourly")}">${T(lang, "Hour by hour", "Hora por hora")}</a>, <a href="${lk("/radar")}">${T(lang, "radar", "radar")}</a>, <a href="${lk("/rain")}">${T(lang, "rain totals", "totales de lluvia")}</a></p>
       </section>
       <section class="hub-card" data-nosnippet>
         <h2><a href="${lk("/alerts")}">${T(lang, "Alerts", "Alertas")}</a></h2>

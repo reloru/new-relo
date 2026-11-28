@@ -12,6 +12,7 @@ import { topbar, footer } from "../chrome.js";
 import { JSONLD_SITE, sharedHead } from "../seo.js";
 import { SITE } from "../config.js";
 import { RAIN_POP_MIN } from "../features/weather.js";
+import { RAIN_MAX_15MIN } from "../features/rain.js";
 
 const PATH = "/methods";
 
@@ -19,6 +20,7 @@ const PATH = "/methods";
 // plain (escaped on output); `pages` are English paths.
 const SECTIONS = [
   {
+    id: "rules",
     h: ["Rules every number follows", "Reglas que sigue cada cifra"],
     p: [
       ["Every value comes from a named public source or from this site's own readings of one. Nothing is estimated, smoothed or filled in: a gap in a source is a gap here.", "Cada valor viene de una fuente pública nombrada o de las lecturas que este sitio hace de ella. Nada se estima, suaviza ni rellena: un hueco en la fuente es un hueco aquí."],
@@ -28,6 +30,7 @@ const SECTIONS = [
     ],
   },
   {
+    id: "weather",
     h: ["Weather, forecast and alerts", "Clima, pronóstico y alertas"],
     pages: ["/weather", "/hourly", "/alerts"],
     p: [
@@ -39,6 +42,7 @@ const SECTIONS = [
     ],
   },
   {
+    id: "water",
     h: ["River levels and flood history", "Niveles de ríos e historial de inundaciones"],
     pages: ["/water"],
     p: [
@@ -47,11 +51,18 @@ const SECTIONS = [
     ],
   },
   {
+    id: "rain",
     h: ["Measured rain", "Lluvia medida"],
     pages: ["/rain"],
-    p: [["Rain is measured every 15 minutes by the U.S. Geological Survey's weather station at the Lake Houston dam, about 5 miles west of Crosby. Every total is the sum of those provisional 15-minute amounts; a day missing readings is marked incomplete rather than shown as dry. Rain varies over short distances, so Crosby can get more or less than the dam.", "La lluvia la mide cada 15 minutos la estación meteorológica del Servicio Geológico de EE. UU. en la presa de Lake Houston, a unos 8 km al oeste de Crosby. Cada total es la suma de esas cantidades provisionales de 15 minutos; un día al que le faltan lecturas se marca como incompleto en vez de mostrarse seco. La lluvia varía en distancias cortas, así que en Crosby puede caer más o menos que en la presa."]],
+    p: [
+      ["Rain is measured every 15 minutes by the U.S. Geological Survey's weather station at the Lake Houston dam, about 5 miles west of Crosby. Every total is the sum of those 15-minute amounts. Rain varies over short distances, so Crosby can get more or less than the dam.", "La lluvia la mide cada 15 minutos la estación meteorológica del Servicio Geológico de EE. UU. en la presa de Lake Houston, a unos 8 km al oeste de Crosby. Cada total es la suma de esas cantidades de 15 minutos. La lluvia varía en distancias cortas, así que en Crosby puede caer más o menos que en la presa."],
+      ["USGS marks recent readings provisional and can revise them after review; the site re-reads recent weeks each day so the revisions are picked up. A 15-minute amount over " + RAIN_MAX_15MIN + " inches is treated as a sensor error and left out.", "El USGS marca las lecturas recientes como provisionales y puede revisarlas; el sitio vuelve a leer las últimas semanas cada día para recoger las revisiones. Una cantidad de más de " + RAIN_MAX_15MIN + " pulgadas en 15 minutos se trata como error del sensor y se omite."],
+      ["Each amount counts toward the 15 minutes that end at its time stamp, so the reading stamped midnight closes the day before. A whole day holds 96 readings (92 on the spring-forward Sunday, 100 on the fall-back Sunday), and the day in progress should hold one for every 15 minutes since midnight. A day or total short of its readings is marked incomplete, since it may be low; a day with no readings says so and is never shown as dry.", "Cada cantidad cuenta para los 15 minutos que terminan en su hora, así que la lectura de medianoche cierra el día anterior. Un día completo tiene 96 lecturas (92 el domingo del cambio al horario de verano, 100 el domingo del regreso), y el día en curso debe tener una por cada 15 minutos desde la medianoche. Un día o total al que le faltan lecturas se marca como incompleto, porque puede ser bajo; un día sin lecturas lo dice y nunca se muestra seco."],
+      ["The last 24 hours end at the latest reading. The last 7 days are today so far and the six days before it. A month or year so far runs from its first day to the latest reading. A rain day is a day with at least 0.01 inch.", "Las últimas 24 horas terminan en la lectura más reciente. Los últimos 7 días son lo que va de hoy y los seis días anteriores. Un mes o año hasta ahora va de su primer día a la lectura más reciente. Un día de lluvia es un día con al menos 0.01 pulgada."],
+    ],
   },
   {
+    id: "samples",
     h: ["Water samples", "Muestras de agua"],
     pages: ["/fishing", "/water"],
     p: [
@@ -60,6 +71,7 @@ const SECTIONS = [
     ],
   },
   {
+    id: "history",
     h: ["Warning history", "Historial de avisos"],
     pages: ["/history"],
     p: [
@@ -68,6 +80,7 @@ const SECTIONS = [
     ],
   },
   {
+    id: "air",
     h: ["Air quality and UV", "Calidad del aire y UV"],
     pages: ["/air", "/weather"],
     p: [
@@ -76,16 +89,19 @@ const SECTIONS = [
     ],
   },
   {
+    id: "pollen",
     h: ["Pollen and mold", "Polen y moho"],
     pages: ["/pollen", "/weather"],
     p: [["The Houston Health Department's measured count, published weekday mornings, on the National Allergy Bureau scale. It is a real measurement for the Houston area, not a forecast; weekends and holidays carry the last count, and the weather page names its day. The weather page's pollen row is the highest of the tree, weed and grass categories; mold is its own row.", "El conteo medido del Departamento de Salud de Houston, publicado las mañanas entre semana, en la escala del National Allergy Bureau. Es una medición real para el área de Houston, no un pronóstico; los fines de semana y feriados muestran el último conteo, y la página del clima dice de qué día es. La fila de polen de la página del clima es la categoría más alta entre árboles, malezas y pastos; el moho tiene su propia fila."]],
   },
   {
+    id: "burn-ban",
     h: ["Burn bans", "Prohibiciones de quemas"],
     pages: ["/burn-ban"],
     p: [["Current status follows the Texas A&M Forest Service's statewide map, to which counties report; the Forest Service does not issue the ban. While the map shows a ban, the site also reads the Harris County Fire Marshal's Office homepage: a lift the office has announced, dated on or after the map's start date, is shown ahead of the map, and the page says the map still lists the ban. Past bans are dated from Harris County Commissioners Court records, which are online from February 2021. Where the court's records hold no vote ending a ban, the end date is the one the Harris County Fire Marshal's Office announced, cited directly or through the news outlet that reported it. Before 2021 the dates come from the Harris County Fire Marshal's Office's own releases and from news reports, and a ban is listed only when they date both its start and its end; the Fire Marshal's Office lifted some of those bans itself, without a court vote. Each row links its sources.", "El estado actual sigue el mapa estatal del Servicio Forestal de Texas A&M, al que reportan los condados; el Servicio Forestal no emite la prohibición. Mientras el mapa muestra una prohibición, el sitio también lee la página principal de la Oficina del Jefe de Bomberos del condado de Harris: un levantamiento que la oficina anunció, con fecha igual o posterior al inicio que da el mapa, se muestra antes que el mapa, y la página dice que el mapa todavía muestra la prohibición. Las prohibiciones anteriores se fechan con los registros de la Corte de Comisionados del condado de Harris, disponibles en línea desde febrero de 2021. Cuando los registros de la corte no contienen una votación que terminara una prohibición, la fecha de fin es la que anunció la Oficina del Jefe de Bomberos del condado de Harris, citada directamente o a través del medio que la reportó. Antes de 2021 las fechas vienen de los comunicados de la Oficina del Jefe de Bomberos del condado de Harris y de reportes de prensa, y una prohibición aparece solo cuando fechan su inicio y su fin; la Oficina del Jefe de Bomberos levantó algunas de esas prohibiciones por su cuenta, sin votación de la corte. Cada fila enlaza sus fuentes."]],
   },
   {
+    id: "tropics",
     h: ["Tropics, traffic, fishing waters", "Trópicos, tráfico, aguas de pesca"],
     pages: ["/tropics", "/traffic", "/fishing"],
     p: [
@@ -94,6 +110,7 @@ const SECTIONS = [
     ],
   },
   {
+    id: "school",
     h: ["School calendar and news", "Calendario escolar y noticias"],
     pages: ["/calendar", "/news"],
     p: [
@@ -107,7 +124,7 @@ const t = (pair, lang) => (lang === "es" ? pair[1] : pair[0]);
 const pageName = (p, lang) =>
   ({
     "/weather": ["Weather", "Clima"], "/hourly": ["Hourly", "Por hora"], "/alerts": ["Alerts", "Alertas"], "/water": ["Water levels", "Niveles de agua"],
-    "/history": ["Warning history", "Historial de avisos"], "/rain": ["Rainfall record", "Registro de lluvia"], "/air": ["Air quality", "Calidad del aire"], "/pollen": ["Pollen", "Polen"],
+    "/history": ["Warning history", "Historial de avisos"], "/rain": ["Rain totals", "Totales de lluvia"], "/air": ["Air quality", "Calidad del aire"], "/pollen": ["Pollen", "Polen"],
     "/burn-ban": ["Burn ban", "Prohibición de quemas"], "/tropics": ["Tropics", "Trópicos"], "/traffic": ["Traffic", "Tráfico"],
     "/fishing": ["Fishing", "Pesca"], "/calendar": ["School calendar", "Calendario escolar"], "/news": ["News", "Noticias"],
   })[p][lang === "es" ? 1 : 0];
@@ -117,7 +134,7 @@ export function methodsHtml(lang) {
   const desc = T(lang, "Where every number on crosbynews.com comes from, how it is computed, and what it cannot tell you.", "De dónde viene cada cifra de crosbynews.com, cómo se calcula y lo que no puede decirte.");
   const href = (p) => (lang === "es" ? esPath(p) : p);
   const sections = SECTIONS.map(
-    (s) => `  <section class="card">
+    (s) => `  <section class="card" id="${s.id}">
     <h2>${esc(t(s.h, lang))}</h2>
 ${s.p.map((p) => `    <p>${esc(t(p, lang))}</p>`).join("\n")}
 ${s.pages ? `    <p class="see">${T(lang, "See", "Ver")}: ${s.pages.map((p) => `<a href="${href(p)}">${esc(pageName(p, lang))}</a>`).join(" &middot; ")}</p>` : ""}

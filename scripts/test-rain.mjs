@@ -67,16 +67,26 @@ eq(await h.env.DB.prepare("SELECT at, day FROM rain_readings WHERE at IN ('2026-
   const body = await r.text();
   const main = body.slice(body.indexOf('<main id="main"'), body.lastIndexOf("</main>"));
   ok(r.status === 200, `status ${r.status}`);
-  has(main, "since Sat, Oct 31, 2026", "the record's first day");
-  // Latest reading: Nov 6, 2026 18:30 UTC = 12:30 PM CST.
-  has(main, "Nov 6, 2026, 12:30 PM CT", "the latest reading's time");
-  has(main, "<dt>Last 24 hours</dt><dd>0.30 in</dd>", "the last 24 hours end at the latest reading (Nov 5's rain fell before the window)");
-  has(main, "<dt>Fri, Nov 6, 2026 so far</dt><dd>0.30 in</dd>", "today so far, dated");
-  has(main, "<tr><td>November 2026</td><td class=\"num\">1.40 in</td><td class=\"num\">2</td><td class=\"num\">1.10 in</td><td class=\"num\">3 / 30 <span class=\"inc\">(1 incomplete)</span></td></tr>", "the month row");
+  has(main, "The record starts on Sat, Oct 31, 2026.", "the record's first day");
+  // Latest reading: Nov 6, 2026 18:30 UTC = 12:30 PM CST, the 50th reading of
+  // Nov 6, which is every reading due since midnight: the day is in progress,
+  // not incomplete.
+  has(main, 'Last hour: 0.00 in. Through the reading of <time datetime="2026-11-06T18:30:00.000Z">Nov 6, 2026, 12:30 PM CT</time>.', "the last hour and the latest reading's time");
+  has(main, "<dt>Last 24 hours</dt><dd>0.30 in</dd>", "the last 24 hours end at the latest reading (Nov 5's rain fell before the window), all 96 readings present");
+  // Oct 31 to Nov 6: 0.05 + 0.004 + 1.10 + 0.30 = 1.454; Nov 2-4 have no readings.
+  has(main, '<dt>Last 7 days</dt><dd>1.45 in <span class="inc">(incomplete)</span></dd>', "the last 7 calendar days, incomplete for the missing days");
+  // Nov 1-6: 1.404 in over 246 readings of the 534 due (100 + 3 x 96 + 96 + 50).
+  has(main, '<dt>November so far</dt><dd>1.40 in <span class="inc">(incomplete)</span></dd>', "the month so far");
+  has(main, '<dt>2026 so far</dt><dd>1.45 in <span class="inc">(incomplete)</span></dd>', "the year so far, incomplete because the record starts Oct 31");
+  has(main, '<li><span class="d"><time datetime="2026-11-06">Fri, Nov 6</time></span><span class="bar"><span style="width:27%"></span></span><span class="v">0.30 in</span><span class="inc">(so far)</span></li>', "today in the 7-day list, scaled against Nov 5's 1.10 in");
+  has(main, '<li><span class="d"><time datetime="2026-11-04">Wed, Nov 4</time></span><span class="bar"><span style="width:0%"></span></span><span class="v">—</span><span class="inc">(no readings)</span></li>', "a day with no readings is not shown as dry");
+  has(main, "<tr><td>2026 so far</td><td class=\"num\">1.45 in</td><td class=\"num\">3</td><td class=\"num\">4 / 310 <span class=\"inc\">(1 incomplete)</span></td></tr>", "the year row: Jan 1 to Nov 6 is 310 days");
+  has(main, "<tr><td>November 2026</td><td class=\"num\">1.40 in</td><td class=\"num\">2</td><td class=\"num\">1.10 in</td><td class=\"num\">3 / 30</td></tr>", "the month row: the day in progress is not counted incomplete");
   has(main, "<tr><td>October 2026</td><td class=\"num\">0.05 in</td><td class=\"num\">1</td><td class=\"num\">0.05 in</td><td class=\"num\">1 / 31 <span class=\"inc\">(1 incomplete)</span></td></tr>", "a partial first month says so");
   has(main, "<tr><td>1</td><td><time datetime=\"2026-11-05\">Thu, Nov 5, 2026</time></td><td class=\"num\">1.10 in</td><td class=\"num\">0.40 in</td></tr>", "the wettest day, with its heaviest 15 minutes");
-  has(main, "<time datetime=\"2026-11-06\">Fri, Nov 6, 2026</time> <span class=\"inc\">(incomplete)</span>", "a day missing readings is marked");
-  has(main, "<td class=\"num\">100 / 100</td>", "the fall-back Sunday expects 100 readings");
+  has(main, "<time datetime=\"2026-10-31\">Sat, Oct 31, 2026</time> <span class=\"inc\">(incomplete)</span>", "a day missing readings is marked");
+  has(main, "<time datetime=\"2026-11-06\">Fri, Nov 6, 2026</time> <span class=\"inc\">(so far)</span>", "the day in progress is marked so far");
+  has(main, "<time datetime=\"2026-11-01\">Sun, Nov 1, 2026</time></td>", "the fall-back Sunday's 100 readings make it complete");
   ok(main.indexOf('<section class="now" data-nosnippet>') > 0, "the live block is not quotable");
   ok(r.headers.get("last-modified") === "Fri, 06 Nov 2026 18:30:00 GMT", `Last-Modified is the latest reading (got ${r.headers.get("last-modified")})`);
 }
@@ -85,11 +95,25 @@ eq(await h.env.DB.prepare("SELECT at, day FROM rain_readings WHERE at IN ('2026-
   has(es, "Noviembre de 2026", "Spanish month");
   has(es, "(incompleto)", "Spanish incomplete mark");
   const md = await (await h.get("/rain?format=md")).text();
-  has(md, "| November 2026 | 1.40 in | 2 | 1.10 in | 3 / 30 (1 incomplete) |", "Markdown month row");
+  has(md, "| November 2026 | 1.40 in | 2 | 1.10 in | 3 / 30 |", "Markdown month row");
+  has(md, "- Last 7 days: 1.45 in (incomplete)\n", "Markdown 7-day total");
+  has(md, "- Wed, Nov 4: — (no readings)\n", "Markdown day with no readings");
   const xml = await (await h.get("/sitemap.xml")).text();
   has(xml, `<loc>${SITE}/rain</loc>\n    <lastmod>2026-11-06T18:30:00.000Z</lastmod>`, "sitemap date is the latest reading");
   has(await (await h.get("/weather", { headers: { accept: "text/html" } })).text(), 'href="/rain"', "/weather links /rain");
   has(await (await h.get("/es/water", { headers: { accept: "text/html" } })).text(), 'href="/es/rain"', "/es/water links /es/rain");
+  const methods = await (await h.get("/methods", { headers: { accept: "text/html" } })).text();
+  has(methods, '<section class="card" id="rain">', "/methods has the anchor /rain links to");
+  has(methods, "A 15-minute amount over 8 inches is treated as a sensor error", "/methods states the sensor-error limit from RAIN_MAX_15MIN");
+  has(await (await h.get("/rain", { headers: { accept: "text/html" } })).text(), 'href="/methods#rain"', "/rain links /methods#rain");
+}
+{
+  // One of today's readings goes missing: the day in progress is now incomplete.
+  const gap = await createHarness();
+  await R.recordRain(gap.env, RAIN.RAIN_STATION, seed.filter((r) => r.at !== "2026-11-06T10:00:00.000Z").map((r) => ({ ...r, approval: "Provisional" })));
+  const g = await (await gap.get("/rain", { headers: { accept: "text/html" } })).text();
+  has(g, "<time datetime=\"2026-11-06\">Fri, Nov 6, 2026</time> <span class=\"inc\">(incomplete)</span>", "a day in progress missing a reading is incomplete");
+  has(g, '<dt>Last 24 hours</dt><dd>0.30 in <span class="inc">(incomplete)</span></dd>', "the 24 hours missing a reading are incomplete");
 }
 {
   const real = h.env.DB;

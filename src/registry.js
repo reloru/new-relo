@@ -91,10 +91,10 @@ export const PAGES = [
   },
   {
     path: "/rain", section: "weather", maxAge: 900,
-    name: { en: "Rainfall Record", es: "Registro de lluvia" },
+    name: { en: "Rain Totals", es: "Totales de lluvia" },
     nav: { en: "Rain", es: "Lluvia", desktop: false },
-    desc: { en: "Rain measured at the Lake Houston dam near Crosby, TX: daily and monthly totals since October 2024, and the wettest days.", es: "Lluvia medida en la presa de Lake Houston cerca de Crosby, TX: totales diarios y mensuales desde octubre de 2024 y los días más lluviosos." },
-    llms: "Rain measured every 15 minutes by the USGS weather station at the Lake Houston dam, about 5 miles west of Crosby, TX: the latest hour, 24 hours and day, monthly totals and rain days, and the wettest days since October 2024, with incomplete days marked.",
+    desc: { en: "How much rain has fallen near Crosby, TX: the last 24 hours, the last 7 days, this month and year, and totals by month since 2024.", es: "Cuánta lluvia ha caído cerca de Crosby, TX: las últimas 24 horas, los últimos 7 días, este mes y año, y totales por mes desde 2024." },
+    llms: "How much rain has fallen near Crosby, TX, measured every 15 minutes by the USGS weather station at the Lake Houston dam, about 5 miles west of town: the last 24 hours, the last 7 days day by day, the month and year so far, totals by year and month with rain days, and the wettest days since October 2024, with incomplete days marked.",
   },
   {
     path: "/water", section: "weather", maxAge: 300,
