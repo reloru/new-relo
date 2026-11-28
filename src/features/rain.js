@@ -13,7 +13,7 @@ import { esc, fmt, dateStamp } from "../lib/format.js";
 import { BASE_CSS } from "../assets/base-css.js";
 import { topbar, footer } from "../chrome.js";
 import { JSONLD_SITE, sharedHead } from "../seo.js";
-import { SITE } from "../config.js";
+import { SITE, TZ } from "../config.js";
 import { pageFor } from "../registry.js";
 import { rainDay } from "../record.js";
 import { fetchUsgsOgc } from "./fishing.js";
@@ -70,6 +70,20 @@ export function expectedReadings(day) {
 const rows = (db, sql, ...args) => db.prepare(sql).bind(...args).all().then((r) => r.results || []);
 const DAILY = `SELECT day, SUM(inches) AS total, COUNT(*) AS n, MAX(inches) AS peak FROM rain_readings WHERE station = ? GROUP BY day`;
 
+// YYYY-MM-DD arithmetic on calendar days.
+export const addDays = (day, k) => {
+  const [y, m, d] = day.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, d + k, 12)).toISOString().slice(0, 10);
+};
+// The instant Central midnight opens `day`. Under daylight time that is 05:00
+// UTC; under standard time 05:00 UTC is still 11 PM the day before, and
+// midnight is an hour later.
+export function ctMidnight(day) {
+  const [y, m, d] = day.split("-").map(Number);
+  const t = Date.UTC(y, m - 1, d, 5);
+  return new Date(t).toLocaleDateString("en-CA", { timeZone: TZ }) === day ? t : t + 3600e3;
+}
+
 export async function loadRain(env) {
   if (!env.DB) throw new Error("the rain record is not available");
   const s = RAIN_STATION;
@@ -82,9 +96,9 @@ export async function loadRain(env) {
   ]);
   const last = latest[0]?.at ?? null;
   let window = { hour: null, day: null, today: null, todayDay: null };
+  const todayDay = last ? rainDay(last) : null;
   if (last) {
     const t = Date.parse(last);
-    const todayDay = rainDay(last);
     const [h, d, td] = await Promise.all([
       rows(env.DB, "SELECT SUM(inches) AS s, COUNT(*) AS n, SUM(approval IS NULL OR approval <> 'Approved') AS prov FROM rain_readings WHERE station = ? AND at > ? AND at <= ?", s, new Date(t - 3600e3).toISOString(), last),
       rows(env.DB, "SELECT SUM(inches) AS s, COUNT(*) AS n, SUM(approval IS NULL OR approval <> 'Approved') AS prov FROM rain_readings WHERE station = ? AND at > ? AND at <= ?", s, new Date(t - 86400e3).toISOString(), last),
@@ -92,17 +106,54 @@ export async function loadRain(env) {
     ]);
     window = { hour: h[0], day: d[0], today: td[0], todayDay };
   }
-  const incomplete = (day, n) => n < expectedReadings(day);
+  // Readings each day should hold. The latest reading's day is still going:
+  // it should hold one per 15 minutes from midnight to that reading, so a day
+  // in progress is not marked incomplete for the hours still to come.
+  const todayExpected = last ? Math.round((Date.parse(last) - ctMidnight(todayDay)) / 900e3) : 0;
+  const expectedFor = (day) => (day === todayDay ? todayExpected : expectedReadings(day));
+  const incomplete = (day, n) => n < expectedFor(day);
+  // Every recorded day's reading count, from the month query.
+  const counts = new Map();
+  for (const m of months) for (const x of String(m.counts || "").split(",").filter(Boolean)) { const [day, n] = x.split(":"); counts.set(day, Number(n)); }
+  const span = (from, to) => {
+    let n = 0, expected = 0;
+    for (let day = from; day <= to; day = addDays(day, 1)) { n += counts.get(day) || 0; expected += expectedFor(day); }
+    return { n, expected, incomplete: n < expected };
+  };
+  let totals = null;
+  if (last) {
+    const byDay = new Map(daily.map((r) => [r.day, r]));
+    const week = Array.from({ length: 7 }, (_, i) => addDays(todayDay, -i)).map((day) => {
+      const n = counts.get(day) || 0;
+      return { day, total: byDay.get(day)?.total ?? 0, n, incomplete: incomplete(day, n), today: day === todayDay };
+    });
+    const month = todayDay.slice(0, 7), year = todayDay.slice(0, 4);
+    totals = {
+      week: { total: week.reduce((a, r) => a + r.total, 0), incomplete: week.some((r) => r.incomplete), days: week },
+      month: { month, total: months.find((m) => m.month === month)?.total ?? 0, ...span(`${month}-01`, todayDay) },
+      year: { year, total: months.filter((m) => m.month.startsWith(year)).reduce((a, m) => a + m.total, 0), ...span(`${year}-01-01`, todayDay) },
+    };
+  }
+  const monthRows = months.map((m) => {
+    const missing = String(m.counts || "").split(",").filter(Boolean).filter((x) => { const [day, n] = x.split(":"); return incomplete(day, Number(n)); }).length;
+    return { month: m.month, total: m.total, rainDays: m.rainDays, wettest: m.wettest, days: m.days, missing };
+  });
+  const years = [...new Set(monthRows.map((m) => m.month.slice(0, 4)))].map((year) => {
+    const ms = monthRows.filter((m) => m.month.startsWith(year));
+    const end = todayDay && todayDay.startsWith(year) ? todayDay : `${year}-12-31`;
+    const span = Math.round((Date.parse(`${end}T12:00:00Z`) - Date.parse(`${year}-01-01T12:00:00Z`)) / 86400e3) + 1;
+    return { year, total: ms.reduce((a, m) => a + m.total, 0), rainDays: ms.reduce((a, m) => a + m.rainDays, 0), days: ms.reduce((a, m) => a + m.days, 0), span, missing: ms.reduce((a, m) => a + m.missing, 0), current: end === todayDay };
+  });
   return {
     last,
+    todayDay,
     window,
+    totals,
     since: since[0]?.first ?? null,
-    daily: daily.map((r) => ({ ...r, incomplete: incomplete(r.day, r.n) })),
-    months: months.map((m) => {
-      const missing = String(m.counts || "").split(",").filter(Boolean).filter((x) => { const [day, n] = x.split(":"); return incomplete(day, Number(n)); }).length;
-      return { month: m.month, total: m.total, rainDays: m.rainDays, wettest: m.wettest, days: m.days, missing };
-    }),
-    wettest: wettest.filter((r) => r.total > 0).map((r) => ({ ...r, incomplete: incomplete(r.day, r.n) })),
+    daily: daily.map((r) => ({ ...r, incomplete: incomplete(r.day, r.n), today: r.day === todayDay })),
+    months: monthRows,
+    years,
+    wettest: wettest.filter((r) => r.total > 0).map((r) => ({ ...r, incomplete: incomplete(r.day, r.n), today: r.day === todayDay })),
     updated: last,
   };
 }
@@ -117,48 +168,61 @@ export async function rainLastmod(env) {
 const inch = (x) => `${(Math.round((x ?? 0) * 100) / 100).toFixed(2)} in`;
 const loc = (lang) => (lang === "es" ? "es-MX" : "en-US");
 const dayText = (day, lang) => new Date(`${day}T12:00:00Z`).toLocaleDateString(loc(lang), { timeZone: "UTC", weekday: "short", month: "short", day: "numeric", year: "numeric" });
-const monthText = (m, lang) => {
-  const s = new Date(`${m}-15T12:00:00Z`).toLocaleDateString(loc(lang), { timeZone: "UTC", month: "long", year: "numeric" });
-  return s.charAt(0).toUpperCase() + s.slice(1);
-};
+const shortDay = (day, lang) => new Date(`${day}T12:00:00Z`).toLocaleDateString(loc(lang), { timeZone: "UTC", weekday: "short", month: "short", day: "numeric" });
+const capFirst = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
+const monthText = (m, lang) => capFirst(new Date(`${m}-15T12:00:00Z`).toLocaleDateString(loc(lang), { timeZone: "UTC", month: "long", year: "numeric" }));
+const monthName = (m, lang) => capFirst(new Date(`${m}-15T12:00:00Z`).toLocaleDateString(loc(lang), { timeZone: "UTC", month: "long" }));
 const daysInMonth = (m) => { const [y, mo] = m.split("-").map(Number); return new Date(Date.UTC(y, mo, 0)).getUTCDate(); };
 
-function intro(d, lang) {
+const TITLE = ["Crosby, TX Rain Totals", "Totales de lluvia en Crosby, TX"];
+
+function intro(lang) {
   return T(
     lang,
-    `Rain measured by the U.S. Geological Survey's weather station at the Lake Houston dam, about 5 miles west of Crosby, every 15 minutes since ${d.since ? dayText(d.since, lang) : "it began"}.`,
-    `Lluvia medida por la estación meteorológica del Servicio Geológico de EE. UU. en la presa de Lake Houston, a unos 8 km al oeste de Crosby, cada 15 minutos desde el ${d.since ? dayText(d.since, lang) : "inicio"}.`,
+    "How much rain has fallen near Crosby, measured every 15 minutes at the Lake Houston dam, about 5 miles west of town.",
+    "Cuánta lluvia ha caído cerca de Crosby, medida cada 15 minutos en la presa de Lake Houston, a unos 8 km al oeste del pueblo.",
   );
 }
 
-function notes(lang) {
+// What a reader needs beside the numbers. The rest (how the totals are summed,
+// revisions, sensor errors) is on /methods.
+function notes(d, lang) {
   return [
-    T(lang, "Every total here is the sum of the 15-minute amounts USGS publishes. USGS marks recent readings provisional; they can be revised after review, and the site re-reads the last 35 days each day.", "Cada total aquí es la suma de las cantidades de 15 minutos que publica el USGS. El USGS marca las lecturas recientes como provisionales; pueden revisarse, y el sitio vuelve a leer los últimos 35 días cada día."),
-    T(lang, "A day marked incomplete is missing some of its 15-minute readings, so its total may be low; it is not evidence that no rain fell.", "Un día marcado como incompleto carece de algunas lecturas de 15 minutos, así que su total puede ser bajo; no prueba que no haya llovido."),
-    T(lang, "A 15-minute amount over 8 inches is treated as a sensor error and left out, which marks its day incomplete.", "Una cantidad de más de 8 pulgadas en 15 minutos se trata como error del sensor y se omite, lo que marca su día como incompleto."),
-    T(lang, "Rain varies over short distances: a storm can drop far more or less in Crosby than at the dam.", "La lluvia varía en distancias cortas: una tormenta puede dejar mucho más o mucho menos en Crosby que en la presa."),
-    T(lang, "A rain day is a day with at least 0.01 in.", "Un día de lluvia es un día con al menos 0.01 in."),
+    T(lang, "Provisional data from the U.S. Geological Survey's weather station at the dam. Rain can differ a lot over a few miles, so Crosby can get more or less than the dam.", "Datos provisionales de la estación meteorológica del Servicio Geológico de EE. UU. en la presa. La lluvia puede variar mucho en pocas millas, así que en Crosby puede caer más o menos que en la presa."),
+    T(lang, "A day or total marked incomplete is missing some readings, so it may be low; it is not evidence that no rain fell. A rain day has at least 0.01 in.", "Un día o total marcado como incompleto carece de algunas lecturas, así que puede ser bajo; no prueba que no haya llovido. Un día de lluvia tiene al menos 0.01 in."),
+    T(lang, `The record starts on ${d.since ? dayText(d.since, lang) : "its first reading"}.`, `El registro empieza el ${d.since ? dayText(d.since, lang) : "día de su primera lectura"}.`),
   ];
 }
 
-const windowRow = (label, w) => (w && w.n ? { label, value: inch(w.s) } : { label, value: "—" });
+// The four headline totals, each with an incomplete flag.
+function tiles(d, lang) {
+  if (!d.totals) return [];
+  const t = d.totals, w = d.window.day;
+  return [
+    { label: T(lang, "Last 24 hours", "Últimas 24 horas"), value: w && w.n ? inch(w.s) : "—", incomplete: !w || w.n < 96 },
+    { label: T(lang, "Last 7 days", "Últimos 7 días"), value: inch(t.week.total), incomplete: t.week.incomplete },
+    { label: T(lang, `${monthName(t.month.month, lang)} so far`, `${monthName(t.month.month, lang)} hasta ahora`), value: inch(t.month.total), incomplete: t.month.incomplete },
+    { label: T(lang, `${t.year.year} so far`, `${t.year.year} hasta ahora`), value: inch(t.year.total), incomplete: t.year.incomplete },
+  ];
+}
+const hourText = (d, lang) => (d.window.hour && d.window.hour.n ? inch(d.window.hour.s) : T(lang, "no readings", "sin lecturas"));
+// A day with no readings at all says so; a day short of readings is
+// incomplete; the day in progress is "so far" while it has every reading due.
+const dayFlag = (r, lang) => (!r.n ? T(lang, "(no readings)", "(sin lecturas)") : r.incomplete ? T(lang, "(incomplete)", "(incompleto)") : r.today ? T(lang, "(so far)", "(hasta ahora)") : "");
+const dayValue = (r) => (r.n ? inch(r.total) : "—");
+const yearLabel = (y, lang) => (y.current ? T(lang, `${y.year} so far`, `${y.year} hasta ahora`) : y.year);
 
 // --- HTML ---------------------------------------------------------------------
 
 export function rainHtml(d, lang) {
   const page = pageFor(PATH);
   const href = (p) => (lang === "es" ? esPath(p) : p);
-  const title = T(lang, "Crosby, TX Rainfall Record", "Registro de lluvia de Crosby, TX");
+  const title = T(lang, ...TITLE);
   const desc = T(lang, page.desc.en, page.desc.es);
-  const w = d.window;
-  const live = d.last
-    ? [
-        windowRow(T(lang, "Last hour", "Última hora"), w.hour),
-        windowRow(T(lang, "Last 24 hours", "Últimas 24 horas"), w.day),
-        windowRow(T(lang, `${dayText(w.todayDay, lang)} so far`, `${dayText(w.todayDay, lang)} hasta ahora`), w.today),
-      ]
-    : [];
-  const flag = (r) => (r.incomplete ? ` <span class="inc">${T(lang, "(incomplete)", "(incompleto)")}</span>` : "");
+  const flag = (r) => { const f = dayFlag(r, lang); return f ? ` <span class="inc">${f}</span>` : ""; };
+  const incTag = ` <span class="inc">${T(lang, "(incomplete)", "(incompleto)")}</span>`;
+  const week = d.totals?.week.days ?? [];
+  const wmax = Math.max(0.01, ...week.map((r) => r.total));
 
   return `<!DOCTYPE html>
 <html lang="${T(lang, "en", "es-MX")}">
@@ -177,12 +241,20 @@ ${JSONLD_SITE}
 <style>${BASE_CSS}
   .lede { margin:0.7rem 0 0; font-size:1.02rem; }
   .intro { color:var(--muted); margin:0.6rem 0 0; }
-  .now { background:var(--card); border-radius:12px; padding:0.85rem 1rem; box-shadow:0 1px 3px rgba(0,0,0,0.07); margin-top:1rem; }
-  .now h2 { margin:0 0 0.4rem; font-size:1rem; }
-  .now dl { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:0.5rem 1rem; margin:0; }
-  .now dt { font-size:0.82rem; color:var(--muted); }
-  .now dd { margin:0; font-size:1.5rem; font-weight:800; }
-  .now .meta { margin:0.5rem 0 0; font-size:0.82rem; color:var(--muted); }
+  .now, .week { background:var(--card); border-radius:12px; padding:0.85rem 1rem; box-shadow:0 1px 3px rgba(0,0,0,0.07); margin-top:1rem; }
+  .now h2, .week h2 { margin:0 0 0.5rem; font-size:1.05rem; }
+  .now dl { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:0.6rem 1rem; margin:0; }
+  .now dt { font-size:0.85rem; color:var(--muted); }
+  .now dd { margin:0; font-size:1.6rem; font-weight:800; line-height:1.2; }
+  .now dd .inc { display:block; font-size:0.78rem; font-weight:400; }
+  .now .meta { margin:0.6rem 0 0; font-size:0.82rem; color:var(--muted); }
+  .bars { list-style:none; margin:0; padding:0; }
+  .bars li { display:grid; grid-template-columns:6.5rem 1fr 4.2rem; gap:0.6rem; align-items:center; padding:0.25rem 0; }
+  .bars .bar { height:0.7rem; border-radius:4px; background:color-mix(in srgb, var(--line) 60%, transparent); overflow:hidden; }
+  .bars .bar span { display:block; height:100%; background:var(--accent); border-radius:4px; }
+  .bars .v { text-align:right; font-weight:700; white-space:nowrap; }
+  .bars .d { white-space:nowrap; }
+  .bars .inc { grid-column:1 / -1; margin-top:-0.3rem; }
   .tbl-wrap { overflow-x:auto; margin-top:0.5rem; }
   .tbl { border-collapse:collapse; font-size:0.88rem; width:100%; }
   .tbl th, .tbl td { border:1px solid var(--line); padding:0.35rem 0.55rem; text-align:left; vertical-align:top; }
@@ -197,19 +269,42 @@ ${JSONLD_SITE}
 ${topbar(PATH, lang)}
 <main id="main">
   <h1>${esc(title)}</h1>
-  <p class="lede">${esc(intro(d, lang))}</p>
+  <p class="lede">${esc(intro(lang))}</p>
 
   <section class="now" data-nosnippet>
-    <h2>${T(lang, "Latest", "Lo más reciente")}</h2>
+    <h2>${T(lang, "Rain totals", "Totales de lluvia")}</h2>
     ${
       d.last
         ? `<dl>
-${live.map((x) => `      <div><dt>${esc(x.label)}</dt><dd>${esc(x.value)}</dd></div>`).join("\n")}
+${tiles(d, lang).map((x) => `      <div><dt>${esc(x.label)}</dt><dd>${esc(x.value)}${x.incomplete ? incTag : ""}</dd></div>`).join("\n")}
     </dl>
-    <p class="meta">${T(lang, "Through the reading of", "Hasta la lectura de")} ${dateStamp(d.last, lang)}. ${T(lang, "Provisional USGS data.", "Datos provisionales del USGS.")}</p>`
+    <p class="meta">${T(lang, "Last hour", "Última hora")}: ${esc(hourText(d, lang))}. ${T(lang, "Through the reading of", "Hasta la lectura de")} ${dateStamp(d.last, lang)}. ${T(lang, "Provisional USGS data.", "Datos provisionales del USGS.")}</p>`
         : `<p class="none">${T(lang, "No readings recorded yet.", "Aún no hay lecturas registradas.")}</p>`
     }
   </section>
+
+  ${
+    week.length
+      ? `<section class="week" data-nosnippet>
+    <h2>${T(lang, "The last 7 days", "Los últimos 7 días")}</h2>
+    <ul class="bars">
+${week.map((r) => `      <li><span class="d"><time datetime="${esc(r.day)}">${esc(shortDay(r.day, lang))}</time></span><span class="bar"><span style="width:${Math.round((r.total / wmax) * 100)}%"></span></span><span class="v">${esc(dayValue(r))}</span>${dayFlag(r, lang) ? `<span class="inc">${dayFlag(r, lang)}</span>` : ""}</li>`).join("\n")}
+    </ul>
+  </section>`
+      : ""
+  }
+
+  ${
+    d.years.length
+      ? `<h2>${T(lang, "Rain by year", "Lluvia por año")}</h2>
+  <div class="tbl-wrap"><table class="tbl">
+    <thead><tr><th>${T(lang, "Year", "Año")}</th><th>${T(lang, "Total", "Total")}</th><th>${T(lang, "Rain days", "Días de lluvia")}</th><th>${T(lang, "Days recorded", "Días registrados")}</th></tr></thead>
+    <tbody>
+${d.years.map((y) => `      <tr><td>${esc(yearLabel(y, lang))}</td><td class="num">${esc(inch(y.total))}</td><td class="num">${esc(y.rainDays)}</td><td class="num">${esc(`${y.days} / ${y.span}`)}${y.missing ? ` <span class="inc">${esc(T(lang, `(${y.missing} incomplete)`, `(${y.missing} incompletos)`))}</span>` : ""}</td></tr>`).join("\n")}
+    </tbody>
+  </table></div>`
+      : ""
+  }
 
   <h2>${T(lang, "Rain by month", "Lluvia por mes")}</h2>
   ${
@@ -237,11 +332,11 @@ ${d.wettest.map((r, i) => `      <tr><td>${i + 1}</td><td><time datetime="${esc(
 
   ${
     d.daily.length
-      ? `<h2>${T(lang, "The last 31 days", "Los últimos 31 días")}</h2>
+      ? `<h2>${T(lang, "Day by day, the last 31 days", "Día por día, los últimos 31 días")}</h2>
   <div class="tbl-wrap"><table class="tbl">
-    <thead><tr><th>${T(lang, "Day", "Día")}</th><th>${T(lang, "Total", "Total")}</th><th>${T(lang, "Readings", "Lecturas")}</th></tr></thead>
+    <thead><tr><th>${T(lang, "Day", "Día")}</th><th>${T(lang, "Total", "Total")}</th></tr></thead>
     <tbody>
-${d.daily.map((r) => `      <tr><td><time datetime="${esc(r.day)}">${esc(dayText(r.day, lang))}</time>${flag(r)}</td><td class="num">${esc(inch(r.total))}</td><td class="num">${esc(`${r.n} / ${expectedReadings(r.day)}`)}</td></tr>`).join("\n")}
+${d.daily.map((r) => `      <tr><td><time datetime="${esc(r.day)}">${esc(dayText(r.day, lang))}</time>${flag(r)}</td><td class="num">${esc(inch(r.total))}</td></tr>`).join("\n")}
     </tbody>
   </table></div>`
       : ""
@@ -249,9 +344,9 @@ ${d.daily.map((r) => `      <tr><td><time datetime="${esc(r.day)}">${esc(dayText
 
   <h2>${T(lang, "About these numbers", "Sobre estas cifras")}</h2>
   <ul class="notes">
-${notes(lang).map((n) => `    <li>${esc(n)}</li>`).join("\n")}
+${notes(d, lang).map((n) => `    <li>${esc(n)}</li>`).join("\n")}
   </ul>
-  <p class="intro">${T(lang, "Related:", "Relacionado:")} <a href="${href("/weather")}">${T(lang, "forecast", "pronóstico")}</a>, <a href="${href("/water")}">${T(lang, "water levels", "niveles de agua")}</a>, <a href="${RAIN_STATION_URL}">${T(lang, "the USGS station's own page", "la página de la estación en el USGS")}</a>.</p>
+  <p class="intro">${T(lang, "Related:", "Relacionado:")} <a href="${href("/methods")}#rain">${T(lang, "how these totals are worked out", "cómo se calculan estos totales")}</a>, <a href="${href("/weather")}">${T(lang, "rain in the forecast", "lluvia en el pronóstico")}</a>, <a href="${href("/water")}">${T(lang, "water levels", "niveles de agua")}</a>, <a href="${RAIN_STATION_URL}">${T(lang, "the USGS station's own page", "la página de la estación en el USGS")}</a>.</p>
 </main>
 ${footer({ page: PATH, lang, source: T(lang, `Rain data from the U.S. Geological Survey, station 08072000 (<a href="${RAIN_STATION_URL}">Lake Houston near Sheldon</a>).`, `Datos de lluvia del Servicio Geológico de EE. UU., estación 08072000 (<a href="${RAIN_STATION_URL}">Lake Houston cerca de Sheldon</a>).`) })}
 </body>
@@ -261,14 +356,21 @@ ${footer({ page: PATH, lang, source: T(lang, `Rain data from the U.S. Geological
 // --- Markdown -----------------------------------------------------------------
 
 export function rainMarkdown(d, lang) {
-  const out = [`# ${T(lang, "Crosby, TX Rainfall Record", "Registro de lluvia de Crosby, TX")}`, "", intro(d, lang), ""];
-  out.push(`## ${T(lang, "Latest", "Lo más reciente")}`, "");
+  const out = [`# ${T(lang, ...TITLE)}`, "", intro(lang), ""];
+  out.push(`## ${T(lang, "Rain totals", "Totales de lluvia")}`, "");
   if (d.last) {
-    const w = d.window;
-    for (const x of [windowRow(T(lang, "Last hour", "Última hora"), w.hour), windowRow(T(lang, "Last 24 hours", "Últimas 24 horas"), w.day), windowRow(T(lang, `${dayText(w.todayDay, lang)} so far`, `${dayText(w.todayDay, lang)} hasta ahora`), w.today)]) out.push(`- ${x.label}: ${x.value}`);
-    out.push(`- ${T(lang, "Through the reading of", "Hasta la lectura de")} ${fmt(d.last, { dateStyle: "medium", timeStyle: "short" }, lang)} CT (${T(lang, "provisional", "provisional")})`, "");
+    for (const x of tiles(d, lang)) out.push(`- ${x.label}: ${x.value}${x.incomplete ? ` ${T(lang, "(incomplete)", "(incompleto)")}` : ""}`);
+    out.push(`- ${T(lang, "Last hour", "Última hora")}: ${hourText(d, lang)}`, "", `${T(lang, "Through the reading of", "Hasta la lectura de")} ${fmt(d.last, { dateStyle: "medium", timeStyle: "short" }, lang)} CT. ${T(lang, "Provisional USGS data.", "Datos provisionales del USGS.")}`, "");
+    out.push(`## ${T(lang, "The last 7 days", "Los últimos 7 días")}`, "");
+    for (const r of d.totals.week.days) out.push(`- ${shortDay(r.day, lang)}: ${dayValue(r)}${dayFlag(r, lang) ? ` ${dayFlag(r, lang)}` : ""}`);
+    out.push("");
   } else out.push(T(lang, "No readings recorded yet.", "Aún no hay lecturas registradas."), "");
-  const inc = (r) => (r.incomplete ? ` ${T(lang, "(incomplete)", "(incompleto)")}` : "");
+  const inc = (r) => (dayFlag(r, lang) ? ` ${dayFlag(r, lang)}` : "");
+  if (d.years.length) {
+    out.push(`## ${T(lang, "Rain by year", "Lluvia por año")}`, "", `| ${T(lang, "Year", "Año")} | ${T(lang, "Total", "Total")} | ${T(lang, "Rain days", "Días de lluvia")} | ${T(lang, "Days recorded", "Días registrados")} |`, "|---|---|---|---|");
+    for (const y of d.years) out.push(`| ${yearLabel(y, lang)} | ${inch(y.total)} | ${y.rainDays} | ${y.days} / ${y.span}${y.missing ? ` (${y.missing} ${T(lang, "incomplete", "incompletos")})` : ""} |`);
+    out.push("");
+  }
   if (d.months.length) {
     out.push(`## ${T(lang, "Rain by month", "Lluvia por mes")}`, "", `| ${T(lang, "Month", "Mes")} | ${T(lang, "Total", "Total")} | ${T(lang, "Rain days", "Días de lluvia")} | ${T(lang, "Wettest day", "Día más lluvioso")} | ${T(lang, "Days recorded", "Días registrados")} |`, "|---|---|---|---|---|");
     for (const m of d.months) out.push(`| ${monthText(m.month, lang)} | ${inch(m.total)} | ${m.rainDays} | ${inch(m.wettest)} | ${m.days} / ${daysInMonth(m.month)}${m.missing ? ` (${m.missing} ${T(lang, "incomplete", "incompletos")})` : ""} |`);
@@ -280,11 +382,11 @@ export function rainMarkdown(d, lang) {
     out.push("");
   }
   if (d.daily.length) {
-    out.push(`## ${T(lang, "The last 31 days", "Los últimos 31 días")}`, "", `| ${T(lang, "Day", "Día")} | ${T(lang, "Total", "Total")} | ${T(lang, "Readings", "Lecturas")} |`, "|---|---|---|");
-    for (const r of d.daily) out.push(`| ${dayText(r.day, lang)}${inc(r)} | ${inch(r.total)} | ${r.n} / ${expectedReadings(r.day)} |`);
+    out.push(`## ${T(lang, "Day by day, the last 31 days", "Día por día, los últimos 31 días")}`, "", `| ${T(lang, "Day", "Día")} | ${T(lang, "Total", "Total")} |`, "|---|---|");
+    for (const r of d.daily) out.push(`| ${dayText(r.day, lang)}${inc(r)} | ${inch(r.total)} |`);
     out.push("");
   }
-  out.push(`## ${T(lang, "About these numbers", "Sobre estas cifras")}`, "", ...notes(lang).map((n) => `- ${n}`), "");
+  out.push(`## ${T(lang, "About these numbers", "Sobre estas cifras")}`, "", ...notes(d, lang).map((n) => `- ${n}`), "", `${T(lang, "How these totals are worked out", "Cómo se calculan estos totales")}: ${canonicalFor("/methods", lang)}#rain`, "");
   out.push("---", `${T(lang, "Rain data from the U.S. Geological Survey, station 08072000 (Lake Houston near Sheldon)", "Datos de lluvia del Servicio Geológico de EE. UU., estación 08072000 (Lake Houston cerca de Sheldon)")}: ${RAIN_STATION_URL} · [crosbynews.com](${SITE}${lang === "es" ? "/es" : "/"})`);
   return out.join("\n");
 }
