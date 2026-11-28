@@ -20,6 +20,11 @@ const has = (body, text, what) => ok(body.includes(text), `${what}: expected ${J
 // --- readings a day should hold ---
 eq(["2026-03-08", "2026-11-01", "2025-03-09", "2025-11-02", "2026-06-01"].map(RAIN.expectedReadings), [92, 100, 92, 100, 96], "15-minute readings per Central day, DST days included");
 
+// --- Central midnight: 05:00 UTC on a daylight-time day, 06:00 UTC on a
+// standard-time day, and on the changeover Sundays the offset before 2 AM ---
+eq(["2026-07-04", "2026-11-06", "2026-03-08", "2026-11-01"].map((d) => new Date(RAIN.ctMidnight(d)).toISOString()),
+  ["2026-07-04T05:00:00.000Z", "2026-11-06T06:00:00.000Z", "2026-03-08T06:00:00.000Z", "2026-11-01T05:00:00.000Z"], "Central midnight for summer, winter and both changeover days");
+
 // --- the fetcher: null and negative amounts dropped, `next` links followed, empty window free ---
 {
   const calls = [];
