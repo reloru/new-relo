@@ -5,7 +5,7 @@ import { T, canonicalFor, hreflangTags, translateConditions,
          translateWind, translateDir, ES_NWS_NOTE } from "../i18n.js";
 import { esc, fullTime, clockTime, hourLabel, dayLabel, capFirst, iconUrl, dateStamp } from "../lib/format.js";
 import { BASE_CSS } from "../assets/base-css.js";
-import { topbar, footer } from "../chrome.js";
+import { topbar, footer, linkRow } from "../chrome.js";
 import { JSONLD_SITE, sharedHead } from "../seo.js";
 import { pop, feelsLikeRawF, sunTimesForCtDate } from "../lib/derived.js";
 
@@ -123,7 +123,7 @@ ${topbar("/hourly", lang)}
   ${lang === "es" ? `<p class="intro nws-note">${ES_NWS_NOTE}</p>` : ""}
   <p class="intro feels-note">${T(lang, "Temp shows the “feels like” temperature in parentheses.", "La temperatura muestra la sensación térmica entre paréntesis.")}</p>
 ${body || `<p class="none">${T(lang, "Hourly forecast is not available right now.", "El pronóstico por hora no está disponible en este momento.")}</p>`}
-  <p class="intro">${T(lang, "Related:", "Relacionado:")} <a href="${lang === "es" ? "/es/weather" : "/weather"}">${T(lang, "seven-day forecast", "pronóstico de siete días")}</a>, <a href="${lang === "es" ? "/es/radar" : "/radar"}">${T(lang, "radar", "radar")}</a>.</p>
+  ${linkRow(lang, [{ path: "/weather", label: T(lang, "Seven-day forecast", "Pronóstico de siete días") }, { path: "/radar", label: "Radar" }, { path: "/rain", label: T(lang, "Rain totals", "Totales de lluvia") }])}
 </main>
 ${footer({ page: "/hourly", lang, source: T(lang, `Data from the U.S. National Weather Service (<a href="https://weather.gov">weather.gov</a>).`, `Datos del Servicio Meteorológico Nacional de EE. UU. (<a href="https://weather.gov">weather.gov</a>).`), data })}
 </body>

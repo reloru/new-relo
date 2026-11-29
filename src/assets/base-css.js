@@ -71,4 +71,9 @@ export const BASE_CSS = `
   .footer-links { display:flex; flex-wrap:wrap; justify-content:center; gap:0.3rem 0.75rem; margin-top:0.5rem; }
   .footer-disclaimer { margin-top:0.5rem; font-size:0.75rem; }
   .nws-note { font-size:0.85rem; opacity:0.9; }
+  /* linkRow() in chrome.js: links to other pages as separate buttons, 44px tall
+     for a thumb. */
+  .link-row { display:flex; flex-wrap:wrap; gap:0.5rem; margin:1rem 0 0; }
+  main a.link-btn { display:inline-flex; align-items:center; min-height:2.75rem; padding:0 1rem; border:1px solid var(--line); border-radius:999px; background:var(--card); color:var(--link); font-weight:600; font-size:0.92rem; text-decoration:none; }
+  main a.link-btn:hover, main a.link-btn:focus-visible { border-color:var(--link); text-decoration:underline; }
 `;

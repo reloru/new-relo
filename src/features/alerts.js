@@ -8,7 +8,7 @@ import { SITE } from "../config.js";
 import { T, canonicalFor, hreflangTags } from "../i18n.js";
 import { esc, fullTime, nl2br, rssDate, timeTag } from "../lib/format.js";
 import { BASE_CSS } from "../assets/base-css.js";
-import { topbar, footer } from "../chrome.js";
+import { topbar, footer, linkRow } from "../chrome.js";
 import { JSONLD_SITE, sharedHead } from "../seo.js";
 import { PUSH_CLIENT_SCRIPT } from "../assets/client-scripts.js";
 
@@ -211,7 +211,7 @@ ${topbar("/alerts", lang)}
   <h1>${T(lang, "Crosby, TX Weather Alerts", "Alertas meteorológicas de Crosby, TX")}</h1>
   <div data-nosnippet>${status}</div>
   <p><strong>${T(lang, "In an emergency, call 911.", "En una emergencia, llama al 911.")}</strong> ${T(lang, `The official source for these alerts is <a href="https://www.weather.gov/hgx/">NWS Houston/Galveston</a>.`, `La fuente oficial de estas alertas es <a href="https://www.weather.gov/hgx/">NWS Houston/Galveston</a>.`)}</p>
-  <p>${T(lang, "Related:", "Relacionado:")} <a href="${lang === "es" ? "/es/emergency" : "/emergency"}">${T(lang, "who to call in an emergency", "a quién llamar en una emergencia")}</a>, <a href="${lang === "es" ? "/es/history" : "/history"}">${T(lang, "past warnings", "avisos anteriores")}</a>, <a href="${lang === "es" ? "/es/radar" : "/radar"}">${T(lang, "radar", "radar")}</a>, <a href="${lang === "es" ? "/es/weather" : "/weather"}">${T(lang, "forecast", "pronóstico")}</a>.</p>
+  ${linkRow(lang, [{ path: "/emergency", label: T(lang, "Emergency numbers", "Números de emergencia") }, { path: "/history", label: T(lang, "Past warnings", "Avisos anteriores") }, { path: "/radar", label: "Radar" }, { path: "/weather", label: T(lang, "Forecast", "Pronóstico") }])}
   ${burnban?.status === "Yes" ? `<p>${T(lang, "A burn ban is in effect for Harris County.", "Hay una prohibición de quemas vigente en el condado de Harris.")} <a href="${lang === "es" ? "/es/burn-ban" : "/burn-ban"}">${T(lang, "What the ban covers", "Qué abarca la prohibición")}</a></p>` : ""}
 
   <section class="push-optin" id="push-optin" hidden aria-label="${T(lang, "Severe weather alerts on this device", "Alertas de clima severo en este dispositivo")}"

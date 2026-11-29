@@ -9,7 +9,7 @@ import { T, canonicalFor, hreflangTags, esPath } from "../i18n.js";
 import { esc, dateStamp } from "../lib/format.js";
 import { TZ } from "../config.js";
 import { BASE_CSS } from "../assets/base-css.js";
-import { topbar, footer } from "../chrome.js";
+import { topbar, footer, linkRow } from "../chrome.js";
 import { JSONLD_SITE, sharedHead } from "../seo.js";
 import { uvCurrent, uvPeakOn, uvCategory, uvFocusDate, ctDateStr, UV_ZIP } from "./air.js";
 
@@ -83,7 +83,6 @@ const shadowRule = (lang) =>
 
 export function uvHtml(data, lang) {
   const v = uvView(data ?? {});
-  const href = (p) => (lang === "es" ? esPath(p) : p);
   const title = T(lang, ...TITLE);
   const desc = T(lang, ...DESC);
   const max = Math.max(1, ...v.hours.map((h) => h.value));
@@ -172,7 +171,7 @@ ${v.hours.map((h) => `      <li class="b-${uvLevel(h.value)}${h.hour === v.nowHo
 ${UV_BANDS.map((b) => `      <tr><td>${esc(b.range)}</td><td>${esc(T(lang, ...b.name))}</td><td>${esc(T(lang, ...b.what))}</td></tr>`).join("\n")}
     </table></div>
     <p>${esc(shadowRule(lang))}</p>
-    <p>${T(lang, "Related:", "Relacionado:")} <a href="${href("/weather")}">${T(lang, "the Crosby forecast", "el pronóstico de Crosby")}</a>, <a href="${href("/air")}">${T(lang, "air quality", "calidad del aire")}</a>, <a href="${href("/methods")}#air">${T(lang, "where the UV forecast comes from", "de dónde viene el pronóstico UV")}</a>, <a href="${EPA_UV_SCALE_URL}">${T(lang, "the EPA's UV index scale", "la escala del índice UV de la EPA")}</a>.</p>
+    ${linkRow(lang, [{ path: "/weather", label: T(lang, "Weather forecast", "Pronóstico del clima") }, { path: "/air", label: T(lang, "Air quality", "Calidad del aire") }, { path: "/methods", hash: "#air", label: T(lang, "How these numbers are made", "Cómo se obtienen estas cifras") }, { url: EPA_UV_SCALE_URL, label: T(lang, "EPA UV index scale", "Escala del índice UV de la EPA") }])}
   </section>
 </main>
 ${footer({ page: PATH, lang, source: T(lang, `UV forecast from the <a href="https://www.epa.gov/sunsafety">U.S. Environmental Protection Agency</a>.`, `Pronóstico UV de la <a href="https://www.epa.gov/sunsafety">Agencia de Protección Ambiental de EE. UU.</a>`), data })}

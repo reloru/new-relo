@@ -8,7 +8,7 @@
 import { T, canonicalFor, hreflangTags, esPath } from "../i18n.js";
 import { esc } from "../lib/format.js";
 import { BASE_CSS } from "../assets/base-css.js";
-import { topbar, footer } from "../chrome.js";
+import { topbar, footer, linkRow } from "../chrome.js";
 import { JSONLD_SITE, sharedHead } from "../seo.js";
 import { SITE } from "../config.js";
 import { RAIN_POP_MIN } from "../features/weather.js";
@@ -138,7 +138,7 @@ export function methodsHtml(lang) {
     (s) => `  <section class="card" id="${s.id}">
     <h2>${esc(t(s.h, lang))}</h2>
 ${s.p.map((p) => `    <p>${esc(t(p, lang))}</p>`).join("\n")}
-${s.pages ? `    <p class="see">${T(lang, "See", "Ver")}: ${s.pages.map((p) => `<a href="${href(p)}">${esc(pageName(p, lang))}</a>`).join(" &middot; ")}</p>` : ""}
+${s.pages ? `    ${linkRow(lang, s.pages.map((p) => ({ path: p, label: pageName(p, lang) })), T(lang, "Pages this section covers", "Páginas que cubre esta sección"))}` : ""}
   </section>`,
   ).join("\n");
   return `<!DOCTYPE html>
@@ -159,7 +159,6 @@ ${JSONLD_SITE}
   .card { background:var(--card); border-radius:12px; padding:0.9rem 1.1rem; margin-top:1rem; box-shadow:0 1px 3px rgba(0,0,0,0.07); }
   .card h2 { margin:0 0 0.5rem; }
   .card p { margin:0.45rem 0; }
-  .card .see { font-size:0.9rem; color:var(--muted); }
   .lede { font-size:1.05rem; }
 </style>
 </head>

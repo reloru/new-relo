@@ -11,7 +11,7 @@
 import { T, canonicalFor, hreflangTags, esPath } from "../i18n.js";
 import { esc, fmt, dateStamp } from "../lib/format.js";
 import { BASE_CSS } from "../assets/base-css.js";
-import { topbar, footer } from "../chrome.js";
+import { topbar, footer, linkRow } from "../chrome.js";
 import { JSONLD_SITE, sharedHead } from "../seo.js";
 import { SITE, TZ } from "../config.js";
 import { pageFor } from "../registry.js";
@@ -216,7 +216,6 @@ const yearLabel = (y, lang) => (y.current ? T(lang, `${y.year} so far`, `${y.yea
 
 export function rainHtml(d, lang) {
   const page = pageFor(PATH);
-  const href = (p) => (lang === "es" ? esPath(p) : p);
   const title = T(lang, ...TITLE);
   const desc = T(lang, page.desc.en, page.desc.es);
   const flag = (r) => { const f = dayFlag(r, lang); return f ? ` <span class="inc">${f}</span>` : ""; };
@@ -346,7 +345,7 @@ ${d.daily.map((r) => `      <tr><td><time datetime="${esc(r.day)}">${esc(dayText
   <ul class="notes">
 ${notes(d, lang).map((n) => `    <li>${esc(n)}</li>`).join("\n")}
   </ul>
-  <p class="intro">${T(lang, "Related:", "Relacionado:")} <a href="${href("/methods")}#rain">${T(lang, "how these totals are worked out", "cómo se calculan estos totales")}</a>, <a href="${href("/weather")}">${T(lang, "rain in the forecast", "lluvia en el pronóstico")}</a>, <a href="${href("/water")}">${T(lang, "water levels", "niveles de agua")}</a>, <a href="${RAIN_STATION_URL}">${T(lang, "the USGS station's own page", "la página de la estación en el USGS")}</a>.</p>
+  ${linkRow(lang, [{ path: "/weather", label: T(lang, "Rain in the forecast", "Lluvia en el pronóstico") }, { path: "/water", label: T(lang, "Water levels", "Niveles de agua") }, { path: "/methods", hash: "#rain", label: T(lang, "How these totals are made", "Cómo se calculan estos totales") }, { url: RAIN_STATION_URL, label: T(lang, "USGS station page", "Página de la estación del USGS") }])}
 </main>
 ${footer({ page: PATH, lang, source: T(lang, `Rain data from the U.S. Geological Survey, station 08072000 (<a href="${RAIN_STATION_URL}">Lake Houston near Sheldon</a>).`, `Datos de lluvia del Servicio Geológico de EE. UU., estación 08072000 (<a href="${RAIN_STATION_URL}">Lake Houston cerca de Sheldon</a>).`) })}
 </body>

@@ -91,7 +91,14 @@ for (const p of PAGES) {
     }
     for (const [, label] of body.matchAll(/<a\b[^>]*>([\s\S]*?)<\/a>/g)) {
       if (/[←-⇿]/.test(label)) fail(`${path}: an arrow in a link: "${textOf(label).trim()}"`);
+      if (/^\s*\[[\s\S]*\]\s*$/.test(textOf(label))) fail(`${path}: brackets typed around a link: "${textOf(label).trim()}" (use linkRow() buttons)`);
     }
+    // Links to other pages stand apart as buttons (linkRow() in chrome.js),
+    // never strung together with commas or dots, which read as one phrase whose
+    // later items rank below the first.
+    const mainHtml = body.slice(body.indexOf("<main"), body.lastIndexOf("</main>"));
+    const joined = /<\/a>\s*(,|·|&middot;|\|)\s*<a\b/.exec(mainHtml);
+    if (joined) fail(`${path}: links joined by "${joined[1]}": "${textOf(mainHtml.slice(Math.max(0, joined.index - 120), joined.index + 80)).replace(/\s+/g, " ").trim()}"`);
     // The site is run by one person, so it says "this site", not "we". Text
     // the site did not write (headlines, NWS prose, school event titles) is
     // quoted as published and is not held to this.

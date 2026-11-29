@@ -15,7 +15,7 @@ import { pop, feelsLikeRawF, feelsLikeF, currentHourly, sunTimesForCtDate } from
 import { BASE_CSS } from "../assets/base-css.js";
 import { alertsBanner, ALERT_BANNER_CSS } from "./alerts.js";
 import { HOME_SCRIPT } from "../assets/client-scripts.js";
-import { topbar, footer } from "../chrome.js";
+import { topbar, footer, linkRow } from "../chrome.js";
 import { JSONLD_SITE, sharedHead } from "../seo.js";
 import { fetchUv, uvCurrent, uvPeakToday, uvPeakOn, uvFocusDate, uvCategory, ctDateStr, fetchAqi, fetchNearbyOzone,
          aqiCategory, aqiApiObject } from "./air.js";
@@ -367,7 +367,7 @@ ${topbar("/weather", lang)}
   ${renderOutdoors(data, pollen, lang)}
   ${renderDaily(data.periods ?? [], lang)}
   </div>
-  <p class="lead">${T(lang, "Also:", "También:")} <a href="${href("/radar")}">${T(lang, "radar", "radar")}</a>, <a href="${href("/rain")}">${T(lang, "how much rain has fallen", "cuánta lluvia ha caído")}</a>, <a href="${href("/water")}">${T(lang, "river and bayou levels", "niveles de ríos y bayous")}</a>, <a href="${href("/methods")}#weather">${T(lang, "where these numbers come from", "de dónde vienen estas cifras")}</a>.</p>
+  ${linkRow(lang, [{ path: "/radar", label: "Radar" }, { path: "/rain", label: T(lang, "Rain totals", "Totales de lluvia") }, { path: "/water", label: T(lang, "Water levels", "Niveles de agua") }, { path: "/methods", hash: "#weather", label: T(lang, "How these numbers are made", "Cómo se obtienen estas cifras") }])}
   ${burnban?.status === "Yes" ? `<p class="lead"><span aria-hidden="true">&#128293;</span> ${T(lang, "A burn ban is in effect for Harris County.", "Hay una prohibición de quemas vigente en el condado de Harris.")} <a href="${href("/burn-ban")}">${T(lang, "What the ban covers", "Qué abarca la prohibición")}</a></p>` : ""}
 </main>
 ${footer({ page: "/weather", lang, source: T(lang, `Data from the U.S. National Weather Service (<a href="https://weather.gov">weather.gov</a>).`, `Datos del Servicio Meteorológico Nacional de EE. UU. (<a href="https://weather.gov">weather.gov</a>).`), data })}

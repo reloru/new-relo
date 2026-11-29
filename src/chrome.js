@@ -49,6 +49,17 @@ export function topbar(current, lang = "en") {
 </header>`;
 }
 
+// A row of links to other pages, drawn as separate buttons, each with its own
+// label: never words joined by commas, which read as one phrase with lesser
+// trailing items. `items` = { path (English), hash?, label } for a page on this
+// site, or { url, label } for another site; falsy entries are skipped.
+export function linkRow(lang, items, label) {
+  const list = items.filter(Boolean);
+  if (!list.length) return "";
+  const href = (i) => i.url ?? `${lang === "es" ? esPath(i.path) : i.path}${i.hash ?? ""}`;
+  return `<nav class="link-row" aria-label="${esc(label ?? T(lang, "Related pages", "Páginas relacionadas"))}">${list.map((i) => `<a class="link-btn" href="${esc(href(i))}">${esc(i.label)}</a>`).join("")}</nav>`;
+}
+
 export const WEATHER_PAGES = new Set(["/", "/weather", "/hourly", "/radar", "/alerts"]);
 
 export function footer({ page, lang = "en", source, data }) {

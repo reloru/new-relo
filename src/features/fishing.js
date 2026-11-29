@@ -6,7 +6,7 @@
 import { T, canonicalFor, hreflangTags } from "../i18n.js";
 import { esc, fullTime, clockTime, dateStamp } from "../lib/format.js";
 import { BASE_CSS } from "../assets/base-css.js";
-import { topbar, footer } from "../chrome.js";
+import { topbar, footer, linkRow } from "../chrome.js";
 import { JSONLD_SITE, sharedHead } from "../seo.js";
 import { waterSamplesHtml, waterSamplesMarkdown, WQ_CSS } from "./waterquality.js";
 
@@ -285,7 +285,7 @@ ${sections}
     </ul>
   </section>
   <p class="safety">${T(lang, "Most anglers need a Texas fishing license, sold by <a href=\"https://tpwd.texas.gov/\">Texas Parks &amp; Wildlife</a>. Never wade into current you do not know, and stay out of high water. River and bayou flood levels are on the <a href=\"/water\">water levels page</a>.", "La mayoría de los pescadores necesita una licencia de pesca de Texas, que vende <a href=\"https://tpwd.texas.gov/\">Texas Parks &amp; Wildlife</a>. Nunca te metas a una corriente que no conoces y no entres al agua cuando está alta. Los niveles de ríos y bayous están en la <a href=\"/es/water\">página de niveles de agua</a>.")}</p>
-  <p class="intro">${T(lang, "Related:", "Relacionado:")} <a href="${lang === "es" ? "/es/water" : "/water"}">${T(lang, "water levels", "niveles de agua")}</a>, <a href="${lang === "es" ? "/es/weather" : "/weather"}">${T(lang, "forecast", "pronóstico")}</a>.</p>
+  ${linkRow(lang, [{ path: "/water", label: T(lang, "Water levels", "Niveles de agua") }, { path: "/weather", label: T(lang, "Forecast", "Pronóstico") }])}
 </main>
 ${footer({ page: "/fishing", lang, source: T(lang, `Water data from the <a href="https://waterdata.usgs.gov/">U.S. Geological Survey</a> (real-time monitoring).${samplesHtml ? SAMPLES_SOURCE.en : ""}`, `Datos del agua del <a href="https://waterdata.usgs.gov/">Servicio Geológico de EE. UU.</a> (monitoreo en tiempo real).${samplesHtml ? SAMPLES_SOURCE.es : ""}`) })}
 </body>
