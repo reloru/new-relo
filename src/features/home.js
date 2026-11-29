@@ -16,7 +16,7 @@ import { esc, iconUrl, clockTime, fullTime, dayLabel, capFirst, dateStamp, clock
 import { pop, feelsLikeF, feelsLikeRawF, currentHourly } from "../lib/derived.js";
 import { BASE_CSS } from "../assets/base-css.js";
 import { HOME_SCRIPT } from "../assets/client-scripts.js";
-import { topbar, footer } from "../chrome.js";
+import { topbar, footer, linkRow } from "../chrome.js";
 import { JSONLD_SITE, sharedHead } from "../seo.js";
 import { uvPeakOn, uvCategory, aqiCategory } from "./air.js";
 import { waterCatLabel, waterCatClass, WATER_FLOOD_CATS, WATER_CAT_ORDER } from "./water.js";
@@ -314,7 +314,7 @@ export function homeHtml(weather, water, news, cal, tropics, burnban, lang) {
       <section class="hub-card" data-nosnippet>
         <h2><a href="${lk("/weather")}">${T(lang, "Forecast", "Pronóstico")}</a></h2>
         <ul class="peek">${dayPeek || `<li class="muted">${T(lang, "The forecast is not available right now.", "El pronóstico no está disponible en este momento.")}</li>`}</ul>
-        <p class="hub-links"><a href="${lk("/hourly")}">[ ${T(lang, "Hour by hour", "Hora por hora")} ]</a>&ensp;<a href="${lk("/radar")}">[ ${T(lang, "Radar", "Radar")} ]</a>&ensp;<a href="${lk("/rain")}">[ ${T(lang, "Rain totals", "Totales de lluvia")} ]</a></p>
+        ${linkRow(lang, [{ path: "/hourly", label: T(lang, "Hour by hour", "Hora por hora") }, { path: "/radar", label: "Radar" }, { path: "/rain", label: T(lang, "Rain totals", "Totales de lluvia") }], T(lang, "More weather", "Más del clima"))}
       </section>
       <section class="hub-card" data-nosnippet>
         <h2><a href="${lk("/alerts")}">${T(lang, "Alerts", "Alertas")}</a></h2>
@@ -337,12 +337,12 @@ export function homeHtml(weather, water, news, cal, tropics, burnban, lang) {
       <section class="hub-card">
         <h2><a href="${lk("/news")}">${T(lang, "Local news", "Noticias locales")}</a></h2>
         <ul class="hub-news">${newsList}</ul>
-        <p class="hub-links"><a href="${lk("/news")}">${T(lang, "More headlines", "Más titulares")}</a></p>
+        ${linkRow(lang, [{ path: "/news", label: T(lang, "More headlines", "Más titulares") }], T(lang, "More news", "Más noticias"))}
       </section>
       <section class="hub-card">
         <h2><a href="${lk("/calendar")}">${T(lang, "Crosby ISD calendar", "Calendario de Crosby ISD")}</a></h2>
         <ul class="peek">${calList}</ul>
-        <p class="hub-links"><a href="${lk("/calendar")}">${T(lang, "Full school calendar", "Calendario escolar completo")}</a></p>
+        ${linkRow(lang, [{ path: "/calendar", label: T(lang, "Full school calendar", "Calendario escolar completo") }], T(lang, "More school dates", "Más fechas escolares"))}
       </section>
     </div>`;
 
@@ -388,8 +388,6 @@ ${JSONLD_SITE}
   .peek li:last-child { border-bottom:none; }
   .pk-label { color:var(--muted); flex:none; }
   .pk-val { text-align:right; }
-  .hub-links { margin:0.55rem 0 0; font-size:0.85rem; color:var(--muted); }
-  .hub-links a { color:var(--link); text-decoration:none; }
   .hub-news { list-style:none; margin:0; padding:0; }
   .hub-news li { padding:0.3rem 0; border-bottom:1px solid var(--line); font-size:0.9rem; }
   .hub-news li:last-child { border-bottom:none; }

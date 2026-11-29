@@ -21,7 +21,7 @@ import { SITE } from "../config.js";
 import { T, canonicalFor, hreflangTags } from "../i18n.js";
 import { esc, fullTime, clockTime, hourLabel } from "../lib/format.js";
 import { BASE_CSS } from "../assets/base-css.js";
-import { topbar, footer } from "../chrome.js";
+import { topbar, footer, linkRow } from "../chrome.js";
 import { openApiSpec } from "../api/openapi.js";
 import { JSONLD_SITE, sharedHead } from "../seo.js";
 import { llmsTxt, CROSBY_WEATHER_SKILL } from "../discovery.js";
@@ -872,7 +872,8 @@ ${topbar("/mcp", lang)}
       <li><strong>Perplexity</strong> — ${T(lang, `add a custom connector under Settings, paste the URL, and leave authentication set to none.`, `agrega un conector personalizado en Configuración, pega la URL y deja la autenticación en ninguna.`)}</li>
       <li><strong>ChatGPT</strong> — ${T(lang, `through developer mode, which OpenAI currently limits to Business and Enterprise/Edu workspaces on the web.`, `mediante el modo desarrollador, que OpenAI limita actualmente a espacios de trabajo Business y Enterprise/Edu en la web.`)}</li>
     </ul>
-    <p class="intro">${T(lang, `Prefer a webpage? See the <a href="/">live forecast</a>, <a href="/hourly">hourly</a>, and <a href="/radar">radar</a>.`, `¿Prefieres una página web? Mira el <a href="/es/weather">pronóstico en vivo</a>, <a href="/es/hourly">por hora</a> y <a href="/es/radar">radar</a>.`)}</p>
+    <p class="intro">${T(lang, "Prefer a webpage?", "¿Prefieres una página web?")}</p>
+    ${linkRow(lang, [{ path: "/weather", label: T(lang, "Forecast", "Pronóstico") }, { path: "/hourly", label: T(lang, "Hour by hour", "Hora por hora") }, { path: "/radar", label: "Radar" }])}
   </section>
   <section class="card">
     <h2>${T(lang, "Try asking", "Prueba a preguntar")}</h2>

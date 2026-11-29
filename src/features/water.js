@@ -8,7 +8,7 @@
 import { T, canonicalFor, hreflangTags, esPath } from "../i18n.js";
 import { esc, fullTime, clockTime, dateStamp, timeTag } from "../lib/format.js";
 import { BASE_CSS } from "../assets/base-css.js";
-import { topbar, footer } from "../chrome.js";
+import { topbar, footer, linkRow } from "../chrome.js";
 import { JSONLD_SITE, sharedHead } from "../seo.js";
 import { gaugePagePath } from "../registry.js";
 import { fetchUsgsOgc } from "./fishing.js";
@@ -311,7 +311,7 @@ ${topbar("/water", lang)}
 ${cards}
   </div>
   <p class="safety">${T(lang, "In a flood emergency, call 911. Never drive or walk into floodwater. Each gauge's name links to its official page, and flood warnings are on the <a href=\"/alerts\">alerts page</a>.", "En una emergencia por inundación, llama al 911. Nunca manejes ni camines hacia el agua de una inundación. El nombre de cada medidor enlaza a su página oficial, y los avisos de inundación están en la <a href=\"/es/alerts\">página de alertas</a>.")}</p>
-  <p>${T(lang, "Related:", "Relacionado:")} <a href="${lang === "es" ? "/es/rain" : "/rain"}">${T(lang, "rain totals", "totales de lluvia")}</a>, <a href="${lang === "es" ? "/es/radar" : "/radar"}">${T(lang, "radar", "radar")}</a>, <a href="${lang === "es" ? "/es/weather" : "/weather"}">${T(lang, "forecast", "pronóstico")}</a>.</p>
+  ${linkRow(lang, [{ path: "/rain", label: T(lang, "Rain totals", "Totales de lluvia") }, { path: "/radar", label: "Radar" }, { path: "/weather", label: T(lang, "Forecast", "Pronóstico") }])}
 </main>
 ${footer({ page: "/water", lang, source: T(lang, `Water data from the NOAA/NWS <a href="https://water.noaa.gov">National Water Prediction Service</a>.`, `Datos de agua del <a href="https://water.noaa.gov">Servicio Nacional de Predicción de Agua</a> de NOAA/NWS.`) })}
 </body>

@@ -78,8 +78,12 @@ now" over "temporarily unavailable"; the rest is by hand.
   unavailable".
 - No sales words ("fast", "clean", "all in one place", "at a glance") and no
   stock safety slogans; give the instruction and the reason.
-- Headings in sentence case. Lists of links are joined with commas or put in
-  a list, not strung on middots.
+- Headings in sentence case. Links to other pages set side by side are
+  `linkRow()` (`src/chrome.js`): separate buttons, each labelled with the
+  page's own name, first word capitalized. Never words joined by commas or
+  dots ("Hour by hour, radar, rain totals" reads as one phrase whose later
+  items rank lower), and no brackets typed around a link; `test-wording`
+  refuses both. Links that each need a description go in a bulleted list.
 - A note that only matters to Spanish readers ("shown in English, as the
   agency publishes it") is gated on `lang === "es"`.
 - The site is run by one person: write "this site", not "we".

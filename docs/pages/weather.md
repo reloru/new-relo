@@ -3,7 +3,7 @@
 Laid out for the questions people bring: how warm is it, will it rain, what
 do the next hours hold, is the air or the pollen bad. How each number is
 obtained lives on `/methods` ("Weather, forecast and alerts", "Air quality and
-UV", "Pollen and mold"), linked from the page's "Also" line, not repeated
+UV", "Pollen and mold"), linked from the button row at the bottom, not repeated
 beside the numbers.
 
 | | |
@@ -31,7 +31,7 @@ temperature is quotable).
 | Next 12 hours (`renderHourly`): time, icon, temperature, a "Feels" row only when some hour is ≥ 3° off (`feelsLikeF`), rain chance; link to `/hourly` | `nextHours(data)`: starts at the hour covering the clock, never `hourly[0]` |
 | Sun, air and pollen (`renderOutdoors` / `outdoorRows`): peak UV today (tomorrow's once today's daytime period is gone, as on `/`; `uvFocusDate()`) linking `/uv`, air quality category and number (", modeled" when not measured) linking `/air`, the worst of tree/weed/grass and mold linking `/pollen` with the count's day ("Friday's count") on a muted line under the value when the count is not today's, sunrise, sunset. Two columns on desktop. A row with no data is left out | `uvPeakOn`, `weather.aqi`, `pollen` KV, `sunTimesForCtDate` |
 | Seven-day forecast cards (`renderDaily`), night periods tinted | `weather.periods` |
-| "Also" links: `/radar`, `/rain`, `/water`, `/methods#weather`; the burn-ban line when a ban is in effect | static, `burnban` KV |
+| Button row (`linkRow()`): Radar, Rain totals, Water levels, How these numbers are made (`/methods#weather`); the burn-ban line when a ban is in effect | static, `burnban` KV |
 
 The Markdown carries the same blocks in the same order.
 
