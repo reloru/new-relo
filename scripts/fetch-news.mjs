@@ -101,7 +101,7 @@ const CRIME_WORDS = [
   "alleged", "improper", "guilty", "sentenced", "convicted", "bomb", "assault",
   "robbery", "dwi", "dui", "cruelty", "abuse", "horrific", "starving", "raid",
   "missing", "leak", "spill", "standoff", "armed", "gunman", "indicted", "hazmat",
-  "manhunt", "fighting ring",
+  "manhunt", "fighting ring", "gunfire", "gunshot", "gunshots", "shots fired",
 ];
 const CRIME_STEMS = ["stabb", "burglar", "drown", "overturn", "injur", "seiz", "evacuat", "cockfight", "arrest"];
 const reEsc = (w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -202,7 +202,7 @@ const isCrime = (title) => CRIME_RE.test(title);
 // and dedupe together. Coarse substring match is fine here: this only ever runs
 // on items already crime-tagged by CRIME_RE, purely to bucket them.
 const CRIME_FAMILIES = [
-  ["violence", ["shooting", "shootout", "shot", "murder", "homicide", "killed", "kills", "death", "deadly", "dies", "died", "fatal", "assault", "robbery", "armed", "gunman", "manhunt", "bomb", "standoff", "stabb", "burglar", "cruelty", "abuse", "starving", "fighting ring", "cockfight"]],
+  ["violence", ["shooting", "shootout", "shot", "gunfire", "gunshot", "murder", "homicide", "killed", "kills", "death", "deadly", "dies", "died", "fatal", "assault", "robbery", "armed", "gunman", "manhunt", "bomb", "standoff", "stabb", "burglar", "cruelty", "abuse", "starving", "fighting ring", "cockfight"]],
   ["vehicle", ["crash", "wreck", "collision", "rollover", "overturn", "trapped", "dwi", "dui"]],
   ["hazard", ["fire", "leak", "spill", "hazmat", "evacuat", "drown", "seiz"]],
 ];
@@ -272,6 +272,43 @@ function jaccard(a, b) {
   let inter = 0;
   for (const w of a) if (b.has(w)) inter++;
   return inter / (a.size + b.size - inter);
+}
+
+// Two items are one story when their signatures are close (Jaccard over 0.35),
+// or, published within three days of each other, they share at least two
+// story words and at least half of the shorter headline's. A rewrite site's
+// longer headline ("Crosby-Area Garage Fire Sends Heavy Smoke Billowing Near
+// Lake Shadows Drive Home") dilutes Jaccard to 0.29 against the original
+// ("Garage fire next to home sending heavy smoke in Crosby-area
+// neighborhood"); the overlap is 4 of 7 (2026-11-30 audit, DATA-2).
+const DAY_MS = 86400000;
+function sameStory(a, b) {
+  if (jaccard(a.sig, b.sig) > 0.35) return true;
+  if (!(Math.abs(a.ts - b.ts) <= 3 * DAY_MS)) return false;
+  let shared = 0;
+  for (const w of a.sig) if (b.sig.has(w)) shared++;
+  return shared >= 2 && shared / Math.min(a.sig.size, b.sig.size) >= 0.5;
+}
+// Outlets that report Crosby stories first hand. When two items are one story,
+// one of these wins over a site that rewrites others' reporting.
+const FIRST_HAND = ["khou", "abc13", "click2houston", "kprc", "houston chronicle", "baytown sun", "community impact", "fox 26"];
+const firstHand = (source) => FIRST_HAND.some((p) => String(source || "").toLowerCase().includes(p));
+
+// Feed order, the first of a story kept unless a later copy is first-hand and
+// the kept one is not, which then takes its place.
+function dedupeStories(items) {
+  const seen = new Set();
+  const out = [];
+  for (const item of items) {
+    const key = item.title.toLowerCase().slice(0, 70);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const entry = { ...item, sig: sigOf(item.title) };
+    const i = out.findIndex((o) => sameStory(o, entry));
+    if (i < 0) out.push(entry);
+    else if (firstHand(entry.source) && !firstHand(out[i].source)) out[i] = entry;
+  }
+  return out.map(({ sig, ...item }) => item);
 }
 
 // Read the worker-owned editorial blocklist (article links the site owner
@@ -484,29 +521,22 @@ async function main() {
   tally.staleAi = staleAi.size;
   const live = judged.filter((_, i) => !staleAi.has(i));
 
-  // Pass 3: de-dup (feed order, first wins) and shape.
-  const seen = new Set();
-  const sigs = [];
-  const out = [];
-  for (const { it, tier, ts, rescued } of live) {
-    const title = it.title.replace(/\s+-\s+[^-]+$/, "").trim();
-    const key = title.toLowerCase().slice(0, 70);
-    if (seen.has(key)) continue;
-    const sig = sigOf(title);
-    if (sigs.some((s) => jaccard(s, sig) > 0.35)) continue; // near-duplicate story (aggressive)
-    seen.add(key);
-    sigs.push(sig);
-    const sourceFromTitle = (it.title.match(/\s+-\s+([^-]+)$/) || [])[1];
-    out.push({
-      title,
-      source: it.source || (sourceFromTitle ? sourceFromTitle.trim() : ""),
-      link: it.link,
-      ts,
-      crime: isCrime(title),
-      near: tier === "near" || tier === "maybeNear",
-      ...(rescued ? { _rescued: true } : {}),
-    });
-  }
+  // Pass 3: de-dup and shape (dedupeStories()).
+  const out = dedupeStories(
+    live.map(({ it, tier, ts, rescued }) => {
+      const title = it.title.replace(/\s+-\s+[^-]+$/, "").trim();
+      const sourceFromTitle = (it.title.match(/\s+-\s+([^-]+)$/) || [])[1];
+      return {
+        title,
+        source: it.source || (sourceFromTitle ? sourceFromTitle.trim() : ""),
+        link: it.link,
+        ts,
+        crime: isCrime(title),
+        near: tier === "near" || tier === "maybeNear",
+        ...(rescued ? { _rescued: true } : {}),
+      };
+    })
+  );
   console.log(
     `AI ${aiEnabled() ? "on" : "off (NEWS_AI=0)"}: ${tally.vetoed} vetoed as non-stories, ${tally.wrongPlace} wrong place, ${tally.incidentBar} nearby incidents under the bar, ${tally.rescued} rescued, ${tally.rescueRejected} rescue candidates rejected, ${tally.staleAi} stale events, ${tally.noAi} with no verdict.`
   );
@@ -609,4 +639,4 @@ async function main() {
 // imported, so the pure helpers above can be unit-tested.
 if (import.meta.url === pathToFileURL(process.argv[1] || "").href) main();
 
-export { fetchFeed, feedGate, parseGnSignature, parseGnBatch, gnBatchBody, resolveGoogleLink, areaTier, areaCandidate, hasEventCue, isCrime, crimeFamily, parseEventDate, stalePastEvent, decodeEntities };
+export { dedupeStories, sameStory, sigOf, fetchFeed, feedGate, parseGnSignature, parseGnBatch, gnBatchBody, resolveGoogleLink, areaTier, areaCandidate, hasEventCue, isCrime, crimeFamily, parseEventDate, stalePastEvent, decodeEntities };

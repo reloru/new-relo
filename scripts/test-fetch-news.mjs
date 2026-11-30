@@ -10,7 +10,7 @@
 // No network: fetch and sleep are fakes. Run: node scripts/test-fetch-news.mjs
 
 import { readFileSync } from "node:fs";
-import { fetchFeed, feedGate, parseGnSignature, parseGnBatch, gnBatchBody, resolveGoogleLink } from "./fetch-news.mjs";
+import { fetchFeed, feedGate, parseGnSignature, parseGnBatch, gnBatchBody, resolveGoogleLink, dedupeStories, isCrime, crimeFamily } from "./fetch-news.mjs";
 
 let failures = 0;
 const check = (label, got, want) => {
@@ -101,6 +101,42 @@ check("a refused page is retried", [await resolveGoogleLink(GN, { ...quiet, fetc
 f = scripted([[200, SORRY]]);
 check("always refused: null after three tries (the Google link stays)", [await resolveGoogleLink(GN, { ...quiet, fetchImpl: f.fetchImpl }), f.calls.length], [null, 3]);
 check("not a Google News link: no request", await resolveGoogleLink("https://abc13.com/x", { ...quiet, fetchImpl: async () => { throw new Error("no"); } }), null);
+
+// --- one story, one item (2026-11-30 audit, DATA-2) -------------------------
+// The snapshot of 2026-11-29 listed five stories as eight. These are its titles.
+const at = (d) => Date.parse(`${d}T12:00:00Z`);
+const item = (title, source, day, extra = {}) => ({ title, source, link: `https://example.com/${encodeURIComponent(title).slice(0, 20)}`, ts: at(day), crime: isCrime(title), near: false, ...extra });
+const deduped = dedupeStories([
+  item("Crosby-Area Garage Fire Sends Heavy Smoke Billowing Near Lake Shadows Drive Home", "Hoodline", "2026-11-06"),
+  item("Garage fire next to home sending heavy smoke in Crosby-area neighborhood", "ABC13 Houston", "2026-11-06"),
+  item("Harris County Ends Four Bus Routes in Baytown", "Wisevoter", "2026-11-25"),
+  item("Baytown's outskirt bus routes cut by Harris County Transit", "The Baytown Sun", "2026-11-25"),
+  item("Crosby ISD voters approve bond election", "Community Impact", "2026-11-04"),
+]);
+check(
+  "rewrites collapse into the first-hand outlet's item",
+  deduped.map((i) => i.source),
+  ["ABC13 Houston", "The Baytown Sun", "Community Impact"]
+);
+check(
+  "the same words a week apart are two stories",
+  dedupeStories([
+    item("Harris County Ends Four Bus Routes in Baytown", "Wisevoter", "2026-11-01"),
+    item("Baytown's outskirt bus routes cut by Harris County Transit", "The Baytown Sun", "2026-11-25"),
+  ]).length,
+  2
+);
+check(
+  "one shared word is not a story",
+  dedupeStories([item("Crosby ISD board approves budget", "KHOU", "2026-11-20"), item("Crosby ISD band wins state", "KHOU", "2026-11-20")]).length,
+  2
+);
+check("gunfire is an incident", isCrime("HCSO: Roadway confrontation ends in gunfire near Highway 90 in the Crosby area"), true);
+check(
+  "the two road-rage headlines share one incident family",
+  [crimeFamily("HCSO: Roadway confrontation ends in gunfire near Highway 90 in the Crosby area"), crimeFamily("Man dies after road rage shooting near Crosby")],
+  ["violence", "violence"]
+);
 
 if (failures) {
   console.error(`\n${failures} check(s) failed`);
