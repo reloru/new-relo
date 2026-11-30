@@ -143,7 +143,7 @@ freezeClock(at("2027-08-20T17:00:00Z"));
     } finally {
       console.error = err;
     }
-    return asked.some((u) => u.includes("nhc.noaa.gov"));
+    return asked.some((u) => new URL(u).hostname === "www.nhc.noaa.gov");
   };
   check("cron, Dec 1, entry 2 hours old → asks NHC", (await tick(120, "2026-12-01T18:00:00Z")) === true);
   check("cron, Dec 1, entry 30 minutes old → does not ask NHC", (await tick(30, "2026-12-01T18:00:00Z")) === false);
