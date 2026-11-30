@@ -201,9 +201,10 @@ CODE (bugs found by reading).
   carry the page URL and referrer, with the client IP geolocated to ASN,
   country and metro and then dropped.
 - **Fix.** Decide one of two, then make the docs match:
-  1. Turn NEL off with that setting (the session's zone token can PATCH
-     zone settings; confirm with the owner first, it is a production change)
-     and confirm the `nel` and `report-to` headers are gone live.
+  1. Turn NEL off with that setting (a production change: confirm with the
+     owner first; whether the session's zone token may PATCH settings was not
+     tested, since that is a write) and confirm the `nel` and `report-to`
+     headers are gone live.
   2. Keep it and add one sentence to `/privacy` in both languages, with
      `test-site-metrics` updated if it pins that paragraph.
   Either way, record it in `docs/ops/cloudflare-zone.md` beside Speed Brain.
@@ -513,8 +514,8 @@ CODE (bugs found by reading).
 ### SEC-2 (Low): Email Obfuscation and two other HTML-rewriting features are on at the zone
 
 - **Evidence.** Zone settings (08:24 UTC): `email_obfuscation` on,
-  `automatic_https_rewrites` on, `replace_insecure_js` on, all never
-  modified from the defaults. Today they change nothing: `/contact` fetched
+  `automatic_https_rewrites` on, `replace_insecure_js` on, each with
+  `modified_on: null` (never changed from Cloudflare's default). Today they change nothing: `/contact` fetched
   back to back with an iPhone Safari User-Agent and with the bot
   User-Agent is byte-identical (16,078 bytes), the JSON-LD `email` field is
   intact, and no `cdn-cgi` script or `email-protection` link appears on `/`
@@ -540,6 +541,36 @@ CODE (bugs found by reading).
   as `en_US`.
 - **Fix.** In `sharedHead()`: `og:locale` `en_US` or `es_MX` by language,
   and the other as `og:locale:alternate`.
+
+### PERF-1 (Low): `/rain` reads the whole rain table three times per request, once by mistake
+
+- **Evidence.** Cloudflare's D1 analytics for Nov 23–29 (GraphQL
+  `d1QueriesAdaptiveGroups`, read 08:31 UTC): of 47.7 M rows read that week,
+  37.7 M came from three `rain_readings` statements, each reading about
+  73,000 rows per run (the whole table): the single-day total (198 runs),
+  the month rollup (165) and the wettest-days list (152). The single-day
+  query should not scan at all: `EXPLAIN QUERY PLAN` for
+  `… FROM rain_readings WHERE station = ? AND day = ?` answers
+  `SEARCH rain_readings USING PRIMARY KEY (station=?)`, and running it once
+  returned 96 rows with `rows_read: 72977`. The `(station, day)` index
+  (`migrations/0004_rain.sql:13`) exists but is not chosen, and there is no
+  `sqlite_stat1` (no `ANALYZE` has run).
+- **Why it matters.** Not cost: the whole database read 0.8% of the Paid
+  plan's 25 billion included rows. It is latency and growth: `/rain` had the
+  slowest TTFB after the homepage in the sweep (0.31 s, `/es/rain` 0.29 s),
+  the MCP `get_rainfall` tool shares the loader (`.claude/rules/mcp.md`),
+  and the table grows about 35,000 rows a year.
+- **Location.** `src/features/rain.js:103-106` (the `td` query in
+  `loadRain()`).
+- **Fix.** Query today by instant range, which the primary key serves:
+  `WHERE station = ? AND at > ? AND at <= ?` from `ctMidnight(todayDay)` to
+  the latest reading (the 1-hour and 24-hour windows already do this and
+  never appear in the top list). Keep summing at request time, as
+  `.claude/rules/data.md` requires; the two `GROUP BY day` scans are
+  inherent to that rule and fine for years. A migration that runs
+  `PRAGMA optimize` would also let the planner use the index. Pin with a
+  test that asserts the query's plan (`EXPLAIN QUERY PLAN` works on the
+  SQLite the tests already use).
 
 ### CI-3 (Low): Wrangler is 13 minor versions behind
 
@@ -776,6 +807,27 @@ Times are UTC, with Central in brackets where it matters.
     `openssl` from the container would see the session proxy's
     certificate, so the API is the source here.
   - Speed Brain and page counting: DATA-4.
+- **08:28–08:33 Phase 8, cost** (Cloudflare GraphQL analytics, read only,
+  Nov 23–29; allowances from developers.cloudflare.com/workers/platform/pricing,
+  updated Oct 30, 2026). The account runs other Workers; only this site's
+  figures are recorded here.
+
+  | Metric (this Worker, its KV namespace, `crosby-record`) | 7 days | ≈ month | Paid plan includes | Share |
+  |---|---|---|---|---|
+  | Worker requests | 63,215 | 271,000 | 10 M | 2.7% |
+  | Worker CPU | 284 s | 1.22 M ms | 30 M ms | 4% |
+  | Worker errors | 0 | | | |
+  | KV reads | 45,004 | 193,000 | 10 M | 1.9% |
+  | KV writes | 26,503 | 114,000 | 1 M | 11% |
+  | KV deletes | 15,974 | 68,000 | 1 M | 7% |
+  | KV lists | 672 | 2,900 | 1 M | 0.3% |
+  | D1 rows read | 47.7 M | 205 M | 25 B | 0.8% |
+  | D1 rows written | 110,599 | 474,000 | 50 M | 0.9% |
+
+  Nothing is near an allowance. About four in five KV writes are the MCP
+  usage shards (the cron writes roughly 670 a day); KV writes are the first
+  line that would reach its allowance if MCP traffic grew about ninefold.
+  The D1 reads led to PERF-1.
 
 ## Re-run commands
 
