@@ -189,6 +189,11 @@ jobs:
       # text, at fixed clocks either side of the season. Pure node.
       - name: Check tropical outlook cadence and date
         run: node scripts/test-tropics.mjs
+      # The only public route that writes to KV: push-service hosts only, the
+      # endpoint and a date stored, and the cron waking every subscriber past
+      # the first list() page. Pure node.
+      - name: Check Web Push bounds
+        run: node scripts/test-push.mjs
       # The /mcp usage counters fail silently in three directions, and the live
       # site looks perfectly healthy in all three: mcpHandle returns null for a
       # valid notification AND for a malformed message with no id (so "no

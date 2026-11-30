@@ -440,7 +440,7 @@ export async function routeRequest(request, env, ctx) {
       if (!sub || typeof sub.endpoint !== "string" || !pushEndpointAllowed(sub.endpoint)) {
         return new Response(JSON.stringify({ error: "invalid_subscription" }), { status: 400, headers: { "content-type": "application/json", "access-control-allow-origin": "*" } });
       }
-      const record = { endpoint: sub.endpoint, keys: sub.keys || null, added: new Date().toISOString() };
+      const record = { endpoint: sub.endpoint, added: new Date().toISOString() };
       try {
         await env.WEATHER.put(await pushKeyFor(sub.endpoint), JSON.stringify(record));
       } catch (e) {

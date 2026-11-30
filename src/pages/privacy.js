@@ -38,7 +38,7 @@ export const PRIVACY = {
     {
       h: "Push notifications (optional)",
       p: [
-        "If you opt in to severe-weather alerts on the Alerts page, your browser creates an anonymous \"push subscription\": a unique address at your browser maker's push service (Google, Apple, Mozilla or Microsoft) and a pair of keys. This site stores only that subscription, so it can wake your device when a tornado, flash-flood, or hurricane warning is issued for Crosby. It carries no personal information and isn't tied to any identity.",
+        "If you opt in to severe-weather alerts on the Alerts page, your browser creates an anonymous \"push subscription\": a unique address at your browser maker's push service (Google, Apple, Mozilla or Microsoft) and a pair of keys. This site stores only that address and the date you subscribed, so it can wake your device when a tornado, flash-flood, or hurricane warning is issued for Crosby. It carries no personal information and isn't tied to any identity.",
         "No message content is ever sent through it: the wake-up is empty, and the notification text is assembled on your own device from the public alerts feed. Turn it off anytime with the same button (or in your browser's site settings) and the stored subscription is deleted. Dead subscriptions are also pruned automatically.",
       ],
     },
@@ -99,7 +99,7 @@ export const PRIVACY_ES = {
     {
       h: "Notificaciones push (opcional)",
       p: [
-        "Si te suscribes a las alertas de clima severo en la página de Alertas, tu navegador crea una «suscripción push» anónima: una dirección única en el servicio push de tu navegador (Google, Apple, Mozilla o Microsoft) más un par de claves. Este sitio solo guarda esa suscripción para poder despertar tu dispositivo cuando se emita un aviso de tornado, inundación repentina o huracán para Crosby. No contiene información personal ni está vinculada a ninguna identidad.",
+        "Si te suscribes a las alertas de clima severo en la página de Alertas, tu navegador crea una «suscripción push» anónima: una dirección única en el servicio push de tu navegador (Google, Apple, Mozilla o Microsoft) más un par de claves. Este sitio solo guarda esa dirección y la fecha en que te suscribiste, para poder despertar tu dispositivo cuando se emita un aviso de tornado, inundación repentina o huracán para Crosby. No contiene información personal ni está vinculada a ninguna identidad.",
         "Nunca se envía contenido a través de ella: el aviso de despertar va vacío y el texto de la notificación se arma en tu propio dispositivo a partir del feed público de alertas. Desactívala cuando quieras con el mismo botón (o en la configuración del sitio de tu navegador) y la suscripción guardada se elimina. Las suscripciones inactivas también se depuran automáticamente.",
       ],
     },

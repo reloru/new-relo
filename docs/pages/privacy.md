@@ -49,7 +49,7 @@ Static, from the `PRIVACY` object. Sections cover:
   the page with the code, in both languages
 
 The push section must stay accurate against the actual storage: one KV entry per
-subscription under the `push:` prefix, value `{endpoint, keys, added}`, keyed by
+subscription under the `push:` prefix, value `{endpoint, added}` (the browser's keys are not kept since 2026-11-30; the page says "only that address and the date"), keyed by
 a hash of the endpoint. The wake-up the cron sends is **payload-less** — the
 service worker composes the notification locally from `/api/weather` — so no
 message content is transmitted, which is exactly what the policy claims.

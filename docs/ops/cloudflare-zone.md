@@ -394,14 +394,14 @@ withdrawals. **Auto-placed DCV tokens do not bump the zone serial**, which is
 further evidence they are not zone records — consistent with the
 `_acme-challenge` section above.
 
-## Rate limiting: one rule on `/mcp`, with an Anthropic skip
+## Rate limiting: one rule on `/mcp` and Web Push subscribe, with an Anthropic skip
 
 Created 2026-11-18 through `CLOUDFLARE_ZONE_API_TOKEN` (Free plan). Two zone
 rules, both API-managed (no Worker code):
 
 | Phase | Rule |
 |---|---|
-| `http_ratelimit` | `http.request.uri.path eq "/mcp"` → block, 100 requests per 10 s, characteristics `ip.src` + `cf.colo.id`, 10 s timeout, custom 429 JSON-RPC body (`-32000`) |
+| `http_ratelimit` | `http.request.uri.path in {"/mcp" "/api/push/subscribe"}` → block, 100 requests per 10 s, characteristics `ip.src` + `cf.colo.id`, 10 s timeout, custom 429 JSON-RPC body (`-32000`) |
 | `http_request_firewall_custom` | `ip.src in {160.79.104.0/21}` → skip phase `http_ratelimit` |
 
 - **Why the skip is a separate rule.** The Free plan refuses `ip.src` inside a
@@ -416,4 +416,10 @@ rules, both API-managed (no Worker code):
   threshold blocked 6 of 60 requests), then restore both with `PUT`
   `/zones/{id}/rulesets/phases/{phase}/entrypoint`. Counting is approximate,
   not instant.
-- `/api/*` and the pages have no limit; `llms.txt` and the developer page say so.
+- **`/api/push/subscribe` shares the rule** (2026-11-30, audit SEC-4). It is
+  the only public route that writes to KV; the Free plan allows one
+  rate-limit rule, so the path was added to its expression rather than given
+  a rule of its own. A blocked subscribe gets the same 429 with a JSON-RPC
+  body, which the push client treats as any other failure.
+- The data API (`/api/weather` and the rest) and the pages have no limit;
+  `llms.txt` and the developer page say so.
