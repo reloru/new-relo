@@ -134,6 +134,13 @@ for (const dir of ["features", "pages"]) {
   }
 }
 
+// The desktop nav's links are separate words only while the gap reaches them:
+// Chromium's ::details-content box sits between <details> and the links.
+// scripts/test-layout.mjs measures it in a browser (16 px, not 4).
+if (!home.includes("@media (min-width:921px) {\n    .nav-menu::details-content { display:contents; content-visibility:visible; }\n  }")) {
+  fail("/: the desktop rule giving ::details-content display:contents is gone, so the nav links run together");
+}
+
 if (failures.length) {
   console.error(`Wording checks failed (${failures.length}):\n  ${failures.slice(0, 40).join("\n  ")}`);
   process.exit(1);

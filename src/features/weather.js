@@ -335,7 +335,7 @@ ${JSONLD_SITE}
   .hour-pop { font-size:0.75rem; color:var(--muted); white-space:nowrap; }
   .hour-pop.wet { color:var(--link); font-weight:700; }
 
-  .facts { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:0 1.5rem; margin:0; }
+  .facts { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr)); gap:0 1.5rem; margin:0; }
   .facts div { display:flex; justify-content:space-between; gap:1rem; padding:0.4rem 0; border-top:1px solid var(--line); }
   .facts dt { color:var(--muted); }
   .facts dd { margin:0; font-weight:700; text-align:right; }

@@ -87,7 +87,7 @@ export const DEVELOPERS = {
       h: "Embeddable weather badge",
       p: ["Put live Crosby weather on your own site with one image tag — a small SVG (300×80) showing the current temperature, conditions, feels-like, and an alert flag. Edge-cached and refreshed on the same 15-minute cycle as everything else; no key, no script, CORS open."],
       links: [
-        { href: "/badge.svg", label: "/badge.svg", note: `the live badge — embed with <img src="https://crosbynews.com/badge.svg" width="300" height="80" alt="Crosby, TX weather">` },
+        { href: "/badge.svg", label: "/badge.svg", note: "the live badge. Embed it with", code: `<img src="https://crosbynews.com/badge.svg" width="300" height="80" alt="Crosby, TX weather">` },
       ],
     },
     {
@@ -174,7 +174,7 @@ export const DEVELOPERS_ES = {
       h: "Insignia del clima para incrustar",
       p: ["Pon el clima de Crosby en vivo en tu propio sitio con una sola etiqueta de imagen — un SVG pequeño (300×80) con la temperatura actual, las condiciones, la sensación térmica y un indicador de alertas. Con caché en el borde y actualizado en el mismo ciclo de 15 minutos que todo lo demás; sin clave, sin scripts, CORS abierto. El texto de la insignia está en inglés."],
       links: [
-        { href: "/badge.svg", label: "/badge.svg", note: `la insignia en vivo — incrústala con <img src="https://crosbynews.com/badge.svg" width="300" height="80" alt="Crosby, TX weather">` },
+        { href: "/badge.svg", label: "/badge.svg", note: "la insignia en vivo. Incrústala con", code: `<img src="https://crosbynews.com/badge.svg" width="300" height="80" alt="Crosby, TX weather">` },
       ],
     },
     {
@@ -209,7 +209,7 @@ export function developersHtml(lang) {
       const paras = (s.p || []).map((t) => `<p>${esc(t)}</p>`).join("\n      ");
       const links = s.links
         ? `<ul class="links">${s.links
-            .map((l) => `<li><a href="${l.href}"><code>${esc(l.label)}</code></a> &mdash; ${esc(l.note)}</li>`)
+            .map((l) => `<li><a href="${l.href}"><code>${esc(l.label)}</code></a> &mdash; ${esc(l.note)}${l.code ? ` <code class="snippet">${esc(l.code)}</code>` : ""}</li>`)
             .join("")}</ul>`
         : "";
       return `      <section class="card">
@@ -242,6 +242,9 @@ ${jsonldDevelopers(lang)}
   .lede { font-size:1.05rem; color:var(--ink); }
   .links { margin:0.5rem 0 0; padding-left:1.1rem; }
   .links li { margin:0.3rem 0; }
+  /* A code snippet is one unbreakable run; let it wrap so a 320 px screen
+     does not scroll sideways (WCAG 1.4.10). */
+  .snippet { overflow-wrap:anywhere; }
   code { background:color-mix(in srgb,var(--ink) 10%, transparent); padding:0.05rem 0.3rem; border-radius:4px; font-size:0.9em; }
 </style>
 </head>
@@ -263,7 +266,7 @@ export function developersMarkdown(lang) {
   for (const s of D.sections) {
     out.push(`## ${s.h}`, "");
     for (const t of s.p || []) out.push(t, "");
-    for (const l of s.links || []) out.push(`- [${l.label}](${l.href}) — ${l.note}`);
+    for (const l of s.links || []) out.push(`- [${l.label}](${l.href}) — ${l.note}${l.code ? ` \`${l.code}\`` : ""}`);
     if (s.links) out.push("");
   }
   out.push("---", `[crosbynews.com](${canonicalFor("/", lang)}) · ${T(lang, "weather for Crosby, Texas", "clima para Crosby, Texas")}`);

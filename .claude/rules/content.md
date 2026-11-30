@@ -59,7 +59,10 @@ flatten the site again without asking.
   `test-wording` refuses a symbol anywhere else in a page's text.
 - Desktop nav depends on
   `.nav-menu::details-content { content-visibility: visible }`; removing it
-  hides the desktop links.
+  hides the desktop links. Above 920 px the same box also needs
+  `display:contents`, or the nav's gap never reaches the links and they sit a
+  word space apart. `test-layout` (Playwright) measures 16 px at 1280 px and
+  no sideways scroll at 320 px on every page.
 
 ## Wording
 

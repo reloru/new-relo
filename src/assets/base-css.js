@@ -33,6 +33,13 @@ export const BASE_CSS = `
      content via ::details-content { content-visibility:hidden }, which
      display:contents does NOT override — without this the desktop nav vanishes. */
   .nav-menu::details-content { content-visibility: visible; }
+  /* Chromium puts the ::details-content box between <details> and the
+     display:contents links, so the nav's gap never reached them and the links
+     sat a word space apart (4 px), reading as one run of words. Desktop only:
+     below 921px the same <details> is the hamburger dropdown. */
+  @media (min-width:921px) {
+    .nav-menu::details-content { display:contents; content-visibility:visible; }
+  }
   /* Collapse to the grouped hamburger below 920px. The full inline bar needs
      ~920px to fit the (longer) Spanish labels on one row; below that it wrapped
      to two rows on landscape phones, so the hamburger is cleaner there. */
