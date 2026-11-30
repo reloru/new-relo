@@ -192,12 +192,21 @@ CODE (bugs found by reading).
   `docs/pages/` mentions NEL, so it was never a decision. `.claude/rules/privacy.md`
   ("No browser analytics script") is not broken in letter, but the page's
   claim is.
+- **Zone state (08:24 UTC).** `GET /zones/{zone}/settings/nel` returns
+  `{"enabled": true}`, `editable: true`, `modified_on`
+  `0001-01-01T00:00:00Z`: Cloudflare's default, never chosen. Cloudflare's
+  NEL page (developers.cloudflare.com/network-error-logging, updated
+  2026-05-07) documents the self-service off switch (`PATCH
+  /zones/{zone_id}/settings/nel`, or the dashboard toggle), and says reports
+  carry the page URL and referrer, with the client IP geolocated to ASN,
+  country and metro and then dropped.
 - **Fix.** Decide one of two, then make the docs match:
-  1. Turn NEL off for the zone (zone setting `nel`, checked under SEC in
-     the zone phase below) and confirm the header is gone live.
+  1. Turn NEL off with that setting (the session's zone token can PATCH
+     zone settings; confirm with the owner first, it is a production change)
+     and confirm the `nel` and `report-to` headers are gone live.
   2. Keep it and add one sentence to `/privacy` in both languages, with
      `test-site-metrics` updated if it pins that paragraph.
-  Either way, record it in `docs/ops/cloudflare-zone.md`.
+  Either way, record it in `docs/ops/cloudflare-zone.md` beside Speed Brain.
 
 ### DATA-1 (Medium): from tomorrow `/tropics` says it "checks again about every hour" and checks once a day; May 15–31 is treated as off-season
 
@@ -357,11 +366,18 @@ CODE (bugs found by reading).
   The same mechanism reaches white text on the coloured panels, which axe
   cannot measure on gradients. The 2026-11-10 fix tuned each panel's light
   stop to just clear 4.5:1 for pure white (`#1e8649` 4.60, `#90710f` 4.61,
-  `#cc490f` 4.64, `#9146ff` 4.64, `#c15416` 4.62, `#a86412` 4.67). Text at
-  `opacity:0.95` on those stops computes to 4.32–4.39:1: `.aqi-sub`
-  (`air.js:527`), `.status-sub` (`alerts.js:177`, `burnban.js:727`),
-  `.tb-detail` and `.hub-line` (`home.js:409`, `:418`). The hub hero's
-  `opacity:0.85` text still passes (4.53:1 on `--btn`).
+  `#cc490f` 4.64, `#9146ff` 4.64, `#c15416` 4.62, `#a86412` 4.67, `#d44230`
+  4.54, `#6b7585` 4.66). White at `opacity:0.95` on those stops computes to
+  4.24–4.39:1:
+  - `.status-sub` (`alerts.js:177`): 4.32 on the green no-alerts panel,
+    4.24 on the red alert panel;
+  - `.status-sub` (`burnban.js:727`): 4.32 green, 4.33 ban, 4.39 unknown;
+  - `.aqi-sub` (`air.js:527`): 4.32–4.34 on Good, Moderate, USG and Very
+    Unhealthy;
+  - `.tb-detail` (`home.js:418`): 4.39 on the homepage's tropics-watch
+    banner.
+  The hub hero's faded lines pass (`.hub-line` 5.22:1, `.hub-eyebrow`
+  4.53:1 on `--btn`).
 - **Why it matters.** These are the status sentences on the alerts,
   burn-ban, air and home pages. `test-contrast` "measures the real rules"
   but `grep -i opacity scripts/test-contrast.mjs` finds nothing, so it
@@ -473,6 +489,57 @@ CODE (bugs found by reading).
   and never default a located event to Crosby. Emit `Event` only for
   entries with a time and a venue (games, concerts, ceremonies), or drop the
   markup. Pin in `scripts/test-calendar-keys.mjs` with the Cleveland row.
+
+### DATA-4 (Low): Speed Brain's prefetches are counted as page views
+
+- **Evidence.** The zone has Speed Brain on (`settings/speed_brain`: `on`),
+  so every page sends `speculation-rules: "/cdn-cgi/speculation"` and
+  visitors' browsers prefetch same-origin links on hover or pointer-down.
+  `docs/ops/cloudflare-zone.md` ("Speed Brain is ON") says "the origin sees
+  GETs for pages nobody opened… any future traffic counting must account for
+  it". Counting now exists (`hits`, since 2026-11-11), and nothing in
+  `src/metrics.js`, `src/router.js` or `src/index.js` looks at
+  `Sec-Purpose` or `Purpose` (grep for `purpose|prefetch|speculat` finds
+  nothing).
+- **Why it matters.** Speculative fetches carry the browser's own
+  User-Agent, so they land in the `browser` label and inflate exactly the
+  number `/api/site-usage` exists to report (which pages people read).
+- **Fix.** In `recordHit()`, skip requests whose `Sec-Purpose` (or legacy
+  `Purpose`) header contains `prefetch`, or count them under a separate
+  agent label so the reports can show both. Extend `test-site-metrics` with
+  a prefetch request, and update `/privacy` and `docs/ops/analytics.md` if
+  the label set changes (`.claude/rules/privacy.md`).
+
+### SEC-2 (Low): Email Obfuscation and two other HTML-rewriting features are on at the zone
+
+- **Evidence.** Zone settings (08:24 UTC): `email_obfuscation` on,
+  `automatic_https_rewrites` on, `replace_insecure_js` on, all never
+  modified from the defaults. Today they change nothing: `/contact` fetched
+  back to back with an iPhone Safari User-Agent and with the bot
+  User-Agent is byte-identical (16,078 bytes), the JSON-LD `email` field is
+  intact, and no `cdn-cgi` script or `email-protection` link appears on `/`
+  or `/contact`.
+- **Why it matters.** `docs/ops/cloudflare-zone.md` names Email Obfuscation
+  as the feature that would corrupt the homepage JSON-LD and inject a
+  script the CSP hashes do not cover. The site's whole privacy and CSP
+  posture rests on the edge not rewriting bytes; these three are standing
+  permissions to do so, kept off only by the current behaviour of
+  Worker-generated responses.
+- **Fix.** Owner decision: turn the three off (no page needs them: every
+  link is already `https`, and there is no third-party JavaScript to
+  replace), and record the state in `docs/ops/cloudflare-zone.md`. The
+  browser-versus-bot byte diff above belongs in `/verify-site`.
+
+### SEO-3 (Low): no page sets `og:locale`
+
+- **Evidence.** All 60 pages carry `og:title`, `og:description`,
+  `og:image`, `og:url` (equal to the canonical), `og:type`,
+  `og:site_name` and Twitter tags; none carries `og:locale` or
+  `og:locale:alternate`.
+- **Why it matters.** Without it, link previews treat the 30 Spanish pages
+  as `en_US`.
+- **Fix.** In `sharedHead()`: `og:locale` `en_US` or `es_MX` by language,
+  and the other as `og:locale:alternate`.
 
 ### CI-3 (Low): Wrangler is 13 minor versions behind
 
@@ -665,6 +732,50 @@ Times are UTC, with Central in brackets where it matters.
     and showing both agencies unmerged is the documented rule
     (`.claude/rules/data.md`). Noted under "Not checked" as a question for
     the owner, not a finding.
+- **08:15–08:18** Lighthouse 12 (phone emulation, bot User-Agent) on `/`,
+  `/weather`, `/water/cedar-bayou-crosby`, `/calendar`, `/es/rain`: 100 in
+  performance, accessibility, best practices and SEO on all five; LCP
+  0.8–0.9 s, CLS 0, TBT 0–50 ms. The only sub-audits under 0.9: a proxied
+  NWS icon cached one day and served as PNG (9 KiB), and DOM size on the
+  gauge page. Not findings.
+- **08:18** Open Graph on all 60 pages: complete except `og:locale`
+  (SEO-3).
+- **08:19–08:27 Phase 7, zone, DNS and TLS** (Cloudflare API, GET only,
+  with the zone token).
+  - Settings: SSL `strict`, minimum TLS 1.2 (so TLS 1.0 and 1.1 are
+    refused, which settles the question the 2026-11-10 triage left open),
+    TLS 1.3 with 0-RTT, HTTP/3 and HTTP/2 on, HSTS 2 years with
+    `includeSubDomains` and no `preload` (as decided), Brotli and Early
+    Hints on, Rocket Loader, Mirage, Polish, minify, Hotlink Protection and
+    Always Online off, security level medium, Browser Integrity Check on,
+    ECH and post-quantum key exchange on, Speed Brain on (documented), NEL
+    on (SEC-1). Email Obfuscation, Automatic HTTPS Rewrites and Replace
+    Insecure JS on (SEC-2).
+  - Browser Integrity Check does not stop agents: `/api/weather`, `POST
+    /mcp` and `/weather` answer 200 with no User-Agent and with
+    `python-requests`, `Go-http-client` and `node` User-Agents.
+  - Edge rewriting, by bytes, with an iPhone Safari User-Agent and an HTML
+    `Accept` (the two browser-User-Agent requests of this audit, 08:21–08:22
+    UTC, `/contact` and `/`): byte-identical to the bot fetch, no
+    `cloudflareinsights`, `challenge-platform` or `cdn-cgi` script, no
+    `set-cookie`.
+  - Rulesets: exactly the three `docs/ops/cloudflare-zone.md` describes
+    (the www and plain-HTTP redirect to `https://crosbynews.com` with the
+    query kept, the `/mcp` rate limit at 100 per 10 s with the JSON-RPC
+    `-32000` body, the skip for `160.79.104.0/21`).
+  - DNS (26 records): MX and DKIM point at iCloud, SPF `~all` (settled),
+    DMARC `p=reject` with two `rua`, CAA allows Let's Encrypt, Google,
+    SSL.com and Sectigo with an `iodef`, the two DNS-AID SVCB records,
+    two `_acme-challenge` TXT records (`CLAUDE.md` says leave them), and two
+    proxied tunnel hostnames for the owner's other projects, which the
+    2026-11-09 audit records and deliberately leaves unnamed; this audit
+    did not request them. DNSSEC active (algorithm 13).
+  - Certificates: an advanced pack and the universal pack, both Google Trust
+    Services (RSA and ECDSA), expiring 2027-02-21 and 2027-02-07, and a
+    Sectigo backup to 2027-02-16; all `active` and renewed by Cloudflare.
+    `openssl` from the container would see the session proxy's
+    certificate, so the API is the source here.
+  - Speed Brain and page counting: DATA-4.
 
 ## Re-run commands
 
