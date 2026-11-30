@@ -61,9 +61,8 @@ rm -rf .wrangler/state          # next `wrangler dev` starts truly empty
   not an all-clear, which is the bug this shape exists to prevent.
   **`disturbances: null` means the outlook could not be read and is NOT the
   same as `[]`** (nothing being watched); hand-editing one into the other makes
-  the page assert a quiet basin nobody confirmed. Written by the same cron,
-  throttled ~1h June-November (Atlantic hurricane season, Central time) and
-  ~24h the rest of the year; cold-warms on read. Self-heals. Low risk.
+  the page assert a quiet basin nobody confirmed. Written by the same cron
+  about hourly all year (`tropicsDue()`); cold-warms on read. Self-heals. Low risk.
 - **`pollen`** — the Houston Health Department's measured daily pollen & mold
   count, shape `{ updated, countDate, url, groups: {tree,weed,grass,mold},
   species }` (`loadPollen()` checks `groups` + `countDate`; `countDate` is the

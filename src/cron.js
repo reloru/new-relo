@@ -5,8 +5,8 @@
 // is written out-of-band by scripts/fetch-news.mjs.
 //
 // Cadences differ on purpose: weather/water/fishing/traffic every tick (they
-// move fast), tropics ~1h June-November (Atlantic hurricane season) and ~24h
-// the rest of the year, pollen only on weekdays until that day's count
+// move fast), tropics ~1h all year (NHC's off-season special outlooks and its
+// May 15 season start would sit unread under a daily throttle), pollen only on weekdays until that day's count
 // has posted and at most hourly (HHD publishes one count per weekday — polling
 // more often buys nothing, and on a day it publishes none the hourly floor is
 // the only thing that ends the retry), calendar ~24h (Crosby ISD's calendar
@@ -31,7 +31,7 @@ import { fetchWaterFull, fetchUsgsPeaks, WATER_KV_KEY, WATER_GAUGES } from "./fe
 import { fetchRainReadings, RAIN_STATION } from "./features/rain.js";
 import { fetchWaterSamples } from "./features/waterquality.js";
 import { fetchFishing, FISHING_KV_KEY } from "./features/fishing.js";
-import { fetchTropics, TROPICS_KV_KEY } from "./features/tropics.js";
+import { fetchTropics, tropicsDue, TROPICS_KV_KEY } from "./features/tropics.js";
 import { fetchTraffic, TRAFFIC_KV_KEY } from "./features/traffic.js";
 import { fetchPollen, POLLEN_KV_KEY } from "./features/pollen.js";
 import { fetchBurnBan, fetchHcfmoLift, applyHcfmoLift, burnbanHistory, BURNBAN_KV_KEY } from "./features/burnban.js";
@@ -124,21 +124,13 @@ export async function scheduled(event, env, ctx) {
       console.error("Cron fishing refresh failed:", e && e.stack);
       run.failed("fishing", e);
     }
-    // Refresh the Atlantic tropical outlook at most ~hourly during hurricane
-    // season (June-November, Central time, when NHC advisories update every
-    // 2-6h) and at most ~daily the rest of the year (NHC issues far fewer
-    // outlooks off-season, so hourly polling buys nothing then). Month is
-    // read in Central time, not UTC, so a late-night UTC rollover can't flip
-    // the season boundary for a Central-time site. fetchTropics() throws on
+    // Refresh the Atlantic tropical outlook about hourly, all year
+    // (tropicsDue(), src/features/tropics.js). fetchTropics() throws on
     // failure, so a transient NHC outage skips the write and the last
     // snapshot survives.
     try {
       const cur = await env.WEATHER.get(TROPICS_KV_KEY, "json");
-      const age = cur?.updated ? Date.now() - new Date(cur.updated).getTime() : Infinity;
-      const month = new Date().toLocaleDateString("en-US", { timeZone: TZ, month: "short" });
-      const inSeason = ["Jun", "Jul", "Aug", "Sep", "Oct", "Nov"].includes(month);
-      const threshold = inSeason ? 3600 * 1000 : 24 * 3600 * 1000;
-      if (!cur || !Array.isArray(cur.storms) || age > threshold) {
+      if (tropicsDue(cur)) {
         const fresh = await fetchTropics();
         await env.WEATHER.put(TROPICS_KV_KEY, JSON.stringify(fresh));
         seen.tropics = fresh;

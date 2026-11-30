@@ -30,7 +30,7 @@ import { RAIN_TOOLS, runRainTool } from "./rain-tools.js";
 import { loadWeather } from "../features/weather.js";
 import { loadWater, waterState, waterCatLabel, WATER_FLOOD_CATS, apiWater } from "../features/water.js";
 import { loadFishing, apiFishing } from "../features/fishing.js";
-import { loadTropics, tropicsStormLine, tropicsDisturbanceLine, tropicsWatchAreas, apiTropics } from "../features/tropics.js";
+import { loadTropics, tropicsStormLine, tropicsDisturbanceLine, tropicsWatchAreas, apiTropics, inRoutineOutlookSeason } from "../features/tropics.js";
 import { loadTraffic, apiTraffic } from "../features/traffic.js";
 import { loadPollen, pollenCatRank, pollenGroupLabel, pollenDateLabel,
          POLLEN_GROUPS, apiPollen } from "../features/pollen.js";
@@ -188,7 +188,7 @@ export function mcpTools() {
       name: "get_tropical_outlook",
       title: "Atlantic tropical outlook",
       description:
-        "Atlantic-basin tropical activity from the NOAA National Hurricane Center: named storms, and the unnamed areas NHC is watching for development, with formation chances. Not specific to Crosby, TX. Refreshed about hourly June–November and about daily the rest of the year. Returns an explicit all-clear only when both lists are empty; an empty `storms` list alone does not mean a quiet basin.",
+        "Atlantic-basin tropical activity from the NOAA National Hurricane Center: named storms, and the unnamed areas NHC is watching for development, with formation chances. Not specific to Crosby, TX. Refreshed about hourly; `outlookIssued` is when NHC published the outlook, which outside May 15–November 30 can be weeks old. States a quiet basin only when both lists are empty; an empty `storms` list alone does not mean a quiet basin.",
       inputSchema: { type: "object", properties: {}, additionalProperties: false },
       outputSchema: {
         type: "object",
@@ -1159,9 +1159,13 @@ async function runTool(name, args, env) {
               })
               .join("\n")}\nA formation chance is not a forecast track.`
           : "";
-    const text =
+    const status =
       [stormText ? `Active Atlantic systems:\n${stormText}` : "", dzText].filter(Boolean).join("\n\n") ||
-      "No active tropical systems in the Atlantic basin and no areas under watch for development — all clear. (Hurricane season runs June–November; Crosby's local threat is inland rain flooding, not surge.)";
+      "No active tropical systems in the Atlantic basin and no areas under watch for development. (Hurricane season runs June–November; Crosby's local threat is inland rain flooding, not surge.)";
+    const published = payload.outlookIssued
+      ? `NHC published this outlook ${fullTime(payload.outlookIssued)} CT (${payload.outlookIssued}).${inRoutineOutlookSeason() ? "" : " NHC issues no routine Atlantic outlook from December 1 to May 14, only a special one when a disturbance needs it, so the latest can be weeks old."}`
+      : "";
+    const text = [status, published].filter(Boolean).join("\n\n");
     return { content: [{ type: "text", text }], structuredContent: payload };
   }
   if (name === "get_traffic") {

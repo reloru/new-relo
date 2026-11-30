@@ -8,6 +8,7 @@
 import { T, canonicalFor, hreflangTags, translateDir } from "../i18n.js";
 import { esc, fullTime, dateStamp } from "../lib/format.js";
 import { BASE_CSS } from "../assets/base-css.js";
+import { TZ } from "../config.js";
 import { topbar, footer } from "../chrome.js";
 import { JSONLD_SITE, sharedHead } from "../seo.js";
 
@@ -19,6 +20,52 @@ import { JSONLD_SITE, sharedHead } from "../seo.js";
 // year. Worker reachability to www.nhc.noaa.gov was canary-verified from the
 // deployed Worker runtime before this shipped (200, real body).
 export const TROPICS_KV_KEY = "tropics";
+
+// The cron refreshes the outlook about hourly all year. NHC issues routine
+// Atlantic outlooks four times a day from May 15 through November 30 and a
+// special one whenever a disturbance needs it the rest of the year
+// (nhc.noaa.gov/aboutnhcprod.shtml), so a seasonal throttle either misses May
+// 15–31 or leaves an off-season special outlook unread for up to a day. Two
+// small NHC requests and one KV write an hour is the whole cost.
+export const TROPICS_MAX_AGE_MS = 3600 * 1000;
+
+export function tropicsDue(cur, now = Date.now()) {
+  if (!cur || !Array.isArray(cur.storms)) return true;
+  const t = Date.parse(cur.updated ?? "");
+  return !Number.isFinite(t) || now - t > TROPICS_MAX_AGE_MS;
+}
+
+// Routine-outlook season by the Central-time calendar date, May 15 – Nov 30.
+export function inRoutineOutlookSeason(now = new Date()) {
+  const md = new Date(now).toLocaleDateString("en-CA", { timeZone: TZ }).slice(5);
+  return md >= "05-15" && md <= "11-30";
+}
+
+// When NHC published the outlook the page describes, and, outside the routine
+// season, why that can be weeks ago. `stamp` renders the instant: a <time> tag
+// for HTML, plain text for Markdown.
+export function tropicsOutlookNote(data, lang, stamp, now = new Date()) {
+  const parts = [];
+  if (data?.outlookIssued) {
+    parts.push(
+      T(
+        lang,
+        `The National Hurricane Center's latest Atlantic outlook was published ${stamp(data.outlookIssued)}.`,
+        `La perspectiva del Atlántico más reciente del Centro Nacional de Huracanes se publicó el ${stamp(data.outlookIssued)}.`
+      )
+    );
+  }
+  if (!inRoutineOutlookSeason(now)) {
+    parts.push(
+      T(
+        lang,
+        "From December 1 to May 14 the National Hurricane Center issues no routine Atlantic outlook, only a special one when a disturbance needs it, so the latest can be weeks old.",
+        "Del 1 de diciembre al 14 de mayo el Centro Nacional de Huracanes no emite perspectivas rutinarias del Atlántico, solo especiales cuando alguna perturbación lo amerita, así que la más reciente puede tener semanas."
+      )
+    );
+  }
+  return parts.join(" ");
+}
 
 // NHC classification codes → bilingual labels. Hand dictionary with English
 // fallback, same deterministic-translation policy as NWS text elsewhere.
@@ -442,8 +489,9 @@ export function apiTropics(data) {
   };
 }
 
-export function tropicsHtml(data, lang) {
+export function tropicsHtml(data, lang, c = {}) {
   const storms = data.storms ?? [];
+  const outlookNote = tropicsOutlookNote(data, lang, (iso) => dateStamp(iso, lang), c.now ?? new Date());
   const title = T(lang, "Atlantic Tropical Weather", "Tiempo tropical del Atlántico");
   const desc = T(
     lang,
@@ -589,6 +637,7 @@ ${topbar("/tropics", lang)}
   <p class="intro">${T(lang, "Tropical storms and hurricanes in the Atlantic, and the areas the National Hurricane Center is watching in case one forms.", "Tormentas tropicales y huracanes en el Atlántico, y las zonas que el Centro Nacional de Huracanes vigila por si se forma uno. Los avisos y nombres de las tormentas aparecen en inglés, como los publica el NHC.")}${data.updated ? ` ${T(lang, "Updated", "Actualizado")} ${dateStamp(data.updated, lang)}.` : ""}</p>
   <div data-nosnippet>
   ${status}
+  ${outlookNote ? `<p class="basin-note">${outlookNote}</p>` : ""}
   <p class="basin-note">${esc(tropicsBasinNote(data, lang))}</p>
   ${storms.length ? `<div class="storms">\n${cards}\n  </div>` : ""}
   ${watchCards ? `<section>
@@ -624,8 +673,9 @@ ${footer({ page: "/tropics", lang, source: T(lang, `Tropical data from the NOAA 
 </html>`;
 }
 
-export function tropicsMarkdown(data, lang) {
+export function tropicsMarkdown(data, lang, c = {}) {
   const storms = data.storms ?? [];
+  const outlookNote = tropicsOutlookNote(data, lang, (iso) => `${fullTime(iso, lang)} CT`, c.now ?? new Date());
   const out = [
     `# ${T(lang, "Atlantic Tropical Weather", "Tiempo tropical del Atlántico")}`,
     "",
@@ -647,6 +697,7 @@ export function tropicsMarkdown(data, lang) {
   // Mirrors the HTML three-way exactly (one content model, two renderings):
   // named storms, then areas under watch, then a confirmed-quiet basin, and
   // "unavailable" kept distinct from "quiet".
+  if (outlookNote) out.push(`_${outlookNote}_`, "");
   out.push(`_${tropicsBasinNote(data, lang)}_`, "");
   const dz = Array.isArray(data.disturbances) ? data.disturbances : null;
   if (dz === null) {
