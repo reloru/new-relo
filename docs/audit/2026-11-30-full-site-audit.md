@@ -218,7 +218,10 @@ CODE (bugs found by reading).
   and a half months the page will state a current-sounding "not watching any
   area" from a bulletin that is weeks or months old, with no date beside it.
   Off-season Special Tropical Weather Outlooks (issued when something forms
-  outside the season) could also sit unread for up to 24 h.
+  outside the season) could also sit unread for up to 24 h. The MCP tool's
+  text has the same gap: "No active tropical systems in the Atlantic basin
+  and no areas under watch for development — all clear." with no outlook
+  date in the text (the date is only in `structuredContent`).
 - **Fix.** Simplest and cheapest: drop the off-season throttle and refresh
   hourly all year (two small NHC requests and one KV write an hour). If the
   throttle stays, make the season `May 15 – Nov 30` in Central time and make
@@ -280,6 +283,44 @@ CODE (bugs found by reading).
   "2024 (from Oct 30)" / "2024 (desde el 30 de oct.)", in HTML and Markdown,
   and the same for a partial first month. Pin in `scripts/test-rain.mjs`
   with a literal expected label.
+
+### API-1 (Low): the MCP `instructions` leave out three of the seventeen tools' subjects
+
+- **Evidence (08:08 UTC).** `initialize` returns `instructions` (441
+  characters) listing weather, air quality, pollen, the tropical outlook,
+  river levels, fishing waters, roads, radar, rain, news, the school calendar
+  and emergency contacts. It does not mention the burn ban
+  (`get_burn_ban`), the gauges' flood history (`get_flood_history`) or the
+  NWS warning history (`get_warning_history`). `server.json`'s description
+  does name burn bans and floods.
+- **Why it matters.** Clients show or feed `instructions` to the model as the
+  server's summary; a model deciding whether this server can answer "has
+  Crosby flooded before?" or "is there a burn ban?" reads this first.
+- **Location.** `MCP_INSTRUCTIONS` in `src/mcp/server.js` (used at `:1423`
+  and `:1542`).
+- **Fix.** Add "the Harris County burn-ban status, each nearby gauge's
+  recorded flood crests and river flood warnings, and the NWS warnings that
+  have covered Crosby since 2005". This is not a tool-set change, so no
+  version bump is required by `.claude/rules/mcp.md`; if
+  `scripts/test-mcp-server.mjs` checks the surfaces that name tools, make it
+  check this string too.
+
+### API-2 (Low): the RSS feeds have no `atom:link rel="self"`, and news items use the Google redirect as their `guid`
+
+- **Evidence.** `/alerts.xml` and `/news.xml` are well-formed RSS 2.0 with
+  RFC 822 dates that parse, `ttl` 15 and 60. Neither channel has an
+  `atom:link rel="self"` (the RSS Advisory Board's best-practice profile
+  asks for one, and feed validators warn without it). Every `/news.xml` item
+  has `<guid isPermaLink="true">https://news.google.com/rss/articles/…`.
+- **Why it matters.** When #294 / PR #311 switches `link` to the
+  publisher's URL, a `guid` derived from the link changes for every item, and
+  feed readers show the whole feed again as new.
+- **Location.** The two feed renderers: `src/features/alerts.js` and
+  `src/features/news.js` (`:198-205` holds the channel).
+- **Fix.** Add `xmlns:atom` and `<atom:link href="https://crosbynews.com/news.xml"
+  rel="self" type="application/rss+xml"/>` (and the same for alerts). In the
+  PR #311 work, keep each item's `guid` stable across the switch, for
+  example the Google id kept as `gnLink` with `isPermaLink="false"`.
 
 ### CI-3 (Low): Wrangler is 13 minor versions behind
 
@@ -423,6 +464,31 @@ Times are UTC, with Central in brackets where it matters.
   `mcp_metrics`, `river_products`, the orphaned `indexnow_state`, four
   `push:` subscriptions, no `push_notified`), plus 25 `mcpm:` shards, all in
   the two newest 10-minute buckets, so the fold is keeping up.
+- **08:07–08:12 Phase 4, contracts.**
+  - Every `/api/*` body saved at 07:53 validates against its 200 schema in
+    the live `/openapi.json` (OpenAPI 3.1.0, info version 1.7.0, 11 paths),
+    with Ajv 2020 and formats; no undocumented top-level fields.
+  - MCP (about 30 calls, bot User-Agent, client `crosbynews-verify`):
+    `initialize` at 2025-06-18 echoes that version, `serverInfo` 1.10.0
+    (equal to `server.json` and to the registry's latest, published
+    2026-11-18). `tools/list`: 17 tools, each with a title and
+    `readOnlyHint`, 16 with an `outputSchema` (not `get_radar`, which returns
+    an image). Each tool called once with no arguments: all succeed, and their
+    text matches what the pages say. Bad arguments (`hours: "abc"`,
+    `hours: 1000`, `limit: -5`, an unknown `zone`) return actionable
+    `isError` text, an unknown tool `-32602`, a broken body 400 `-32700`, a
+    batch two results, `GET` with `Accept: text/event-stream` 405 with
+    `Allow: POST, OPTIONS`. Modern era: `server/discover` with the 2026-07-28
+    headers lists four versions; a mismatched `Mcp-Method` gets 400
+    `-32020`. The legacy `initialize` response header reads
+    `mcp-protocol-version: 2025-11-25` while the body negotiates 2025-06-18,
+    which `.claude/rules/mcp.md` documents. API-1.
+  - `/.well-known/mcp/server-card.json` lists the same 17 tools and 1.10.0;
+    `/mcp/server-card` (SEP-2127) and `/.well-known/ai-catalog.json` point at
+    each other correctly; `/.well-known/api-catalog` has the 10 data
+    endpoints, each with `service-desc`, `service-doc` and `status`.
+  - RSS: API-2. The MCP tropical text says "no areas under watch for
+    development — all clear" with no outlook date (added to DATA-1).
 
 ## Re-run commands
 
