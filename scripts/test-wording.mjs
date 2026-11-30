@@ -117,7 +117,7 @@ if (pages < 50) fail(`only ${pages} pages rendered; the registry or the harness 
 const home = await (await h.get("/")).text();
 for (const [needle, why] of [
   ['<a class="brand" href="/">crosbynews.com</a>', "the masthead"],
-  ['<section class="hub-hero">', "current conditions sit in the coloured panel"],
+  ['<div class="hub-hero">', "current conditions sit in the coloured panel"],
   ['<section class="hub-card"', "each section is a card"],
   ["<summary>What these numbers mean</summary>", "one explainer, not five"],
   [">Seven-day forecast</a>", "the button says where it goes"],

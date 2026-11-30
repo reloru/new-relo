@@ -401,7 +401,7 @@ ${speciesBlocks.join("\n")}
       "Las categorías son las del National Allergy Bureau: Ninguno, Bajo, Medio, Alto y Extremadamente alto. Los límites varían según el tipo, porque bastan muchos menos granos de pasto que esporas de moho para causar molestias:"
     )}</p>
     ${scrollBox(T(lang, "How to read the categories", "Cómo leer las categorías"), "scale-wrap")}<table class="scale">
-      <tr><th></th><th>${T(lang, "Low", "Bajo")}</th><th>${T(lang, "Medium", "Medio")}</th><th>${T(lang, "Heavy", "Alto")}</th><th>${T(lang, "Extremely Heavy", "Extremadamente alto")}</th></tr>
+      <tr><th><span class="sr">${T(lang, "Type", "Tipo")}</span></th><th>${T(lang, "Low", "Bajo")}</th><th>${T(lang, "Medium", "Medio")}</th><th>${T(lang, "Heavy", "Alto")}</th><th>${T(lang, "Extremely Heavy", "Extremadamente alto")}</th></tr>
       <tr><td>${pollenGroupLabel("grass", lang)}</td><td>1&ndash;4</td><td>5&ndash;19</td><td>20&ndash;199</td><td>200+</td></tr>
       <tr><td>${pollenGroupLabel("weed", lang)}</td><td>1&ndash;9</td><td>10&ndash;49</td><td>50&ndash;499</td><td>500+</td></tr>
       <tr><td>${pollenGroupLabel("tree", lang)}</td><td>1&ndash;14</td><td>15&ndash;89</td><td>90&ndash;1,499</td><td>1,500+</td></tr>

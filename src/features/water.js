@@ -78,7 +78,7 @@ export function waterState(g, lang) {
 // pages so a category reads the same colour everywhere. Every badge fill
 // carries white text; scripts/test-contrast.mjs measures these rules here.
 export const WATER_STATE_CSS = `
-  .gauge-badge { flex:none; font-size:0.72rem; font-weight:700; text-transform:uppercase; letter-spacing:0.03em; padding:0.15rem 0.5rem; border-radius:999px; color:#fff; background:#5b6470; white-space:nowrap; }
+  .gauge-badge { flex:none; font-size:0.75rem; font-weight:700; text-transform:uppercase; letter-spacing:0.03em; padding:0.15rem 0.5rem; border-radius:999px; color:#fff; background:#5b6470; white-space:nowrap; }
   .w-normal { border-left-color:#2eb86a; } .w-normal .gauge-badge { background:#187a40; }
   .w-action { border-left-color:#e0a800; } .w-action .gauge-badge { background:#8f6800; }
   .w-minor { border-left-color:#e8720c; } .w-minor .gauge-badge { background:#bf5608; }

@@ -333,7 +333,7 @@ ${JSONLD_SITE}
   .inc-water { border-left-color:#d44230; }
   .inc-head { display:flex; justify-content:space-between; align-items:flex-start; gap:0.5rem; }
   .inc-head h3 { margin:0; font-size:1rem; }
-  .inc-badge { flex:none; font-size:0.72rem; font-weight:700; text-transform:uppercase; letter-spacing:0.03em; padding:0.15rem 0.5rem; border-radius:999px; color:#fff; background:#8f6800; white-space:nowrap; }
+  .inc-badge { flex:none; font-size:0.75rem; font-weight:700; text-transform:uppercase; letter-spacing:0.03em; padding:0.15rem 0.5rem; border-radius:999px; color:#fff; background:#8f6800; white-space:nowrap; }
   .inc-water .inc-badge { background:#b5301f; }
   .inc-meta { margin:0.45rem 0 0; font-size:0.85rem; color:var(--muted); }
   .closures { list-style:none; margin:0.6rem 0 0; padding:0; }

@@ -66,3 +66,9 @@ Conditions via `ES_SHORT`; hour labels, weekday names and AM/PM via the
 locale-aware `fmt` helpers with `lang`. Column headers translated inline through
 `T()`. In the topbar this link is `m-only` — it appears in the mobile hamburger
 under Weather, not on the flat desktop bar.
+
+## Accessibility
+
+Each row's condition icon has `alt=""`: the translated condition is printed
+beside it, and an `alt` repeating it was read twice (axe
+`image-redundant-alt`, 96 nodes, 2026-11-30 audit UI-6).

@@ -188,6 +188,22 @@ eq(eventTitleHtml("Last Day of School", "es"), "Último día de clases", "a titl
 eq(eventTitleHtml("Band & Choir", "en"), "Band &amp; Choir", "English pages: escaped, unmarked");
 for (const p of ["/weather", "/news", "/calendar", "/mcp", "/"]) lacks(await page(p), '<span lang="en">', `${p}: an English page marks nothing`);
 
+// --- Small accessibility items (2026-11-30 audit, UI-6). ---
+
+has(await page("/hourly"), '<img src="/icons/', "/hourly: condition icons present");
+lacks((await page("/hourly")).replace(/<img [^>]*alt=""[^>]*>/g, ""), "<img ", "/hourly: every icon beside its words has alt=\"\"");
+has(await page("/es/pollen"), '<tr><th><span class="sr">Tipo</span></th><th>Bajo</th>', "/es/pollen: the scale's corner header has a hidden label");
+{
+  const m = await page("/methods");
+  const labels = [...m.matchAll(/<nav class="link-row" aria-label="([^"]*)"/g)].map((x) => x[1]);
+  eq(labels.length > 1 && new Set(labels).size === labels.length, true, `/methods: every link row has its own name (${labels.join(" | ")})`);
+}
+for (const p of ["/", "/es"]) {
+  const home = await page(p);
+  has(home, '<div class="hub-hero">', `${p}: the hero is a div`);
+  lacks(home, '<section class="hub-hero"', `${p}: no heading-less section`);
+}
+
 // --- Scroll boxes take focus and say what they hold (WCAG 2.1.1). ---
 
 has(await page("/weather"), '<div class="hourly" tabindex="0" role="region" aria-label="Next 12 hours">', "/weather: the hourly strip takes focus");

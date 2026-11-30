@@ -296,7 +296,6 @@ ${hreflangTags("/weather")}
 ${JSONLD_SITE}
 <style>${BASE_CSS}
   ${ALERT_BANNER_CSS}
-  .sr { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
   .hero { background:linear-gradient(135deg,var(--blue),var(--btn)); color:#fff; border-radius:16px; padding:1rem 1.2rem 1.1rem; margin-top:0.5rem; }
   .hero-head { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:baseline; gap:0.1rem 1rem; }
   .hero-h1 { margin:0; font-size:1.05rem; font-weight:700; letter-spacing:0.01em; }
@@ -331,7 +330,7 @@ ${JSONLD_SITE}
   .hour { flex:0 0 auto; width:64px; display:flex; flex-direction:column; align-items:center; gap:0.15rem; text-align:center; }
   .hour-time { font-size:0.8rem; color:var(--muted); }
   .hour-temp { font-weight:700; }
-  .hour-feels { font-size:0.72rem; color:var(--muted); white-space:nowrap; }
+  .hour-feels { font-size:0.75rem; color:var(--muted); white-space:nowrap; }
   .hour-pop { font-size:0.75rem; color:var(--muted); white-space:nowrap; }
   .hour-pop.wet { color:var(--link); font-weight:700; }
 

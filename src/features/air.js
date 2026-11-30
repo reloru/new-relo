@@ -555,7 +555,7 @@ ${JSONLD_SITE}
   .nearby-card { max-width:230px; }
   .nearby-card h3 { margin:0; font-size:0.95rem; }
   .infox { font-weight:400; }
-  .infox > summary { list-style:none; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; width:1.15rem; height:1.15rem; border:1px solid var(--muted); border-radius:50%; font-size:0.72rem; font-style:italic; font-weight:700; line-height:1; color:var(--muted); }
+  .infox > summary { list-style:none; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; width:1.15rem; height:1.15rem; border:1px solid var(--muted); border-radius:50%; font-size:0.75rem; font-style:italic; font-weight:700; line-height:1; color:var(--muted); }
   .infox > summary::-webkit-details-marker { display:none; }
   .infox[open] > summary { color:inherit; border-color:currentColor; }
   .infox > p { margin:0.5rem 0 0; font-size:0.85rem; font-weight:400; color:var(--muted); line-height:1.5; max-width:56ch; }

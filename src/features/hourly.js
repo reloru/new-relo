@@ -30,7 +30,7 @@ export function hourlyHtml(data, lang) {
           const feels = feelsLikeRawF(h);
           return `<tr>
         <td>${esc(hourLabel(h.startTime, lang))}</td>
-        <td><span class="cond">${h.icon ? `<img src="${iconUrl(h.icon, "small")}" alt="${esc(translateConditions(h.shortForecast, lang))}" width="32" height="32" loading="lazy">` : ""}<span>${esc(translateConditions(h.shortForecast, lang))}</span></span></td>
+        <td><span class="cond">${h.icon ? `<img src="${iconUrl(h.icon, "small")}" alt="" width="32" height="32" loading="lazy">` : ""}<span>${esc(translateConditions(h.shortForecast, lang))}</span></span></td>
         <td class="num">${esc(h.temperature)}&deg;<span class="tunit">${esc(h.temperatureUnit)}</span>${feels != null ? `<span class="feels-inline"> (${esc(feels)}°)</span>` : ""}</td>
         <td class="num feels-col">${feels != null ? esc(feels) + "°" : "–"}</td>
         <td class="num${pop(h) >= 30 ? " wet" : ""}">${pop(h)}%</td>
