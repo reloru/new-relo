@@ -96,6 +96,23 @@ for (const [label, mutate] of [["quiet", undefined], ["busy", busy]]) {
     if (mcp.status !== 200 || !(await mcp.text()).includes('"get_forecast"')) fail(`POST /mcp tools/list: ${mcp.status}`);
   }
 
+  // The 404: a page with the way back for a browser, in the address's
+  // language; the bare plain text for anything else and for /api/.
+  if (label === "quiet") {
+    const nf = async (path, accept) => { requests++; const r = await h.get(path, { headers: { accept } }); return { s: r.status, t: r.headers.get("content-type"), b: await r.text() }; };
+    const en = await nf("/no-such-page", "text/html,application/xhtml+xml");
+    if (en.s !== 404 || !/^text\/html/.test(en.t)) fail(`/no-such-page as HTML: ${en.s} ${en.t}`);
+    for (const needle of ["<h1>Page not found</h1>", '<meta name="robots" content="noindex">', '<a class="link-btn" href="/">Home</a><a class="link-btn" href="/sitemap">Sitemap</a>', '<a class="brand" href="/">crosbynews.com</a>']) {
+      if (!en.b.includes(needle)) fail(`/no-such-page as HTML lacks ${needle}`);
+    }
+    const es = await nf("/es/no-such-page", "text/html");
+    if (es.s !== 404 || !es.b.includes("<h1>Página no encontrada</h1>") || !es.b.includes('<a class="link-btn" href="/es">Inicio</a><a class="link-btn" href="/es/sitemap">Mapa del sitio</a>') || !es.b.includes('<html lang="es-MX">')) fail(`/es/no-such-page as HTML: ${es.s}`);
+    for (const [path, accept] of [["/no-such-page", "*/*"], ["/no-such-page", "application/json"], ["/api/no-such-route", "text/html"]]) {
+      const r = await nf(path, accept);
+      if (r.s !== 404 || r.b !== "Not found" || !/^text\/plain/.test(r.t)) fail(`${path} (${accept}): ${r.s} ${r.t} ${JSON.stringify(r.b.slice(0, 40))}, want the plain 404`);
+    }
+  }
+
   // security.txt: a fixed Expires renewed by hand (RFC 9116 §2.5.5), not one
   // computed per request, and a Policy line.
   if (label === "quiet") {

@@ -170,7 +170,8 @@ line at all.
 
 ## 5. Unknown path 404s
 ```bash
-curl -s -o /dev/null -w "%{http_code}\n" "$BASE/this-path-does-not-exist"   # expect 404
+curl -s -o /dev/null -w "%{http_code}\n" "$BASE/this-path-does-not-exist"   # expect 404 (plain text)
+curl -s -A "$UA" -H 'Accept: text/html' "$BASE/es/nope" | grep -c 'Página no encontrada'   # 1: the HTML 404
 ```
 
 ## 6. Pages and GET-only routes are GET/HEAD only — and the `/mcp` paths are not

@@ -49,6 +49,7 @@ import { MCP_CORS, mcpHandle, mcpHandleModern, isModernMessage, mcpJson, rpcErro
 import { mcpRecord, mcpBatchRecorded, mcpUsageReport, mcpUsageText, mcpUsageHtml } from "./mcp/metrics.js";
 import { apiCatalog, openApiSpec } from "./api/openapi.js";
 import { healthReport, CRON_STATUS_KV_KEY } from "./api/health.js";
+import { notFoundHtml } from "./pages/notfound.js";
 import { llmsTxt, robotsTxt, securityTxt, sitemapXml, CROSBY_WEATHER_SKILL, agentSkillsIndex } from "./discovery.js";
 import { pushEndpointAllowed, pushKeyFor } from "./push.js";
 import { PAGES, pageFor } from "./registry.js";
@@ -556,6 +557,11 @@ export async function routeRequest(request, env, ctx) {
 
     const handler = Object.hasOwn(PAGE_HANDLERS, page) ? PAGE_HANDLERS[page] : null;
     if (!handler) {
+      // A browser gets a page with the header and a way back, in the
+      // address's language; anything else, and every /api/ path, the bare
+      // plain-text 404 clients already parse.
+      const browser = (request.method === "GET" || request.method === "HEAD") && /text\/html/i.test(request.headers.get("accept") || "") && !path.startsWith("/api/");
+      if (browser) return new Response(notFoundHtml(page, lang), { status: 404, headers: { "content-type": "text/html; charset=utf-8" } });
       return new Response("Not found", { status: 404, headers: { "content-type": "text/plain; charset=utf-8" } });
     }
     return servePage(pageFor(page), handler, { request, env, url, lang, md: wantsMarkdown(request, url) });
