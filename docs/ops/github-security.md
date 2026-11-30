@@ -15,15 +15,18 @@ nothing else. **A CVE in that tree cannot reach crosbynews.com.** Don't
 read a Dependabot alert here as a live-site vulnerability; it isn't one.
 
 The exposure runs the other way: the deploy job runs `cloudflare/wrangler-action`
-(`wranglerVersion: "4"`) with `CLOUDFLARE_API_TOKEN`, so whatever wrangler it
-installs executes next to the credential that can rewrite the site. That job has
-**no `npm ci` step of its own** — only the Build check job (no secrets) runs
-`npm ci` and the dry-run — so how the action installs wrangler, and whether it
-reads `package-lock.json`, is **not established here**; check the action before
-relying on the lockfile to describe what runs beside the token. **The threat
-model is supply-chain compromise of the deploy token**, which is why
-malware alerts rank above CVE alerts, and why the three floating Action
-tags matter as much as npm — same job, same secrets.
+with `CLOUDFLARE_API_TOKEN`, so whatever wrangler it runs executes next to the
+credential that can rewrite the site. **The threat model is supply-chain
+compromise of the deploy token**, which is why malware alerts rank above CVE
+alerts, and why the Action references matter as much as npm: same job, same
+secrets.
+
+Since 2026-11-30 (audit SEC-3) the deploy job runs `npm ci` from the lockfile
+and sets `wranglerVersion` to the lockfile's exact version, so the action runs
+the tree the dry-run tested instead of installing the newest 4.x (it deployed
+4.169.0 on 2026-11-29 while CI had tested 4.156.0). Every Action in every
+workflow is pinned to a full commit SHA with its tag as a comment.
+`scripts/check-ci-pins.mjs`, in the required "Syntax check", enforces both.
 
 ## On / off
 

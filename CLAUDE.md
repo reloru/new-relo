@@ -13,7 +13,7 @@ runtime dependencies: `fetch`, KV, D1 and static assets only.
 | Syntax | `find src -name '*.js' -print0 \| xargs -0 -n1 node --check` |
 | One test | `node scripts/test-routes.mjs` (every `scripts/test-*.mjs` and `check-*.mjs` runs alone: pure Node, no install, no network, except the three browser tests below) |
 | All tests | `for f in scripts/check-*.mjs scripts/test-*.mjs; do node "$f" >/dev/null 2>&1 \|\| echo "FAIL $f"; done` (about two minutes) |
-| Browser tests | `test-layout`, `test-sw-offline`, `test-sw-revalidate` need Playwright (`NODE_PATH=$(npm root -g)` in a session); run them on any change to CSS, page markup or `src/assets/sw-script.js` |
+| Browser tests | `test-layout`, `test-sw-offline`, `test-sw-revalidate` need Playwright (`NODE_PATH=$(npm root -g)` in a session). CI runs them in "Browser tests", which is not a required check: read it before merging a change to CSS, page markup or `src/assets/sw-script.js` |
 | Build | `npm ci && npx wrangler deploy --dry-run` |
 | Deploy | CI on push to `main`: D1 migrations, then the Worker. By hand: `/deploy` |
 | Live | `/verify-site` after every deploy |

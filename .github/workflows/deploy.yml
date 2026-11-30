@@ -256,6 +256,30 @@ jobs:
       - name: Check Fire Marshal lift
         run: node scripts/test-burnban-hcfmo.mjs
 
+  # Browser tests: every page's layout at 320 and 1280 px (test-layout), and
+  # the service worker's offline fallback and stale-while-revalidate, which
+  # boot `wrangler dev` (test-sw-*). They need Playwright and Chromium, so
+  # they run in their own job. NOT a required check, and no secret is in
+  # this job. Playwright is pinned to the version a Claude Code session ships.
+  browser:
+    name: Browser tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Install Playwright and Chromium
+        run: npm i --no-save playwright@1.63.0 && npx playwright install --with-deps chromium
+      - name: Check layout (both languages, 320 and 1280 px)
+        run: node scripts/test-layout.mjs
+      - name: Check service worker offline fallback
+        run: node scripts/test-sw-offline.mjs
+      - name: Check service worker revalidation
+        run: node scripts/test-sw-revalidate.mjs
+
   # Dates in the source a person renews by hand (security.txt's Expires).
   # Fails from 30 days before one runs out. NOT a required check and not in
   # the deploy job's `needs`, so a date running out shows red without
