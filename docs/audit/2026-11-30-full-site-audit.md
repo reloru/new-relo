@@ -21,9 +21,15 @@ session working from this file. So:
 - Every live request sent the bot User-Agent from `CLAUDE.md`
   (`CrosbyNewsVerifyBot/1.0`), so the D1 page counts and the MCP usage counters
   file the audit as automated traffic. MCP calls also named the client
-  `crosbynews-verify`, the `/verify-site` convention. The exceptions are the
-  browser-User-Agent requests `CLAUDE.md` prescribes for auditing the edge,
-  listed where they were made.
+  `crosbynews-verify`, the `/verify-site` convention. Two exceptions:
+  - four requests with an iPhone Safari User-Agent at 08:21–08:22 UTC
+    (`/contact` three times, `/` once), the edge audit `CLAUDE.md`
+    prescribes; these count as browser visits;
+  - twelve requests at about 08:22 UTC testing Browser Integrity Check:
+    `/api/weather`, `/weather` and `POST /mcp` (`tools/list`, no client
+    name) once each with no User-Agent and with `python-requests`,
+    `Go-http-client` and `node` User-Agents; these count under the
+    `unknown` and `script` labels and as four unnamed MCP calls.
 - Not run, because they write: `scripts/fetch-news.mjs` (except `DRY_RUN=1`),
   `dmarc.mjs`, `dns-aid.mjs`, `seed-burnban-periods.mjs`, `backfill-*.mjs`;
   `POST /api/push/*` and `POST /api/news/delete|restore`.
@@ -52,17 +58,21 @@ Severity:
 **No high-severity finding. The site is healthy and truthful in nearly
 everything checked: every gate passes, all 60 pages and 38 other routes
 answer correctly, every feed matches its upstream to the reading, the record
-in D1 is consistent (daylight-saving days included), Lighthouse scores 100
-in all four categories, the HTML validates, and no tracker, cookie, CSP
-violation or third-party request exists in a real browser.**
+in D1 is consistent (daylight-saving days included), the HTML validates,
+and no tracker, cookie, CSP violation or third-party request exists in a
+real browser. Lighthouse scored 100 in all four categories on the five
+pages it ran on; its accessibility checks are a subset, and axe found the
+contrast and keyboard problems below (UI-2, UI-4) on other pages, so
+accessibility is not clean.**
 
 31 findings: 9 medium, 22 low. The medium ones, in the order to fix them:
 
 1. **DATA-1** From tomorrow (Dec 1) `/tropics` says it checks "about every
    hour" while the cron checks daily, and the page never says when NHC's
    outlook was issued; May 15–31 is polled as off-season.
-2. **SEC-3** The deploy job installs whatever Wrangler 4.x is newest and
-   uses moving Action tags, beside the deploy token.
+2. **SEC-3** The deploy job installs whatever Wrangler 4.x is newest (it
+   deployed 4.169.0 on Nov 29; CI tested the locked 4.156.0) and uses
+   moving Action tags, beside the deploy token.
 3. **SEC-1** Cloudflare's Network Error Logging runs in visitors' browsers;
    `/privacy` says Cloudflare adds nothing to the browser.
 4. **UI-2** Text faded with `opacity` falls to 3.98–4.39:1 on six status
@@ -102,7 +112,7 @@ violation or third-party request exists in a real browser.**
 | SEO-1 | Low | Ten titles 73–114 characters | 1 |
 | SEO-3 | Low | No `og:locale` | 1 |
 | DATA-3 | Low | `/rain` "2024" row is 63 days | 1 |
-| DATA-4 | Low | Speed Brain prefetches counted as page views | 1 |
+| DOC-2 | Low | Speed Brain refused on every page; the zone doc says it prefetches | owner, then 1 |
 | API-1 | Low | MCP `instructions` omit three tools' subjects | 1 |
 | API-2 | Low | RSS lacks `atom:link rel="self"`; news `guid` will change with #294 | 1 |
 | API-3 | Low | `/api/*` ETags from `updated`, not bytes | 1 |
@@ -554,25 +564,29 @@ CODE (bugs found by reading).
   entries with a time and a venue (games, concerts, ceremonies), or drop the
   markup. Pin in `scripts/test-calendar-keys.mjs` with the Cleveland row.
 
-### DATA-4 (Low): Speed Brain's prefetches are counted as page views
+### DOC-2 (Low): Speed Brain is refused on every page, and the zone doc says the opposite
 
-- **Evidence.** The zone has Speed Brain on (`settings/speed_brain`: `on`),
-  so every page sends `speculation-rules: "/cdn-cgi/speculation"` and
-  visitors' browsers prefetch same-origin links on hover or pointer-down.
-  `docs/ops/cloudflare-zone.md` ("Speed Brain is ON") says "the origin sees
-  GETs for pages nobody opened… any future traffic counting must account for
-  it". Counting now exists (`hits`, since 2026-11-11), and nothing in
-  `src/metrics.js`, `src/router.js` or `src/index.js` looks at
-  `Sec-Purpose` or `Purpose` (grep for `purpose|prefetch|speculat` finds
-  nothing).
-- **Why it matters.** Speculative fetches carry the browser's own
-  User-Agent, so they land in the `browser` label and inflate exactly the
-  number `/api/site-usage` exists to report (which pages people read).
-- **Fix.** In `recordHit()`, skip requests whose `Sec-Purpose` (or legacy
-  `Purpose`) header contains `prefetch`, or count them under a separate
-  agent label so the reports can show both. Extend `test-site-metrics` with
-  a prefetch request, and update `/privacy` and `docs/ops/analytics.md` if
-  the label set changes (`.claude/rules/privacy.md`).
+- **Evidence (Playwright, bot User-Agent, 08:36–08:37 UTC).** The zone has
+  Speed Brain on (`settings/speed_brain`: `on`), so every page sends
+  `speculation-rules: "/cdn-cgi/speculation"`. Loading `/` and pressing on
+  the "Alerts" nav link made Chromium fetch `/cdn-cgi/speculation` and then
+  prefetch `/alerts` with `Sec-Purpose: prefetch`. Cloudflare answered the
+  prefetch itself: `503`, empty body, no Worker headers (no CSP, ETag or
+  `x-cache`), and `cf-speculation-refused: prefetch refused: disabled for
+  worker requests`. Every page on this site is a Worker request, so every
+  prefetch is refused this way.
+- **Why it matters.** `docs/ops/cloudflare-zone.md` ("Speed Brain is ON")
+  says the feature "makes visitors' browsers speculatively prefetch
+  same-origin links" and that "the origin sees GETs for pages nobody
+  opened… any future traffic counting must account for it". Neither holds:
+  nothing is prefetched and the Worker never sees these requests, so the
+  page counts in `hits` are not inflated (consistent with `hits` holding no
+  503 rows). What the feature does do is add a header to every response and
+  a refused request to each link press, for no speed benefit.
+- **Fix.** Correct `docs/ops/cloudflare-zone.md` with this evidence. Owner
+  decision whether to turn Speed Brain off (zone setting `speed_brain`;
+  the doc notes it is a dashboard action), which also removes the
+  `speculation-rules` header.
 
 ### SEC-2 (Low): Email Obfuscation and two other HTML-rewriting features are on at the zone
 
@@ -640,9 +654,12 @@ CODE (bugs found by reading).
 - **Evidence.** `.github/workflows/deploy.yml`: the `deploy` job runs
   `cloudflare/wrangler-action@v4` twice with `wranglerVersion: "4"` and
   `CLOUDFLARE_API_TOKEN`, after `actions/checkout@v7`, and has no `npm ci`
-  step. So it installs the newest Wrangler 4.x at deploy time (4.169.1 on
-  `npm view` today), not the lockfile's 4.156.0 that the "Build check
-  (dry-run)" job tested. All four Actions (`actions/checkout@v7`,
+  step. The log of the latest production deploy (run 46219362006, job
+  "Deploy to Cloudflare Workers", 2026-11-29 03:14 UTC) shows what follows:
+  `npx canceled due to missing packages … ["wrangler@4.169.0"]`, then
+  `npm i wrangler@4` ("added 77 packages"), then "✅ Using Wrangler
+  4.169.0". The lockfile pins 4.156.0, which is what the "Build check
+  (dry-run)" job installed and tested. All four Actions (`actions/checkout@v7`,
   `actions/setup-node@v7`, `cloudflare/wrangler-action@v4`,
   `anthropics/claude-code-action@v1`) are referenced by moving tags.
   `docs/ops/github-security.md:23-26` states the threat model as "supply-chain
@@ -767,14 +784,15 @@ severity, so the batches below are the two that rule allows, plus the
 owner's zone decisions, which are not repository changes.
 
 0. **Owner decisions first (zone settings, no PR):** SEC-1 (turn NEL off,
-   or keep it and disclose it) and SEC-2 (turn off Email Obfuscation,
-   Automatic HTTPS Rewrites and Replace Insecure JS, or leave them). Each is
+   or keep it and disclose it), SEC-2 (turn off Email Obfuscation,
+   Automatic HTTPS Rewrites and Replace Insecure JS, or leave them) and
+   DOC-2 (keep or turn off Speed Brain). Each is
    a production change made in the dashboard or by `PATCH` to the zone
    settings, so it needs the owner's word. The doc updates they need ride in
    batch 1.
 1. **Site code, content and accessibility** (`src/`, its tests, `docs/pages/`,
-   `docs/endpoints/`, `docs/ops/analytics.md`, `docs/ops/cloudflare-zone.md`,
-   the rules files each finding names): DATA-1, DATA-3, DATA-4, UI-1 to
+   `docs/endpoints/`, `docs/ops/cloudflare-zone.md`, the rules files each
+   finding names): DATA-1, DATA-3, DOC-2 (the doc half), UI-1 to
    UI-7, SEO-1 to SEO-3, LIVE-1 to LIVE-3, API-1 to API-3, PERF-1, SEC-4,
    DOC-1. Large; if the fixing session treats DATA-1 as critical (its page
    text becomes false on Dec 1), it can ship alone first. UI-2 changes
@@ -1059,7 +1077,7 @@ Times are UTC, with Central in brackets where it matters.
     /mcp` and `/weather` answer 200 with no User-Agent and with
     `python-requests`, `Go-http-client` and `node` User-Agents.
   - Edge rewriting, by bytes, with an iPhone Safari User-Agent and an HTML
-    `Accept` (the two browser-User-Agent requests of this audit, 08:21–08:22
+    `Accept` (the four browser-User-Agent requests of this audit, 08:21–08:22
     UTC, `/contact` and `/`): byte-identical to the bot fetch, no
     `cloudflareinsights`, `challenge-platform` or `cdn-cgi` script, no
     `set-cookie`.
@@ -1079,7 +1097,8 @@ Times are UTC, with Central in brackets where it matters.
     Sectigo backup to 2027-02-16; all `active` and renewed by Cloudflare.
     `openssl` from the container would see the session proxy's
     certificate, so the API is the source here.
-  - Speed Brain and page counting: DATA-4.
+  - Speed Brain: DOC-2 (tested at 08:36–08:37, after the first draft of this
+    file had assumed prefetches reach the Worker; they do not).
 - **08:24–08:26 Phase 8, cost** (Cloudflare GraphQL analytics, read only,
   Nov 23–29; allowances from developers.cloudflare.com/workers/platform/pricing,
   updated Oct 30, 2026). The account runs other Workers; only this site's
