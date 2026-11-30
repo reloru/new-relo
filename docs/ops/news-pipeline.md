@@ -85,10 +85,14 @@ The script holds all the filtering logic (plus the Workers AI layer below):
   spared)
 - one item per story (`dedupeStories()`): two headlines are one story when
   their signatures' Jaccard is over 0.35, or, published within three days of
-  each other, they share at least two story words and at least half of the
-  shorter headline's (overlap coefficient). A rewrite site's longer headline
-  dilutes Jaccard below the cut: ABC13's and Hoodline's garage-fire headlines
-  scored 0.29 but overlap 4 of 7. Of one story, the first in feed order is
+  each other, they share at least two story words making up half of the
+  shorter headline's, or at least three making up 40% (overlap coefficient).
+  A rewrite site's longer headline dilutes Jaccard below the cut: ABC13's and
+  Hoodline's garage-fire headlines score 0.29, and live, with ABC13's
+  ", SkyEye13 shows", overlap 4 of 9. Checked against the 15 items of the
+  News fallback's dry run on 2026-11-30: only the Hoodline copy merges, and
+  the two bond stories a day apart (a proposal questioned, a bond sought)
+  stay two. Of one story, the first in feed order is
   kept unless a later copy is from a first-hand outlet (`FIRST_HAND`: KHOU,
   ABC13, Click2Houston/KPRC, Houston Chronicle, Baytown Sun, Community Impact,
   FOX 26) and the kept one is not. Added 2026-11-30 (audit DATA-2), when one

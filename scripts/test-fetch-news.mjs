@@ -103,12 +103,13 @@ check("always refused: null after three tries (the Google link stays)", [await r
 check("not a Google News link: no request", await resolveGoogleLink("https://abc13.com/x", { ...quiet, fetchImpl: async () => { throw new Error("no"); } }), null);
 
 // --- one story, one item (2026-11-30 audit, DATA-2) -------------------------
-// The snapshot of 2026-11-29 listed five stories as eight. These are its titles.
+// The snapshot of 2026-11-29 listed five stories as eight. These are its titles,
+// as the News fallback's dry run of 2026-11-30 received them.
 const at = (d) => Date.parse(`${d}T12:00:00Z`);
 const item = (title, source, day, extra = {}) => ({ title, source, link: `https://example.com/${encodeURIComponent(title).slice(0, 20)}`, ts: at(day), crime: isCrime(title), near: false, ...extra });
 const deduped = dedupeStories([
   item("Crosby-Area Garage Fire Sends Heavy Smoke Billowing Near Lake Shadows Drive Home", "Hoodline", "2026-11-06"),
-  item("Garage fire next to home sending heavy smoke in Crosby-area neighborhood", "ABC13 Houston", "2026-11-06"),
+  item("Garage fire next to home sending heavy smoke in Crosby-area neighborhood, SkyEye13 shows", "ABC13 Houston", "2026-11-06"),
   item("Harris County Ends Four Bus Routes in Baytown", "Wisevoter", "2026-11-25"),
   item("Baytown's outskirt bus routes cut by Harris County Transit", "The Baytown Sun", "2026-11-25"),
   item("Crosby ISD voters approve bond election", "Community Impact", "2026-11-04"),
@@ -123,6 +124,14 @@ check(
   dedupeStories([
     item("Harris County Ends Four Bus Routes in Baytown", "Wisevoter", "2026-11-01"),
     item("Baytown's outskirt bus routes cut by Harris County Transit", "The Baytown Sun", "2026-11-25"),
+  ]).length,
+  2
+);
+check(
+  "two bond stories a day apart stay two (a proposal questioned, a bond sought)",
+  dedupeStories([
+    item("Crosby ISD residents question proposed $208 million bond | Local", "Baytown Sun", "2026-10-21"),
+    item("Crosby ISD Seeks $208 Million in Bonds for New Schools", "Texas Scorecard", "2026-10-22"),
   ]).length,
   2
 );

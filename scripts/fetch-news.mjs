@@ -280,14 +280,17 @@ function jaccard(a, b) {
 // longer headline ("Crosby-Area Garage Fire Sends Heavy Smoke Billowing Near
 // Lake Shadows Drive Home") dilutes Jaccard to 0.29 against the original
 // ("Garage fire next to home sending heavy smoke in Crosby-area
-// neighborhood"); the overlap is 4 of 7 (2026-11-30 audit, DATA-2).
+// neighborhood"); the overlap is 4 of 7 (2026-11-30 audit, DATA-2). Live, ABC13's
+// title ends ", SkyEye13 shows", making it 4 of 9, so three or more shared
+// words need only 40%.
 const DAY_MS = 86400000;
 function sameStory(a, b) {
   if (jaccard(a.sig, b.sig) > 0.35) return true;
   if (!(Math.abs(a.ts - b.ts) <= 3 * DAY_MS)) return false;
   let shared = 0;
   for (const w of a.sig) if (b.sig.has(w)) shared++;
-  return shared >= 2 && shared / Math.min(a.sig.size, b.sig.size) >= 0.5;
+  const ratio = shared / Math.min(a.sig.size, b.sig.size);
+  return (shared >= 2 && ratio >= 0.5) || (shared >= 3 && ratio >= 0.4);
 }
 // Outlets that report Crosby stories first hand. When two items are one story,
 // one of these wins over a site that rewrites others' reporting.
