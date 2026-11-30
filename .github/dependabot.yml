@@ -17,9 +17,11 @@
 # same job, with the same secrets, as the npm install does.
 version: 2
 updates:
-  # actions/checkout@v4, actions/setup-node@v4 and cloudflare/wrangler-action@v3
-  # are floating major tags — they move under us without a commit in this repo,
-  # and nothing else here watches them.
+  # Every Action is pinned to a full commit SHA with its tag as a comment
+  # (since 2026-11-30), so a retagged release cannot change what runs beside
+  # the deploy token. This entry moves the SHA and the comment together; the
+  # wrangler bump it opens must also change deploy.yml's wranglerVersion, which
+  # scripts/check-ci-pins.mjs enforces.
   - package-ecosystem: github-actions
     directory: "/"
     schedule:
