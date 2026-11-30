@@ -322,6 +322,158 @@ CODE (bugs found by reading).
   PR #311 work, keep each item's `guid` stable across the switch, for
   example the Google id kept as `gnLink` with `isPermaLink="false"`.
 
+### UI-1 (Medium): the desktop nav still reads as one run of words (2026-08-27 b.1, never fixed)
+
+- **Evidence (Playwright, 1280 px, 08:20 UTC).** Gap between consecutive
+  desktop nav links: 4.1 px on every pair, on `/` and `/es`. A word space in
+  the same font: 4.0 px. So "Home Weather Radar Alerts Water Levels News
+  School Calendar About" (and "Inicio Clima Radar Alertas Niveles de agua
+  Noticias Calendario escolar Acerca de") has no visible link boundaries;
+  the screenshot shows it. The 2026-08-27 audit (b.1) found the cause
+  (Chromium's `::details-content` box sits between `<details>` and the
+  `display:contents` children, so the nav's `gap:0.5rem 1rem` never applies)
+  and the one-line fix; it was not applied.
+- **Verified fix.** Injected into a local browser only:
+  `.nav-menu::details-content { display: contents; content-visibility: visible; }`
+  turns every gap into 16 px (the intended 1rem) in both languages.
+- **Location.** `src/assets/base-css.js:35`.
+- **Fix.** Add the rule inside a `@media (min-width:921px)` block, so the
+  phone menu (the same `<details>`, which becomes a dropdown below 920 px) is
+  untouched; keep `content-visibility: visible`, which
+  `.claude/rules/content.md` says the desktop nav depends on. `base-css.js` is
+  not one of the CSP-hashed scripts, so no digest changes. Add a Playwright
+  check to the local browser tests (CI-1) or a text check in `test-wording`
+  that the rule is present.
+
+### UI-2 (Medium): text faded with `opacity` falls below AA, and `test-contrast` cannot see it
+
+- **Evidence.** axe (light mode) flags `.nws-note` on `/es/weather`,
+  `/es/hourly`, `/es/water/san-jacinto-sheldon` and
+  `/es/water/east-fork-new-caney` (effective `#697987` on `#eef2f6`,
+  3.98:1, 13.6 px) and `.psite` on `/air` and `/es/air` (effective `#73818f`
+  on white, 3.98:1, 12.5 px). Both are `var(--muted)` (`#5a6b7b`, which
+  passes) multiplied by `opacity:0.9` / `0.85`
+  (`src/assets/base-css.js:73`, `src/features/air.js:540`).
+  The same mechanism reaches white text on the coloured panels, which axe
+  cannot measure on gradients. The 2026-11-10 fix tuned each panel's light
+  stop to just clear 4.5:1 for pure white (`#1e8649` 4.60, `#90710f` 4.61,
+  `#cc490f` 4.64, `#9146ff` 4.64, `#c15416` 4.62, `#a86412` 4.67). Text at
+  `opacity:0.95` on those stops computes to 4.32–4.39:1: `.aqi-sub`
+  (`air.js:527`), `.status-sub` (`alerts.js:177`, `burnban.js:727`),
+  `.tb-detail` and `.hub-line` (`home.js:409`, `:418`). The hub hero's
+  `opacity:0.85` text still passes (4.53:1 on `--btn`).
+- **Why it matters.** These are the status sentences on the alerts,
+  burn-ban, air and home pages. `test-contrast` "measures the real rules"
+  but `grep -i opacity scripts/test-contrast.mjs` finds nothing, so it
+  passes all of them.
+- **Fix.** Replace text `opacity` with a solid colour that passes (white on
+  the panels; `var(--muted)` unfaded for the notes), and keep `opacity` for
+  non-text only. Teach `test-contrast` to multiply any `opacity` on a text
+  rule into its colour before measuring, and mutation-test it by restoring
+  one `opacity:0.95`.
+
+### UI-3 (Medium): English passages on Spanish pages are not marked `lang="en"`
+
+- **Evidence.** On the saved `/es` pages, visible English outside any
+  `lang="en"` element: NWS forecast prose on `/es/weather` (eight
+  passages, "Sunny. High near 61, with temperatures falling to around 57…"),
+  English news headlines on `/es` and `/es/news`, the 17 English tool
+  descriptions on `/es/mcp`, and untranslated school titles on
+  `/es/calendar`. The only English text marked `lang="en"` is NOAA's impact
+  statements on the gauge pages (`src/features/gauge.js:320`) and the
+  language link (`src/chrome.js:23`).
+- **Why it matters.** WCAG 2.2 SC 3.1.2 (Language of Parts, AA). A screen
+  reader on a `lang="es-MX"` page reads this English with Spanish
+  pronunciation. Keeping agency prose in English is the site's rule
+  (`.claude/rules/content.md`); marking it is the missing half.
+- **Fix.** Wherever a Spanish render prints third-party English (NWS
+  detailed forecasts and alert text, news titles, untranslated event titles
+  from `translateEvent()`'s English fallback, MCP tool descriptions), wrap
+  it in `<span lang="en">` (or put `lang="en"` on its container), gated on
+  `lang === "es"`. A check in `test-wording` can assert that the known
+  English fields carry it.
+
+### UI-4 (Medium): scrolling tables and the hourly strip cannot be reached by keyboard
+
+- **Evidence.** axe `scrollable-region-focusable` (serious) on 20 pages, 43
+  nodes, light and dark: `.hourly` on `/weather` and `/es/weather`, and
+  `.tbl-wrap` on `/air`, `/fishing`, `/history`, `/pollen`, `/rain` and the
+  gauge pages in both languages.
+- **Why it matters.** WCAG 2.1.1 (Keyboard, A). A keyboard user cannot
+  scroll a region that holds no focusable element, so columns past the edge
+  (for example "USGS flow" on the gauge tables at 390 px) are out of reach.
+- **Fix.** Give each scroll wrapper `tabindex="0"`, `role="region"` and an
+  `aria-label` naming the table (both languages), plus a visible focus
+  style. One helper in `src/chrome.js` used by every table wrapper keeps it
+  consistent.
+
+### UI-5 (Low): `/weather` and `/developers` scroll sideways at 320 px
+
+- **Evidence.** At 320 px wide, `document.scrollWidth` is 332 on `/weather`
+  and `/es/weather` and 368 on `/developers` and `/es/developers`; no page
+  overflows at 390 or 1280. Causes: on `/developers`, the badge snippet
+  `<img src="https://crosbynews.com/badge.svg" …>` is one unbreakable string
+  in a list item; on `/weather`, the "Sun, air and pollen" `dl.facts` grid
+  (300 px of content in 256) and the "Rain in the forecast" block (316 in
+  288) do not shrink.
+- **Why it matters.** 320 CSS px is WCAG 1.4.10 Reflow's test width (a
+  1280 px window at 400% zoom), and the project's standing rule is that
+  pages work on phones.
+- **Fix.** Put code snippets in `<code>` with `overflow-wrap:anywhere` (or a
+  scrolling `<pre>`); give the facts grid `minmax(0, 1fr)` columns or stack
+  label and value under 360 px. Add 320 to whatever width check UI-1's test
+  adds.
+
+### UI-6 (Low): small accessibility items axe reports
+
+- `/hourly` (both languages): each condition icon's `alt` repeats the text
+  beside it (`image-redundant-alt`, 96 nodes). Use `alt=""` there.
+- `/pollen` (both): the first `<th>` of a table is empty
+  (`empty-table-header`). Give it a visually hidden label.
+- `/methods` (both): several `.link-row` landmarks share the label "Pages
+  this section covers" (`landmark-unique`). Name each by its section.
+- `/` and `/es`: the hero `<section class="hub-hero">` has no heading (the
+  only messages the Nu HTML checker reported on all 60 pages, info level).
+  Use a `div`, or label the section.
+- 24 pages use 11.5 px text for secondary labels ("Feels 47°" on the hourly
+  strip, the hub eyebrow, source lines). Not a WCAG failure; worth 12 px.
+
+### UI-7 (Low): the same forecast period shows two different rain chances
+
+- **Evidence.** `/weather` "Rain in the forecast": "Wednesday Night 17%",
+  "Friday 16%", "Saturday 16%". The 7-day section on the same page prints
+  NWS's own text for those periods: "Chance of precipitation is 20%". NWS's
+  API carries 17, 16, 16 in `probabilityOfPrecipitation` while its text rounds
+  to the nearest 10 (checked against `gridpoints/HGX/75,101/forecast`,
+  07:57 UTC), so the site copies faithfully; the reader still sees two
+  numbers.
+- **Fix.** Round the displayed chance to the nearest 10 as NWS's text does
+  (the API value can stay raw in `/api/weather`), or print NWS's figure from
+  the text when present. `docs/pages/weather.md` should say which.
+
+### SEO-2 (Medium): the calendar's Event markup puts away games in Crosby and marks non-events as events
+
+- **Evidence (`/calendar` JSON-LD, 07:52 UTC).** 25 `Event` nodes. "CMS 7th
+  Grade Boys Basketball @ Cleveland MS" has
+  `location.name: "Cleveland Middle School, 2000 E Houston St, Cleveland, TX
+  77327, USA"` and `location.address.addressLocality: "Crosby"`. The address
+  is hard-coded for every event (`src/features/calendar.js:255-262`: "the
+  address is honest even for venue-less all-day events"), so every away game
+  is published to search engines as taking place in Crosby, the problem the
+  2026-08-27 audit (a.20) fixed in the page text but not here. The nodes also
+  include "End of Grading Period", "National Special Education Day", "STAAR/EOC
+  Test", "CHS Tutorials" and a twelve-day dress-up theme, each as an
+  `EventScheduled` at "Crosby Independent School District".
+- **Why it matters.** `.claude/rules/content.md`: "JSON-LD stays honest".
+  schema.org defines an Event as "an event happening at a certain time and
+  location, such as a concert, lecture, or festival"; a grading-period
+  deadline is not one, and a wrong locality is a false statement.
+- **Fix.** Use the feed's location as given: put the full string in
+  `address` (schema.org accepts `address` as text) or parse the locality,
+  and never default a located event to Crosby. Emit `Event` only for
+  entries with a time and a venue (games, concerts, ceremonies), or drop the
+  markup. Pin in `scripts/test-calendar-keys.mjs` with the Cleveland row.
+
 ### CI-3 (Low): Wrangler is 13 minor versions behind
 
 - **Evidence.** `package-lock.json` pins `wrangler` 4.156.0; `npm outdated`
@@ -489,6 +641,30 @@ Times are UTC, with Central in brackets where it matters.
     endpoints, each with `service-desc`, `service-doc` and `status`.
   - RSS: API-2. The MCP tropical text says "no areas under watch for
     development — all clear" with no outlook date (added to DATA-1).
+- **08:09–08:24 Phase 5, browser** (Playwright Chromium, bot User-Agent,
+  service workers blocked; `tools/browse.cjs`). Each of the 60 pages loaded
+  once at 390×844, then resized to 320 and 1280, with axe-core 4 run at 320
+  in light and in dark mode.
+  - No horizontal overflow at 390 or 1280; at 320, UI-5.
+  - Console: no errors (only Playwright's own "Service Worker registration
+    blocked" warning). CSP violations: 0. Third-party requests: none.
+    Cookies: none. The privacy claims hold in the browser.
+  - CSP against the bytes: every inline script on the 60 saved pages hashes
+    to one of the three published digests (the third is the news admin
+    script, served only on the admin view); no inline event handlers; one
+    identical CSP on every page.
+  - Nu HTML checker (`vnu.jar`, local): 60 pages valid; two info notes
+    (UI-6).
+  - JSON-LD: 84 blocks, all parse; `/es` pages reuse the English `@id`s,
+    which is right; no forecast, rating or FAQ types. SEO-2.
+  - axe: UI-2, UI-4, UI-6. Spanish text: UI-3.
+  - Desktop nav measured: UI-1. Screenshots read: home (phone and desktop),
+    `/weather`, a gauge page; UI-7 found there. The gauge table's Harvey row
+    shows NOAA 45,125 cfs beside USGS 10,600 cfs; USGS's peak record
+    (10,600 cfs at 59.06 ft, 2017-08-28) confirms the site's USGS figure,
+    and showing both agencies unmerged is the documented rule
+    (`.claude/rules/data.md`). Noted under "Not checked" as a question for
+    the owner, not a finding.
 
 ## Re-run commands
 
