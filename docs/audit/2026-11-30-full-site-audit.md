@@ -199,6 +199,88 @@ CODE (bugs found by reading).
      `test-site-metrics` updated if it pins that paragraph.
   Either way, record it in `docs/ops/cloudflare-zone.md`.
 
+### DATA-1 (Medium): from tomorrow `/tropics` says it "checks again about every hour" and checks once a day; May 15–31 is treated as off-season
+
+- **Evidence.** `src/cron.js:138-140` refreshes hourly only when the
+  Central-time month is Jun–Nov and every 24 h otherwise. NHC's product page
+  (`nhc.noaa.gov/aboutnhcprod.shtml`, read 08:00 UTC) says the Atlantic
+  Tropical Weather Outlook "is issued every six hours from 15 May–30
+  November". The green panel's text (`src/features/tropics.js:513`, both
+  languages) is fixed: "This page checks again about every hour." Today
+  (Nov 30) is the last in-season day; from Dec 1 through May 31 the sentence
+  is false, and from May 15 to May 31 the site polls daily while NHC issues
+  four routine outlooks a day.
+- **Also.** The page never says when the outlook it describes was issued.
+  `outlookIssued` is stored and served by `/api/tropics` and the MCP tool
+  (`src/mcp/server.js:199`) but no renderer prints it (grep finds it only in
+  `openapi.js`, `tropics.js:254/323/417` and `server.js`). After today
+  NHC's last routine outlook stays at `TWOAT.xml` until May 15, so for five
+  and a half months the page will state a current-sounding "not watching any
+  area" from a bulletin that is weeks or months old, with no date beside it.
+  Off-season Special Tropical Weather Outlooks (issued when something forms
+  outside the season) could also sit unread for up to 24 h.
+- **Fix.** Simplest and cheapest: drop the off-season throttle and refresh
+  hourly all year (two small NHC requests and one KV write an hour). If the
+  throttle stays, make the season `May 15 – Nov 30` in Central time and make
+  the sentence say the cadence that applies. In both cases print
+  "NHC outlook issued <timeTag>" under the status panel, both languages and
+  Markdown. Pin with a test that renders the quiet state on Dec 1 and May 16
+  (fixed clock) and checks the sentence and the cron threshold. Update
+  `docs/pages/tropics.md`, `.claude/skills/kv/SKILL.md` (tropics cadence) and
+  the cron header comment (`src/cron.js:8`).
+
+### DATA-2 (Medium): `/news` lists three stories twice, files a shooting as community news, and every link is still a Google redirect
+
+- **Evidence (`/api/news`, snapshot written 2026-11-29 10:58 UTC).** Eight
+  items, about five stories:
+  - ABC13 "Garage fire next to home sending heavy smoke in Crosby-area
+    neighborhood" and Hoodline "Crosby-Area Garage Fire Sends Heavy Smoke
+    Billowing Near Lake Shadows Drive Home", both Nov 6.
+  - Wisevoter "Harris County Ends Four Bus Routes in Baytown" and Baytown Sun
+    "Baytown's outskirt bus routes cut by Harris County Transit", both Nov 25.
+  - KHOU "HCSO: Roadway confrontation ends in gunfire near Highway 90 in the
+    Crosby area" (filed as **community**) and Click2Houston "Man dies after
+    road rage shooting near Crosby…" (filed as **incident**), Nov 16–17.
+  Running the routine's own `sigOf()`/`jaccard()`
+  (`scripts/fetch-news.mjs:266-276`) on the pairs gives 0.29 (garage fire)
+  and 0.33 (bus routes), both under the 0.35 cut at `:421`; the shooting
+  pair shares no words. `gunfire` is not in `CRIME_WORDS` (`:97-105`), so
+  `isCrime()` misses KHOU's headline and it sorts into the community list
+  above the bond election.
+- **And.** All eight `link`s are `news.google.com/rss/articles/…`
+  redirects, so #294 is still live. PR #311 (resolve to publisher URLs) has
+  been open and unchanged since 2026-11-17 15:15 UTC; GitHub reports its
+  mergeability as unknown.
+- **Why it matters.** A five-story page reads as eight, the same incident
+  appears in both sections, and the rewrite outlets (Hoodline, Wisevoter)
+  sit beside the originals they rewrote.
+- **Fix (routine side, `scripts/fetch-news.mjs`).** Add `gunfire`,
+  `gunshot`, `shots fired` to the crime words. For near-duplicates, compare
+  with an overlap coefficient (shared ÷ smaller set) for items published
+  within three days of each other: both pairs above score 0.5. When two
+  items are one story, keep the one from the outlet that reported it first
+  hand, by a short preferred-source list (KHOU, ABC13, Click2Houston,
+  Houston Chronicle, Baytown Sun, Community Impact) over rewrite sites.
+  Pin with these real titles in `scripts/test-fetch-news.mjs` (it already
+  holds fixtures). Then land or close PR #311; it touches the same file, so
+  sequence the two.
+
+### DATA-3 (Low): `/rain` shows "2024 — 7.21 in" for a year the record covers for 63 days
+
+- **Evidence.** The "Rain by year" row reads `2024 | 7.21 in | 26 | 63 / 366
+  (1 incomplete)`. The record starts Oct 30, 2024, which the page says once,
+  further down ("The record starts on Wed, Oct 30, 2024."). The "(1
+  incomplete)" marker counts only the one short day, not the 303 days before
+  the record began.
+- **Why it matters.** Houston gets about 50 in a year; a row labelled
+  "2024" with 7.21 in reads as a drought year, and this site's rule is that a
+  gap is never shown as dry (`.claude/rules/data.md`).
+- **Location.** `src/features/rain.js:213` (`yearLabel`).
+- **Fix.** Label a year the record does not fully cover by its span:
+  "2024 (from Oct 30)" / "2024 (desde el 30 de oct.)", in HTML and Markdown,
+  and the same for a partial first month. Pin in `scripts/test-rain.mjs`
+  with a literal expected label.
+
 ### CI-3 (Low): Wrangler is 13 minor versions behind
 
 - **Evidence.** `package-lock.json` pins `wrangler` 4.156.0; `npm outdated`
@@ -289,6 +371,58 @@ Times are UTC, with Central in brackets where it matters.
   `/index.html`, `/es/api/weather`, `/es/sitemap.xml` are 404. Method
   guards: `DELETE /es` 405, `POST /nope` 404, `POST /es/mcp` 404, but see
   LIVE-1. CORS on `/api/*`: `*`, preflight 204. The 404 body (LIVE-2).
+- **07:57–08:06 Phase 3, every feed against its upstream**, fetched from the
+  container with a generic User-Agent and the session's AirNow and USGS keys,
+  each read with a pattern looser than the site's parser:
+  - weather: NWS `gridpoints/HGX/75,101` hourly and 7-day, alerts by point
+    (none active). Identical: 51 °F mostly cloudy for the 1–2 AM CST hour,
+    "Overnight 43 / Monday 61 / Monday Night 45 / Tuesday 70".
+  - UV: EPA's hourly product answered 404 for ZIP 77532, ZIP 77002 and
+    Houston by city at 07:58 UTC, and its daily product still showed Nov 29.
+    This is the documented nightly gap (`src/features/air.js:80-89`, #306),
+    so `/uv` saying "not available right now" and `/api/health` `uv ok` are
+    both by design.
+  - water: all six gauges' stage and flood thresholds equal NWPS's; the
+    `noFlow` suppression from the 2026-10-11 audit holds for SHLT2 and
+    HSJT2.
+  - tropics: no Atlantic storms, nothing watched; the outlook's own
+    `pubDate` (05:05:44 UTC) is the one stored, not the channel's. DATA-1.
+  - air: AirNow `ziplatlong`: ozone NowCast 12 "Good" at Houston North
+    Wayside, 01:00 CST, exactly as served.
+  - pollen: HHD's index lists Nov 25, 23, 20, 19, 18 (no Nov 24, none over
+    Thanksgiving); the site serves Nov 25 with the right `officialUrl`.
+  - burn ban: the Forest Service layer (all 254 counties, filtered locally)
+    has Harris "No"; of the seven neighbours only Galveston "Yes"; the page
+    and the history row (Sep 17 – Nov 16, 2026, with the Fire Marshal's
+    announcement) agree.
+  - traffic: TranStar's `incidents_rss.xml` (4 items) and
+    `laneclosures_rss.xml` (93): a loose match finds only US-90 Alternate and
+    an inner-loop IH-10 closure, both correctly excluded; 0 and 0 is right.
+  - calendar: Crosby ISD's iCal (525 events through Nov 2027) against the
+    served 60 (Nov 30 – Dec 9): nothing extra, nothing missing in that window;
+    winter break Dec 18 – Jan 4 matches (students return Jan 5).
+  - rain: USGS 15-minute amounts for 08072000 summed by Central day equal the
+    page to the hundredth for Nov 23–30 (7-day total 0.05 in).
+  - fishing: USGS `latest-continuous` for four stations matches (later
+    readings differ only by the hour posted after the 07:45 tick).
+  - news: DATA-2.
+- **08:03–08:07 The record (D1, `SELECT` only).** Seven migrations applied
+  (0001–0007, Nov 11–17). Rows: nws_events 1,710; alerts 4; gauge_crests
+  134; gauge_meta 6; gauge_daily 120 (20 days × 6 gauges); pollen_daily 10;
+  aqi_daily 20; burnban_periods 13; gauge_peaks 139; rain_readings 72,977;
+  water_samples 2,341; hits 7,365. Rain on the daylight-saving days: 100
+  readings on 2024-11-03, 2025-11-02 and 2026-11-01, 92 on 2025-03-09 and
+  2026-03-08, exactly what `expectedReadings()` expects; no duplicate
+  readings; the only short days are the first (2024-10-30), two sensor gaps
+  (2025-07-14, 2026-05-27) and today. Pollen rows skip Nov 11 and Nov 24,
+  days HHD published nothing. Alerts were filed within about two minutes of
+  NWS sending them. `hits` holds only closed-set labels (no raw paths, user
+  agents or referrers), 28,669 of its counted requests are 404s.
+- **08:05** KV (`list --remote`): 43 keys, exactly the set the `/kv` skill
+  documents (the nine content keys, `cron_status`, `news_blocklist`,
+  `mcp_metrics`, `river_products`, the orphaned `indexnow_state`, four
+  `push:` subscriptions, no `push_notified`), plus 25 `mcpm:` shards, all in
+  the two newest 10-minute buckets, so the fold is keeping up.
 
 ## Re-run commands
 
