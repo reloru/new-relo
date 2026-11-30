@@ -143,8 +143,7 @@ the Anthropic connector-directory submission packet is
   `wrangler.jsonc` is the config.
 - A 15-minute cron refreshes the cached NWS forecast and alerts, plus river
   gauges, fishing-water conditions and road incidents on every tick — and, on a
-  slower cadence, the tropical outlook (~1h June–November hurricane season,
-  ~24h the rest of the year), the pollen count (weekday mornings only, once
+  slower cadence, the tropical outlook (~1h, all year), the pollen count (weekday mornings only, once
   that day's count posts), the burn-ban status (~4h) and the school calendar
   (~24h). Each tick then files what it saw in D1 and reads the Houston office's
   river flood products for warnings at the tracked gauges. Local news is the

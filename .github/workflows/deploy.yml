@@ -182,6 +182,13 @@ jobs:
       # read nothing else. Pinned against real bulletins. Pure node.
       - name: Check tropical outlook parsing
         run: node scripts/test-two-parse.mjs
+      # The outlook is refreshed about hourly all year. A seasonal throttle made
+      # the page's "checks again about every hour" false from December to May
+      # and polled May 15-31 daily while NHC issued four outlooks a day. Also
+      # pins the outlook's publish time on the page, its Markdown and the MCP
+      # text, at fixed clocks either side of the season. Pure node.
+      - name: Check tropical outlook cadence and date
+        run: node scripts/test-tropics.mjs
       # The /mcp usage counters fail silently in three directions, and the live
       # site looks perfectly healthy in all three: mcpHandle returns null for a
       # valid notification AND for a malformed message with no id (so "no

@@ -35,6 +35,7 @@ basin.
 |---|---|
 | Violet storm cards — classification + name, winds (mph), pressure (mb), position, movement direction, official advisory link | `tropics` KV |
 | Amber watch cards — area name, invest id, 48-hour and 7-day formation chance + category | `tropics.disturbances` |
+| Muted outlook note under the status panel — when NHC published the outlook (`<time>`), and from December 1 to May 14 that NHC then issues only special outlooks, so the latest can be weeks old | `tropicsOutlookNote()` from `tropics.outlookIssued` and the Central-time date (`inRoutineOutlookSeason()`, May 15 – Nov 30) |
 | Muted basin note under the status panel — why a Pacific storm the reader just saw is not here | `tropicsBasinNote()` from `tropics.otherBasins` |
 | Evergreen "hurricane season and Crosby" guide — inland rain flooding is the local threat, not surge; watch vs warning; links to NHC, `/alerts`, `/water`, `/emergency` | static |
 
@@ -139,10 +140,13 @@ the first `<description>` silently yields zero disturbances.
 
 ## Data
 
-Cron + KV, key `tropics`, cron-owned, throttled to ~hourly during Atlantic
-hurricane season (June–November, Central time — NHC advisories update every
-2–6h then) and ~24h the rest of the year (NHC issues far fewer outlooks
-off-season). `fetchTropics()` reads **both** upstreams in one call, so a single
+Cron + KV, key `tropics`, cron-owned, refreshed about hourly all year
+(`tropicsDue()`: the entry is over an hour old). Until 2026-12-01 it was daily
+from December through May, which made the green panel's "checks again about
+every hour" false for half the year, polled May 15–31 daily while NHC issued
+four routine outlooks a day, and could leave an off-season Special Tropical
+Weather Outlook unread for a day. Hourly costs two small NHC requests and one
+KV write an hour. `fetchTropics()` reads **both** upstreams in one call, so a single
 KV write carries a consistent pair: `CurrentStorms.json` filtered to the
 Atlantic basin (storm ids beginning `al`, since Pacific storms do not threaten
 Crosby), and the TWO.
@@ -196,3 +200,16 @@ policy as NWS text.
 `hubTropicsBanner` puts a violet strip on the homepage when storms are active
 and self-hides when the basin is quiet. It is deliberately calmer than the red
 alerts banner.
+
+## Outlook date
+
+`outlookIssued` is the outlook item's RSS `pubDate`: when NHC published it,
+which runs a little ahead of the nominal time in the product header (the
+7:00 AM EST outlook of 2026-11-30 was published at 11:14 UTC). The page and
+the MCP text therefore say "published", not "issued". NHC issues routine
+Atlantic outlooks at 1 AM, 7 AM, 1 PM and 7 PM Eastern from May 15 through
+November 30 and special ones "when there have been important changes"
+(nhc.noaa.gov/aboutnhcprod.shtml), so from December 1 to May 14 the page shows
+an outlook that can be weeks old, dated, with a sentence saying why.
+`scripts/test-tropics.mjs` pins the cadence, the season boundary in Central
+time, and the sentences in both languages, Markdown and MCP.
