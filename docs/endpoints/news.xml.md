@@ -13,6 +13,7 @@ Curated Crosby-area headlines as an RSS 2.0 feed.
 
 ## Feed shape
 
+- The channel carries `<atom:link href="https://crosbynews.com/news.xml" rel="self" type="application/rss+xml"/>` (namespace `xmlns:atom` on `<rss>`), the RSS Advisory Board's best practice; feed validators warn without it
 - `guid` = the article link
 - `<category>` = `community` or `incident`
 - `ttl` 60

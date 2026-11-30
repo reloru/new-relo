@@ -176,6 +176,14 @@ h.kv.store.set("weather", JSON.stringify(weather));
 has(await page("/uv"), "The EPA's UV forecast is not available right now.", "/uv: no UV data, said so");
 lacks(await page("/uv"), '<div class="uv-hero', "/uv: no panel without data");
 
+// --- RSS: each feed names its own address (atom:link rel="self"). ---
+
+for (const feed of ["news.xml", "alerts.xml"]) {
+  const xml = await page(`/${feed}`, "application/rss+xml");
+  has(xml, '<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">', `/${feed}: declares the Atom namespace`);
+  has(xml, `<atom:link href="https://crosbynews.com/${feed}" rel="self" type="application/rss+xml"/>`, `/${feed}: self link`);
+}
+
 if (failures.length) {
   console.error(`Display checks failed (${failures.length}):\n  ${failures.join("\n  ")}`);
   process.exit(1);

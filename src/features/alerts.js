@@ -281,8 +281,9 @@ export function alertsRss(data) {
     )
     .join("");
   return `<?xml version="1.0" encoding="UTF-8"?>
-<rss version="2.0">
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
 <channel>
+  <atom:link href="${SITE}/alerts.xml" rel="self" type="application/rss+xml"/>
   <title>Crosby, TX Weather Alerts — crosbynews.com</title>
   <link>${SITE}/alerts</link>
   <description>Active National Weather Service alerts for Crosby, Texas. The feed is empty until the NWS issues an alert. Not a substitute for official warning channels.</description>

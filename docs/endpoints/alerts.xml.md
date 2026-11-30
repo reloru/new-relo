@@ -14,6 +14,7 @@ channel: a feed reader gets storm alerts without the site knowing who they are.
 
 ## Feed shape
 
+- The channel carries `<atom:link href="https://crosbynews.com/alerts.xml" rel="self" type="application/rss+xml"/>` (namespace `xmlns:atom` on `<rss>`), the RSS Advisory Board's best practice; feed validators warn without it
 - `guid` = the NWS alert URN, so a reader dedupes on the alert's own identity
 - `ttl` 15, matching the cron cadence
 - **An empty channel is the normal all-clear state**, not an error. The feed
