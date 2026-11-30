@@ -271,8 +271,8 @@ no neighbors.
 Harris alone decides the page. A neighbor whose row is missing or whose
 `BurnBan` is not "Yes"/"No" is dropped from the strip, and the fetch still
 succeeds; only a missing or unrecognized Harris row throws. An entry cached
-before the strip shipped has no `neighbors` field, and the cron refreshes it on
-its next tick instead of waiting out the 4-hour gate. Tested by
+before the strip shipped had no `neighbors` field; the cron refreshes the
+entry every tick, so such an entry lasted at most 15 minutes. Tested by
 `scripts/test-burnban-neighbors.mjs` ("Check burn-ban neighbors" in CI).
 
 ## Past burn bans
