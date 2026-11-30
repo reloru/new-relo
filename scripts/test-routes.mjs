@@ -139,7 +139,7 @@ for (const [label, mutate] of [["quiet", undefined], ["busy", busy]]) {
       if (!/<title>[^<]{5,}<\/title>/.test(body)) fail(`${where}: no <title>`);
       // Results cut a title at about 600 px; past 70 characters the site name
       // and the words that tell the gauge pages apart were the parts dropped.
-      const titleText = ((body.match(/<title>([^<]*)<\/title>/) || [])[1] || "").replace(/&mdash;/g, "—").replace(/&amp;/g, "&").replace(/&#39;/g, "'");
+      const titleText = ((body.match(/<title>([^<]*)<\/title>/) || [])[1] || "").replace(/&(mdash|amp|#39);/g, (_, e) => ({ mdash: "—", amp: "&", "#39": "'" })[e]);
       if (titleText.length > 70) fail(`${where}: <title> is ${titleText.length} characters, over 70: ${titleText}`);
       const description = (body.match(/<meta name="description" content="([^"]*)"/) || [])[1] || "";
       const descriptionLength = description.replace(/&quot;/g, '"').replace(/&amp;/g, "&").length;
