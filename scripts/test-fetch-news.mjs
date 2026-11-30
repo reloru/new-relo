@@ -9,7 +9,8 @@
 //   - the run writes only when EVERY query answered.
 // No network: fetch and sleep are fakes. Run: node scripts/test-fetch-news.mjs
 
-import { fetchFeed, feedGate } from "./fetch-news.mjs";
+import { readFileSync } from "node:fs";
+import { fetchFeed, feedGate, parseGnSignature, parseGnBatch, gnBatchBody, resolveGoogleLink, dedupeStories, isCrime, crimeFamily } from "./fetch-news.mjs";
 
 let failures = 0;
 const check = (label, got, want) => {
@@ -67,6 +68,75 @@ check(
 );
 check("one of five refused: no write", feedGate([ok, ok, ok, ok, { ok: false, status: 503 }]).write, false);
 check("all refused: no write, upstream message", feedGate([{ ok: false, status: 429 }, { ok: false, status: 429 }]), { write: false, message: "All news queries failed (upstream failure) — leaving existing KV untouched." });
+
+// --- publisher links (#294) ---------------------------------------------------
+// Fixtures are real: the article-page tag and the batchexecute answer for the
+// ABC13 garage-fire story, captured 2026-11-17.
+console.log("publisher links");
+const fx = (f) => readFileSync(new URL(`./fixtures/google-news/${f}`, import.meta.url), "utf8");
+const ABC13 = "https://abc13.com/post/garage-fire-home-sending-heavy-smoke-crosby-area-neighborhood-skyeye13-shows/20020490/";
+const sig = parseGnSignature(fx("article-tag.html"));
+check("the article page's signature and timestamp", [typeof sig?.sg, /^\d{10}$/.test(sig?.ts ?? "")], ["string", true]);
+check("a page without them (Google's sorry page)", parseGnSignature(SORRY), null);
+check("the batchexecute answer gives the publisher URL", parseGnBatch(fx("batchexecute.txt")), ABC13);
+check("an answer pointing back at Google is refused", parseGnBatch(fx("batchexecute.txt").replace(ABC13, "https://news.google.com/x")), null);
+check("garbage is null", parseGnBatch("<html>sorry</html>"), null);
+check("the request body names the id, timestamp and signature", decodeURIComponent(gnBatchBody("ID1", "1794927877", "SG1")).includes('\\"ID1\\",1794927877,\\"SG1\\"]'), true);
+
+const GN = "https://news.google.com/rss/articles/CBMirgFBVV95cUxP?oc=5";
+const scripted = (steps) => {
+  const calls = [];
+  const fetchImpl = async (url, init) => {
+    calls.push(init?.method || "GET");
+    const [status, body] = steps[Math.min(calls.length - 1, steps.length - 1)];
+    return { ok: status >= 200 && status < 300, status, text: async () => body };
+  };
+  return { fetchImpl, calls };
+};
+const quiet = { sleepImpl: async () => {} };
+let f = scripted([[200, fx("article-tag.html")], [200, fx("batchexecute.txt")]]);
+check("resolves in two requests", [await resolveGoogleLink(GN, { ...quiet, fetchImpl: f.fetchImpl }), f.calls], [ABC13, ["GET", "POST"]]);
+f = scripted([[302, ""], [200, fx("article-tag.html")], [200, fx("batchexecute.txt")]]);
+check("a refused page is retried", [await resolveGoogleLink(GN, { ...quiet, fetchImpl: f.fetchImpl }), f.calls], [ABC13, ["GET", "GET", "POST"]]);
+f = scripted([[200, SORRY]]);
+check("always refused: null after three tries (the Google link stays)", [await resolveGoogleLink(GN, { ...quiet, fetchImpl: f.fetchImpl }), f.calls.length], [null, 3]);
+check("not a Google News link: no request", await resolveGoogleLink("https://abc13.com/x", { ...quiet, fetchImpl: async () => { throw new Error("no"); } }), null);
+
+// --- one story, one item (2026-11-30 audit, DATA-2) -------------------------
+// The snapshot of 2026-11-29 listed five stories as eight. These are its titles.
+const at = (d) => Date.parse(`${d}T12:00:00Z`);
+const item = (title, source, day, extra = {}) => ({ title, source, link: `https://example.com/${encodeURIComponent(title).slice(0, 20)}`, ts: at(day), crime: isCrime(title), near: false, ...extra });
+const deduped = dedupeStories([
+  item("Crosby-Area Garage Fire Sends Heavy Smoke Billowing Near Lake Shadows Drive Home", "Hoodline", "2026-11-06"),
+  item("Garage fire next to home sending heavy smoke in Crosby-area neighborhood", "ABC13 Houston", "2026-11-06"),
+  item("Harris County Ends Four Bus Routes in Baytown", "Wisevoter", "2026-11-25"),
+  item("Baytown's outskirt bus routes cut by Harris County Transit", "The Baytown Sun", "2026-11-25"),
+  item("Crosby ISD voters approve bond election", "Community Impact", "2026-11-04"),
+]);
+check(
+  "rewrites collapse into the first-hand outlet's item",
+  deduped.map((i) => i.source),
+  ["ABC13 Houston", "The Baytown Sun", "Community Impact"]
+);
+check(
+  "the same words a week apart are two stories",
+  dedupeStories([
+    item("Harris County Ends Four Bus Routes in Baytown", "Wisevoter", "2026-11-01"),
+    item("Baytown's outskirt bus routes cut by Harris County Transit", "The Baytown Sun", "2026-11-25"),
+  ]).length,
+  2
+);
+check(
+  "one shared word is not a story",
+  dedupeStories([item("Crosby ISD board approves budget", "KHOU", "2026-11-20"), item("Crosby ISD band wins state", "KHOU", "2026-11-20")]).length,
+  2
+);
+check("gunfire is an incident", isCrime("HCSO: Roadway confrontation ends in gunfire near Highway 90 in the Crosby area"), true);
+check(
+  "the two road-rage headlines share one incident family",
+  [crimeFamily("HCSO: Roadway confrontation ends in gunfire near Highway 90 in the Crosby area"), crimeFamily("Man dies after road rage shooting near Crosby")],
+  ["violence", "violence"]
+);
 
 if (failures) {
   console.error(`\n${failures} check(s) failed`);

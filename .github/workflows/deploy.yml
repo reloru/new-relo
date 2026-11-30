@@ -27,8 +27,8 @@ jobs:
     name: Syntax check
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '22'
       - name: Check JS syntax
@@ -38,6 +38,10 @@ jobs:
       # module's export without importing it. This does. Pure node, no install.
       - name: Check cross-module references
         run: node scripts/check-module-refs.mjs
+      # The deploy job runs what CI tested: wranglerVersion equals the
+      # lockfile's wrangler, and every Action is pinned to a commit SHA.
+      - name: Check CI pins
+        run: node scripts/check-ci-pins.mjs
       # The static check above cannot see a name used inside a template nested
       # within a `${...}` substitution — that blind spot shipped /es/hourly as a
       # 502. This runs every renderer in BOTH languages, which is ground truth.
@@ -252,6 +256,30 @@ jobs:
       - name: Check Fire Marshal lift
         run: node scripts/test-burnban-hcfmo.mjs
 
+  # Browser tests: every page's layout at 320 and 1280 px (test-layout), and
+  # the service worker's offline fallback and stale-while-revalidate, which
+  # boot `wrangler dev` (test-sw-*). They need Playwright and Chromium, so
+  # they run in their own job. NOT a required check, and no secret is in
+  # this job. Playwright is pinned to the version a Claude Code session ships.
+  browser:
+    name: Browser tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Install Playwright and Chromium
+        run: npm i --no-save playwright@1.63.0 && npx playwright install --with-deps chromium
+      - name: Check layout (both languages, 320 and 1280 px)
+        run: node scripts/test-layout.mjs
+      - name: Check service worker offline fallback
+        run: node scripts/test-sw-offline.mjs
+      - name: Check service worker revalidation
+        run: node scripts/test-sw-revalidate.mjs
+
   # Dates in the source a person renews by hand (security.txt's Expires).
   # Fails from 30 days before one runs out. NOT a required check and not in
   # the deploy job's `needs`, so a date running out shows red without
@@ -260,8 +288,8 @@ jobs:
     name: Renewal reminders
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '22'
       - name: Check renewal dates
@@ -279,8 +307,8 @@ jobs:
     name: Build check (dry-run)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '22'
           cache: npm
@@ -301,26 +329,36 @@ jobs:
       group: deploy-production
       cancel-in-progress: false
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # The lockfile's tree, the one "Build check (dry-run)" tested. With it
+      # installed, wrangler-action finds wrangler at `wranglerVersion` and runs
+      # it instead of `npm i wrangler@…` with a freshly resolved tree, which is
+      # how 4.169.0 deployed on 2026-11-29 while CI had tested 4.156.0
+      # (2026-11-30 audit, SEC-3). check-ci-pins.mjs keeps the two equal.
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
       # Schema first, code second: the Worker about to ship may read a table
       # the previous one never needed. Applying is idempotent — with nothing
       # pending it is a no-op — and migrations here are additive only, so the
       # Worker still running during the gap is unaffected. A failure stops the
       # job before the deploy step, leaving the old Worker on the old schema.
       - name: Apply D1 migrations
-        uses: cloudflare/wrangler-action@v4
+        uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v4.1.3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          wranglerVersion: "4"
+          wranglerVersion: "4.169.0"
           command: d1 migrations apply crosby-record --remote
         env:
           FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
       - name: Deploy via Wrangler
-        uses: cloudflare/wrangler-action@v4
+        uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v4.1.3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          wranglerVersion: "4"
+          wranglerVersion: "4.169.0"
         env:
           FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"

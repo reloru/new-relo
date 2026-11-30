@@ -141,6 +141,20 @@ see `docs/README.md`.
 - **Check Web Push bounds** (`node scripts/test-push.mjs`) — in the required
   job. The only public route that writes to KV: push-service hosts only,
   `{endpoint, added}` stored, every subscriber woken across `list()` pages.
+- **Check CI pins** (`node scripts/check-ci-pins.mjs`) — in the required job.
+  Every `wranglerVersion` in `deploy.yml` equals `package-lock.json`'s
+  wrangler, the deploy job runs `npm ci` first, and every Action in every
+  workflow is pinned to a 40-character commit SHA with its tag as a comment.
+  See "`wranglerVersion` pin" below.
+- **Browser tests** — its own job, **not** a required check, no secrets.
+  Installs Playwright 1.63.0 (the version a Claude Code session ships) and
+  Chromium, then runs `test-layout.mjs` (every page in both languages: desktop
+  nav gaps at 1280 px, no sideways scroll and focusable scroll boxes at 320
+  px), `test-sw-offline.mjs` and `test-sw-revalidate.mjs` (both boot
+  `wrangler dev`). Until 2026-11-30 the two service-worker tests ran nowhere
+  unless a session remembered them (audit CI-1). Not required, so a browser
+  flake cannot block a merge; read its result before merging CSS, markup or
+  service-worker changes.
 - **Renewal reminders** (`node scripts/check-renewals.mjs`) — its own job,
   **not** a required check and not in the deploy's `needs`. Fails from 30
   days before a date a person renews by hand (today `security.txt`'s
@@ -175,24 +189,29 @@ see `docs/README.md`.
 
 ## `wranglerVersion` pin
 
-`wranglerVersion: "4"` is kept explicit in the wrangler-action config, but
-it is **no longer load-bearing**: since `cloudflare/wrangler-action@v4`
-(merged 2026-08-09, PR #164) the action installs wrangler 4.x by *default*.
-Under `@v3` it defaulted to 3.x, which can't parse `wrangler.jsonc` and
-failed with "Missing entry-point" — that was the reason for the pin. Keep
-the line anyway: it costs nothing and states the intent explicitly.
+The deploy job runs `npm ci` and then `cloudflare/wrangler-action` with
+`wranglerVersion` set to **the exact version in `package-lock.json`**. With
+that version already installed, the action runs it rather than installing
+anything, so production deploys with the same tree "Build check (dry-run)"
+tested. `scripts/check-ci-pins.mjs` (in "Syntax check") fails when the two
+differ, so a wrangler bump changes `package.json`, the lockfile and both
+`wranglerVersion` lines in one commit.
 
-**CI cannot catch a regression here.** The build job runs
-`npx wrangler deploy --dry-run` directly, not through the action, so
-wrangler-action itself is exercised ONLY by the deploy job — which runs
-post-merge on `main`. Read a wrangler-action major bump's release notes
-before merging it; a green PR proves nothing about it.
+Until 2026-11-30 the pin was `"4"` and the deploy job had no `npm ci`. The
+action then ran `npm i wrangler@4` and deployed whatever 4.x was newest:
+4.169.0 on 2026-11-29 while CI had tested 4.156.0 (audit SEC-3). The threat
+model is the deploy token (`docs/ops/github-security.md`), and that job holds
+it.
 
-The deploy action installs the latest 4.x; the build-check job and local
-dev use the repo's pinned `wrangler` devDependency (see `package.json`, via
-`npm ci`) so the dry-run and the prod runtime stay aligned.
-**`package.json` is the only place the version number lives — don't repeat
-it here.**
+**CI still cannot exercise wrangler-action itself.** The build job runs
+`npx wrangler deploy --dry-run` directly, so the action runs only in the
+post-merge deploy. Read an action bump's release notes before merging it.
+
+Every Action in every workflow is pinned to a full commit SHA with its tag as
+a comment (`actions/checkout@3d3c42e… # v7.0.1`). Dependabot's monthly
+`github-actions` update moves both. Resolve a tag to its commit with the
+GitHub MCP `get_tag` tool (an annotated tag's own SHA is not the commit);
+`gh api` cannot read other repositories from a session.
 
 ## Compatibility date
 

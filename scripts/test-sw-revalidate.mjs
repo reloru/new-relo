@@ -23,6 +23,7 @@
 // Playwright is the global install (no devDependency); NODE_PATH must point at it.
 
 import { createRequire } from "node:module";
+import { existsSync } from "node:fs";
 import { createServer } from "node:http";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
@@ -37,7 +38,9 @@ try {
 
 const PORT = process.env.PORT || "8801";
 const BASE = `http://127.0.0.1:${PORT}`;
-const CHROMIUM = process.env.PW_CHROMIUM || "/opt/pw-browsers/chromium";
+// The session image ships Chromium at /opt/pw-browsers; in CI, Playwright's own
+// download is used (undefined = Playwright's default).
+const CHROMIUM = process.env.PW_CHROMIUM || (existsSync("/opt/pw-browsers/chromium") ? "/opt/pw-browsers/chromium" : undefined);
 const SRC = join(dirname(fileURLToPath(import.meta.url)), "..", "src");
 const { SW_SCRIPT } = await import(join(SRC, "assets", "sw-script.js"));
 

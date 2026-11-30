@@ -33,9 +33,28 @@ Google keeps refusing one query, no run updates `/news` until one gets
 everything. `node scripts/test-fetch-news.mjs` pins this offline (CI: "Check
 news fetch retry").
 
-Article links are Google News redirect URLs (`news.google.com/rss/articles/…`,
-new `AU_yqL…` id format, not decodable offline), so a reader's tap goes through
-Google first and can meet the same "sorry" page from the reader's own IP.
+## Publisher links (#294)
+
+Google gives each item a redirect link (`news.google.com/rss/articles/<id>`,
+the newer `AU_yqL…` id format, not decodable offline). A reader's tap on one
+went through Google from the reader's own IP and often met the "sorry" page
+(2026-11-16, iPhone Safari: about three taps in four). So the routine resolves
+each chosen item to the publisher's URL, the way Google's own article page
+does: GET `news.google.com/rss/articles/<id>?hl=en-US&gl=US&ceid=US:en` for
+its `data-n-a-sg` (signature) and `data-n-a-ts` (timestamp), then POST them to
+`news.google.com/_/DotsSplashUi/data/batchexecute` (`garturlreq`), whose
+answer (`garturlres`) carries the URL. `resolveGoogleLink()` retries a refusal
+twice with backoff. A URL on a Google host is refused, and any failure keeps
+the Google link, so a lookup never blocks a news update.
+
+Each item stores `link` (the publisher's, or Google's on failure) and `gnLink`
+(Google's). The next run reuses a link already resolved in the stored snapshot
+by `gnLink`, so an item costs two Google requests once. The editorial blocklist
+still works both ways: the routine drops items blocked under their Google link
+before resolving, and the Worker drops items blocked under their publisher
+link at render. Verified from a session container on 2026-11-17: 9 of 9 items
+resolved in a dry run. Tested offline by `scripts/test-fetch-news.mjs` against
+a real article-page tag and answer (`scripts/fixtures/google-news/`).
 
 ## Filtering logic
 
@@ -64,7 +83,18 @@ The script holds all the filtering logic (plus the Workers AI layer below):
   crime reports citing a past date, next-year announcements,
   retrospectives, and policy stories that merely mention a date are all
   spared)
-- aggressive fuzzy de-dup (Jaccard > 0.35)
+- one item per story (`dedupeStories()`): two headlines are one story when
+  their signatures' Jaccard is over 0.35, or, published within three days of
+  each other, they share at least two story words and at least half of the
+  shorter headline's (overlap coefficient). A rewrite site's longer headline
+  dilutes Jaccard below the cut: ABC13's and Hoodline's garage-fire headlines
+  scored 0.29 but overlap 4 of 7. Of one story, the first in feed order is
+  kept unless a later copy is from a first-hand outlet (`FIRST_HAND`: KHOU,
+  ABC13, Click2Houston/KPRC, Houston Chronicle, Baytown Sun, Community Impact,
+  FOX 26) and the kept one is not. Added 2026-11-30 (audit DATA-2), when one
+  snapshot listed five stories as eight. `gunfire`, `gunshot` and
+  `shots fired` became crime words then too: KHOU's road-rage headline had
+  been filed as community news above the bond election.
 
 Incidents are capped at `MAX_INCIDENTS` (3) AND limited to one per (tier,
 crime "family") — `crimeFamily()`: violence > vehicle > hazard > other; tier:
@@ -112,7 +142,7 @@ output tokens are free.
   safeguards as `stalePastEvent()`, which still runs first.
 
 The AI pass runs after the freshness/regex-stale gates and **before** de-dup, so a
-vetoed index page cannot suppress a real story via the Jaccard check.
+vetoed index page cannot suppress a real story through the de-dup.
 
 **Failure behaviour.** Any HTTP error, timeout (20 s), retry-exhausted 429/5xx or
 malformed answer yields "no verdict" for that headline, and the regex result
@@ -146,7 +176,10 @@ shrink the last good snapshot.
 ## Fallback when the routine does not run
 
 `.github/workflows/news-fallback.yml` runs `scripts/fetch-news.mjs` from a
-GitHub-hosted runner at 09:17, 15:17 and 21:17 UTC. Each run first reads the
+GitHub-hosted runner, scheduled for 09:17, 15:17 and 21:17 UTC. GitHub runs
+scheduled workflows late under load and can drop a run: from 2026-11-26 to
+11-29 these ran eight times in four days, 3 to 6 hours late, one slot a day
+never (audit CI-4). Each run first reads the
 `news` KV key and exits if `updated` is under 20 hours old, so on a normal day
 it only checks. It covers the routine missing a run (5-hour or weekly Claude
 usage limit, outage) and uses no Claude usage. Verified 2026-11-19: Google

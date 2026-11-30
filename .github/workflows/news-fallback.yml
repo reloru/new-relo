@@ -9,6 +9,10 @@ name: News fallback
 
 on:
   schedule:
+    # Three slots a day, off the hour. GitHub delays scheduled runs under load
+    # and can drop them: from 2026-11-26 to 11-29 these ran eight times in
+    # four days, 3-6 hours late, one slot a day never (2026-11-30 audit, CI-4).
+    # The 20-hour age gate and three slots are what make that tolerable.
     - cron: '17 9,15,21 * * *'
   workflow_dispatch:
     inputs:
@@ -38,8 +42,7 @@ jobs:
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       MAX_AGE_HOURS: '20'
     steps:
-      - uses: actions/checkout@v7
-
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Check snapshot age
         id: age
         run: |
@@ -56,7 +59,7 @@ jobs:
             echo "run=true" >> "$GITHUB_OUTPUT"
           fi
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         if: steps.age.outputs.run == 'true'
         with:
           node-version: 22
