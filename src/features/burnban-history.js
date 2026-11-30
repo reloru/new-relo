@@ -8,7 +8,7 @@
 import { T, canonicalFor, hreflangTags, esPath } from "../i18n.js";
 import { esc } from "../lib/format.js";
 import { BASE_CSS } from "../assets/base-css.js";
-import { topbar, footer } from "../chrome.js";
+import { topbar, footer, scrollBox } from "../chrome.js";
 import { JSONLD_SITE, sharedHead } from "../seo.js";
 import { banHistoryRows, banHistoryNote, BURNBAN_COUNTY_URL, BURNBAN_DROUGHT_URL, BURNBAN_MAP_URL } from "./burnban.js";
 
@@ -110,7 +110,7 @@ ${topbar(BURNBAN_HISTORY_PATH, lang)}
   <p class="lede">${esc(lede(lang))}</p>
   <section class="card bans">
     <h2>${T(lang, "Every ban found", "Cada prohibición encontrada")}</h2>
-    <div class="tbl-wrap"><table class="tbl">
+    ${scrollBox(T(lang, "Every ban found", "Cada prohibición encontrada"))}<table class="tbl">
       <thead><tr>${tableHeads(lang).map((h) => `<th>${h}</th>`).join("")}</tr></thead>
       <tbody>
 ${rows}

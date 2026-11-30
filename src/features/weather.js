@@ -15,7 +15,7 @@ import { pop, feelsLikeRawF, feelsLikeF, currentHourly, sunTimesForCtDate } from
 import { BASE_CSS } from "../assets/base-css.js";
 import { alertsBanner, ALERT_BANNER_CSS } from "./alerts.js";
 import { HOME_SCRIPT } from "../assets/client-scripts.js";
-import { topbar, footer, linkRow } from "../chrome.js";
+import { topbar, footer, linkRow, scrollBox } from "../chrome.js";
 import { JSONLD_SITE, sharedHead } from "../seo.js";
 import { fetchUv, uvCurrent, uvPeakToday, uvPeakOn, uvFocusDate, uvCategory, ctDateStr, fetchAqi, fetchNearbyOzone,
          aqiCategory, aqiApiObject } from "./air.js";
@@ -231,7 +231,7 @@ export function renderHourly(hours, lang) {
     .join("");
   return `<section class="card">
     <h2>${T(lang, "Next 12 hours", "Próximas 12 horas")}</h2>
-    <div class="hourly">${cells}</div>
+    ${scrollBox(T(lang, "Next 12 hours", "Próximas 12 horas"), "hourly")}${cells}</div>
     <p class="card-link"><a href="${lang === "es" ? "/es/hourly" : "/hourly"}">${T(lang, "The next two days, hour by hour", "Los próximos dos días, hora por hora")}</a></p>
   </section>`;
 }

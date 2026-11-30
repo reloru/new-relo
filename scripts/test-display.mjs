@@ -176,6 +176,14 @@ h.kv.store.set("weather", JSON.stringify(weather));
 has(await page("/uv"), "The EPA's UV forecast is not available right now.", "/uv: no UV data, said so");
 lacks(await page("/uv"), '<div class="uv-hero', "/uv: no panel without data");
 
+// --- Scroll boxes take focus and say what they hold (WCAG 2.1.1). ---
+
+has(await page("/weather"), '<div class="hourly" tabindex="0" role="region" aria-label="Next 12 hours">', "/weather: the hourly strip takes focus");
+has(await page("/es/weather"), '<div class="hourly" tabindex="0" role="region" aria-label="Próximas 12 horas">', "/es/weather: the hourly strip takes focus");
+has(await page("/air"), '<div class="scale-wrap" tabindex="0" role="region" aria-label="How to read the AQI">', "/air: the AQI scale takes focus");
+has(await page("/es/uv"), '<div class="scale-wrap" tabindex="0" role="region" aria-label="Cómo leer el índice UV">', "/es/uv: the UV scale takes focus");
+has(await page("/history"), '<div class="tbl-wrap" tabindex="0" role="region" aria-label="Warnings drawn around Crosby, by year">', "/history: the year table takes focus");
+
 // --- RSS: each feed names its own address (atom:link rel="self"). ---
 
 for (const feed of ["news.xml", "alerts.xml"]) {

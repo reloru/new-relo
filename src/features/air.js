@@ -11,7 +11,7 @@ import { LAT, LON, TZ } from "../config.js";
 import { T, canonicalFor, hreflangTags } from "../i18n.js";
 import { esc, fullTime, dateStamp } from "../lib/format.js";
 import { BASE_CSS } from "../assets/base-css.js";
-import { topbar, footer } from "../chrome.js";
+import { topbar, footer, scrollBox } from "../chrome.js";
 import { JSONLD_SITE, sharedHead } from "../seo.js";
 
 // UV index — the EPA's hourly UV forecast for Crosby's ZIP (Envirofacts, no
@@ -590,7 +590,7 @@ ${topbar("/air", lang)}
   }
   <section class="guide">
     <h2>${T(lang, "How to read the AQI", "Cómo leer el AQI")}</h2>
-    <div class="scale-wrap"><table class="scale">
+    ${scrollBox(T(lang, "How to read the AQI", "Cómo leer el AQI"), "scale-wrap")}<table class="scale">
       <tr><th>${T(lang, "AQI", "AQI")}</th><th>${T(lang, "Level", "Nivel")}</th><th>${T(lang, "What to do", "Qué hacer")}</th></tr>
       <tr><td><span class="sw" style="background:#1f8b4c"></span>0&ndash;50</td><td>${T(lang, "Good", "Buena")}</td><td>${T(lang, "The air is clean. No precautions.", "El aire está limpio. Sin precauciones.")}</td></tr>
       <tr><td><span class="sw" style="background:#b58900"></span>51&ndash;100</td><td>${T(lang, "Moderate", "Moderada")}</td><td>${T(lang, "Unusually sensitive people: ease up on hard outdoor exertion.", "Personas muy sensibles: bajen el ritmo del esfuerzo intenso al aire libre.")}</td></tr>

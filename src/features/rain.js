@@ -11,7 +11,7 @@
 import { T, canonicalFor, hreflangTags, esPath } from "../i18n.js";
 import { esc, fmt, dateStamp } from "../lib/format.js";
 import { BASE_CSS } from "../assets/base-css.js";
-import { topbar, footer, linkRow } from "../chrome.js";
+import { topbar, footer, linkRow, scrollBox } from "../chrome.js";
 import { JSONLD_SITE, sharedHead } from "../seo.js";
 import { SITE, TZ } from "../config.js";
 import { pageFor } from "../registry.js";
@@ -311,7 +311,7 @@ ${week.map((r) => `      <li><span class="d"><time datetime="${esc(r.day)}">${es
   ${
     d.years.length
       ? `<h2>${T(lang, "Rain by year", "Lluvia por año")}</h2>
-  <div class="tbl-wrap"><table class="tbl">
+  ${scrollBox(T(lang, "Rain by year", "Lluvia por año"))}<table class="tbl">
     <thead><tr><th>${T(lang, "Year", "Año")}</th><th>${T(lang, "Total", "Total")}</th><th>${T(lang, "Rain days", "Días de lluvia")}</th><th>${T(lang, "Days recorded", "Días registrados")}</th></tr></thead>
     <tbody>
 ${d.years.map((y) => `      <tr><td>${esc(yearLabel(y, d.since, lang))}</td><td class="num">${esc(inch(y.total))}</td><td class="num">${esc(y.rainDays)}</td><td class="num">${esc(`${y.days} / ${y.span}`)}${y.missing ? ` <span class="inc">${esc(T(lang, `(${y.missing} incomplete)`, `(${y.missing} incompletos)`))}</span>` : ""}</td></tr>`).join("\n")}
@@ -323,7 +323,7 @@ ${d.years.map((y) => `      <tr><td>${esc(yearLabel(y, d.since, lang))}</td><td 
   <h2>${T(lang, "Rain by month", "Lluvia por mes")}</h2>
   ${
     d.months.length
-      ? `<div class="tbl-wrap"><table class="tbl">
+      ? `${scrollBox(T(lang, "Rain by month", "Lluvia por mes"))}<table class="tbl">
     <thead><tr><th>${T(lang, "Month", "Mes")}</th><th>${T(lang, "Total", "Total")}</th><th>${T(lang, "Rain days", "Días de lluvia")}</th><th>${T(lang, "Wettest day", "Día más lluvioso")}</th><th>${T(lang, "Days recorded", "Días registrados")}</th></tr></thead>
     <tbody>
 ${d.months.map((m) => `      <tr><td>${esc(monthLabel(m.month, d.since, lang))}</td><td class="num">${esc(inch(m.total))}</td><td class="num">${esc(m.rainDays)}</td><td class="num">${esc(inch(m.wettest))}</td><td class="num">${esc(`${m.days} / ${daysInMonth(m.month)}`)}${m.missing ? ` <span class="inc">${esc(T(lang, `(${m.missing} incomplete)`, `(${m.missing} incompletos)`))}</span>` : ""}</td></tr>`).join("\n")}
@@ -335,7 +335,7 @@ ${d.months.map((m) => `      <tr><td>${esc(monthLabel(m.month, d.since, lang))}<
   ${
     d.wettest.length
       ? `<h2>${T(lang, "Wettest days on record", "Días más lluviosos del registro")}</h2>
-  <div class="tbl-wrap"><table class="tbl">
+  ${scrollBox(T(lang, "Wettest days on record", "Días más lluviosos del registro"))}<table class="tbl">
     <thead><tr><th>#</th><th>${T(lang, "Day", "Día")}</th><th>${T(lang, "Total", "Total")}</th><th>${T(lang, "Heaviest 15 minutes", "15 minutos más intensos")}</th></tr></thead>
     <tbody>
 ${d.wettest.map((r, i) => `      <tr><td>${i + 1}</td><td><time datetime="${esc(r.day)}">${esc(dayText(r.day, lang))}</time>${flag(r)}</td><td class="num">${esc(inch(r.total))}</td><td class="num">${esc(inch(r.peak))}</td></tr>`).join("\n")}
@@ -347,7 +347,7 @@ ${d.wettest.map((r, i) => `      <tr><td>${i + 1}</td><td><time datetime="${esc(
   ${
     d.daily.length
       ? `<h2>${T(lang, "Day by day, the last 31 days", "Día por día, los últimos 31 días")}</h2>
-  <div class="tbl-wrap"><table class="tbl">
+  ${scrollBox(T(lang, "Day by day, the last 31 days", "Día por día, los últimos 31 días"))}<table class="tbl">
     <thead><tr><th>${T(lang, "Day", "Día")}</th><th>${T(lang, "Total", "Total")}</th></tr></thead>
     <tbody>
 ${d.daily.map((r) => `      <tr><td><time datetime="${esc(r.day)}">${esc(dayText(r.day, lang))}</time>${flag(r)}</td><td class="num">${esc(inch(r.total))}</td></tr>`).join("\n")}

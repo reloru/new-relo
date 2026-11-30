@@ -82,5 +82,6 @@ export const BASE_CSS = `
      for a thumb. */
   .link-row { display:flex; flex-wrap:wrap; gap:0.5rem; margin:1rem 0 0; }
   main a.link-btn { display:inline-flex; align-items:center; min-height:2.75rem; padding:0 1rem; border:1px solid var(--line); border-radius:999px; background:var(--card); color:var(--link); font-weight:600; font-size:0.92rem; text-decoration:none; }
+  [role="region"][tabindex]:focus-visible, pre[tabindex]:focus-visible { outline:2px solid var(--link); outline-offset:2px; }
   main a.link-btn:hover, main a.link-btn:focus-visible { border-color:var(--link); text-decoration:underline; }
 `;

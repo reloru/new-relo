@@ -5,7 +5,8 @@
 // - At 1280 px the desktop nav links sit 16 px apart (the nav's 1rem gap).
 //   Until 2026-11-30 Chromium's ::details-content box swallowed the gap and the
 //   links were 4 px apart, a word space, so the bar read as one run of words.
-// - At 320 px (WCAG 1.4.10 Reflow's width) no page scrolls sideways.
+// - At 320 px (WCAG 1.4.10 Reflow's width) no page scrolls sideways, and
+//   every box that scrolls sideways takes focus and has a name (WCAG 2.1.1).
 //
 //   node scripts/test-layout.mjs
 //
@@ -60,6 +61,16 @@ for (const p of PAGES) {
       return { w, wide };
     });
     if (over) failures.push(`${path}: scrolls sideways at 320 px (scrollWidth ${over.w}; ${over.wide.join(", ")})`);
+    // axe's scrollable-region-focusable (WCAG 2.1.1): a box that scrolls must
+    // take focus, or hold something that does, or a keyboard cannot reach
+    // what is past its edge. Also named, so a screen reader says what it is.
+    const stuck = await page.evaluate(() =>
+      [...document.querySelectorAll("body *")]
+        .filter((e) => e.scrollWidth > e.clientWidth + 1 && /auto|scroll/.test(getComputedStyle(e).overflowX))
+        .filter((e) => !(e.tabIndex >= 0 && e.hasAttribute("tabindex") && e.getAttribute("aria-label")) && !e.querySelector("a[href], button, input, select, textarea, [tabindex]:not([tabindex='-1'])"))
+        .map((e) => `${e.tagName.toLowerCase()}.${String(e.className).split(" ")[0]}`)
+    );
+    if (stuck.length) failures.push(`${path}: scrolls at 320 px but cannot take focus: ${[...new Set(stuck)].join(", ")}`);
   }
 }
 await browser.close();
@@ -68,4 +79,4 @@ if (failures.length) {
   console.error(`Layout checks failed (${failures.length}):\n  ${failures.join("\n  ")}`);
   process.exit(1);
 }
-console.log(`Layout OK: ${pages} pages, desktop nav links 16 px apart at 1280 px, no sideways scroll at 320 px.`);
+console.log(`Layout OK: ${pages} pages, desktop nav links 16 px apart at 1280 px, no sideways scroll at 320 px, every scrolling box focusable and named.`);

@@ -10,7 +10,7 @@
 
 import { T, canonicalFor, hreflangTags } from "../i18n.js";
 import { BASE_CSS } from "../assets/base-css.js";
-import { topbar, footer } from "../chrome.js";
+import { topbar, footer, scrollBox } from "../chrome.js";
 import { JSONLD_SITE, sharedHead } from "../seo.js";
 
 import { esc, capFirst, dayLabel, fmt } from "../lib/format.js";
@@ -400,7 +400,7 @@ ${speciesBlocks.join("\n")}
       "The categories are the National Allergy Bureau's: None, Low, Medium, Heavy and Extremely Heavy. The cutoffs differ by type, because far fewer grass grains than mold spores are enough to bother people:",
       "Las categorías son las del National Allergy Bureau: Ninguno, Bajo, Medio, Alto y Extremadamente alto. Los límites varían según el tipo, porque bastan muchos menos granos de pasto que esporas de moho para causar molestias:"
     )}</p>
-    <div class="scale-wrap"><table class="scale">
+    ${scrollBox(T(lang, "How to read the categories", "Cómo leer las categorías"), "scale-wrap")}<table class="scale">
       <tr><th></th><th>${T(lang, "Low", "Bajo")}</th><th>${T(lang, "Medium", "Medio")}</th><th>${T(lang, "Heavy", "Alto")}</th><th>${T(lang, "Extremely Heavy", "Extremadamente alto")}</th></tr>
       <tr><td>${pollenGroupLabel("grass", lang)}</td><td>1&ndash;4</td><td>5&ndash;19</td><td>20&ndash;199</td><td>200+</td></tr>
       <tr><td>${pollenGroupLabel("weed", lang)}</td><td>1&ndash;9</td><td>10&ndash;49</td><td>50&ndash;499</td><td>500+</td></tr>

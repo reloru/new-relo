@@ -20,7 +20,7 @@
 import { T, canonicalFor, hreflangTags, esPath } from "../i18n.js";
 import { esc, fmt, clockTime, timeTag, dateStamp } from "../lib/format.js";
 import { BASE_CSS } from "../assets/base-css.js";
-import { topbar, footer } from "../chrome.js";
+import { topbar, footer, scrollBox } from "../chrome.js";
 import { JSONLD_SITE, sharedHead } from "../seo.js";
 import { SITE } from "../config.js";
 import { pageFor, gaugePagePath } from "../registry.js";
@@ -295,9 +295,9 @@ export function gaugeHtml(d, lang) {
   const st = g ? waterState(g, lang) : { cls: "w-unknown", label: T(lang, "Unavailable", "No disponible") };
   const ctx = g ? waterContext(g, lang) : "";
 
-  const crestTable = (list, compare) => {
+  const crestTable = (list, compare, label) => {
     const usgs = list.some((c) => c.usgsFlow != null);
-    return `<div class="tbl-wrap"><table class="tbl">
+    return `${scrollBox(label)}<table class="tbl">
       <thead><tr><th>#</th><th>${T(lang, "Crest", "Cresta")}</th><th>${T(lang, "Date", "Fecha")}</th>${compare ? `<th>${T(lang, "Against today's flood stages", "Frente a las etapas de hoy")}</th>` : ""}${d.noFlow ? "" : `<th>${T(lang, "NOAA flow (cfs)", "Caudal NOAA (pie³/s)")}</th>`}${usgs ? `<th>${T(lang, "USGS flow (cfs)", "Caudal USGS (pie³/s)")}</th>` : ""}<th>${T(lang, "Status", "Estado")}</th></tr></thead>
       <tbody>
 ${list
@@ -313,14 +313,14 @@ ${list
   const crestsSection = d.crests.length
     ? `<h2>${T(lang, "Highest recorded crests", "Crestas más altas registradas")}</h2>
     <p class="intro">${T(lang, `Every crest NOAA lists for this gauge, highest first.`, `Cada cresta que NOAA registra para este medidor, de la más alta a la más baja.`)}</p>
-    ${crestTable(d.crests, f.hasStages)}`
+    ${crestTable(d.crests, f.hasStages, T(lang, "Highest recorded crests", "Crestas más altas registradas"))}`
     : `<h2>${T(lang, "Recorded crests", "Crestas registradas")}</h2>
     <p class="none">${T(lang, "NOAA lists no historic crests on the gauge's current datum.", "NOAA no registra crestas históricas con el datum actual del medidor.")}</p>`;
 
   const oldSection = d.oldCrests.length
     ? `<h2>${T(lang, "Crests on an older gauge datum", "Crestas con un datum anterior")}</h2>
     <p class="intro">${T(lang, "Measured against an older reference level, so not comparable with today's readings or flood stages. Newest first.", "Medidas con un nivel de referencia anterior, así que no se pueden comparar con las lecturas ni las etapas de hoy. De la más reciente a la más antigua.")}</p>
-    ${crestTable(d.oldCrests, false)}`
+    ${crestTable(d.oldCrests, false, T(lang, "Crests on an older gauge datum", "Crestas con un datum anterior"))}`
     : "";
 
   const impactsSection = d.impacts.length
@@ -335,7 +335,7 @@ ${d.impacts.map((i) => `      <li><strong>${esc(ft(i.stage))} ft:</strong> <span
     ${
       d.warnings.length
         ? `<p class="intro">${T(lang, `${d.warnings.length} in the record, newest first.`, `${d.warnings.length} en el registro, del más reciente al más antiguo.`)}</p>
-    <div class="tbl-wrap"><table class="tbl">
+    ${scrollBox(T(lang, "River flood warnings for this gauge", "Avisos de inundación fluvial para este medidor"))}<table class="tbl">
       <thead><tr><th>${T(lang, "Issued", "Emitido")}</th><th>${T(lang, "Until", "Hasta")}</th><th>${T(lang, "NWS event", "Evento del NWS")}</th></tr></thead>
       <tbody>
 ${d.warnings.map((w) => `        <tr><td>${timeTag(w.issued, ctDate(w.issued, lang))}</td><td>${w.expires ? timeTag(w.expires, ctDate(w.expires, lang)) : "—"}</td><td>${esc(warningId(w, lang))}</td></tr>`).join("\n")}
@@ -349,7 +349,7 @@ ${d.warnings.map((w) => `        <tr><td>${timeTag(w.issued, ctDate(w.issued, la
     <p class="note">${esc(dailyText(d, lang))}</p>
     ${
       d.daily.length
-        ? `<div class="tbl-wrap"><table class="tbl">
+        ? `${scrollBox(T(lang, "Daily readings recorded by this site", "Lecturas diarias registradas por este sitio"))}<table class="tbl">
       <thead><tr><th>${T(lang, "Day", "Día")}</th><th>${T(lang, "High", "Máximo")}</th><th>${T(lang, "Low", "Mínimo")}</th><th>${T(lang, "Highest category", "Categoría más alta")}</th><th>${T(lang, "Readings", "Lecturas")}</th></tr></thead>
       <tbody>
 ${d.daily
