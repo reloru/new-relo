@@ -186,7 +186,7 @@ export function newsRss(data) {
   <item>
     <title>${esc(n.title)}</title>
     <link>${esc(n.link)}</link>
-    <guid isPermaLink="true">${esc(n.link)}</guid>${n.ts ? `
+    <guid isPermaLink="${n.gnLink ? "false" : "true"}">${esc(n.gnLink || n.link)}</guid>${n.ts ? `
     <pubDate>${rssDate(n.ts)}</pubDate>` : ""}
     <category>${n.crime ? "incident" : "community"}</category>
     <description>${esc(n.source ? `Via ${n.source}. ` : "")}Curated for relevance to Crosby, TX by crosbynews.com.</description>
