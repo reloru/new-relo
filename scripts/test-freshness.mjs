@@ -56,6 +56,34 @@ for (const page of PAGES) {
     }
   }
 }
+// --- the JSON API: an ETag from the bytes, not from the feed's stamp --------
+// Until 2026-11-30 /api/* derived its ETag from the cached entry's `updated`,
+// so content that changed while the stamp stood still (NWS down, `current`
+// moving with the clock) revalidated as 304 for hours.
+{
+  for (const path of ["/api/weather", "/api/air", "/api/news", "/api/water", "/api/fishing", "/api/tropics", "/api/traffic", "/api/pollen", "/api/burn-ban", "/api/calendar"]) {
+    const first = await h.get(path);
+    const etag = first.headers.get("etag");
+    await first.text();
+    if (first.status !== 200 || !etag) { failures.push(`${path}: status ${first.status}, etag ${etag}`); continue; }
+    const again = await h.get(path, { headers: { "if-none-match": etag } });
+    eq(again.status, 304, `${path}: revalidation with the current ETag`);
+    eq((await again.text()).length, 0, `${path}: a 304 carries no body`);
+  }
+  const before = await h.get("/api/weather");
+  const etag = before.headers.get("etag");
+  await before.text();
+  const w = JSON.parse(h.kv.store.get("weather"));
+  w.periods[0].temperature += 1; // same `updated`, different body
+  h.kv.store.set("weather", JSON.stringify(w));
+  const after = await h.get("/api/weather", { headers: { "if-none-match": etag } });
+  eq(after.status, 200, "/api/weather: a changed body with the same `updated` is not a 304");
+  ok(after.headers.get("etag") !== etag, "/api/weather: a changed body gets a new ETag");
+  eq(after.headers.get("last-modified"), new Date(w.updated).toUTCString(), "/api/weather: Last-Modified is the cache's refresh instant");
+  w.periods[0].temperature -= 1;
+  h.kv.store.set("weather", JSON.stringify(w));
+}
+
 // The two representations of one URL must not share a validator.
 {
   const a = (await h.get("/water", { headers: { accept: "text/html" } })).headers.get("etag");

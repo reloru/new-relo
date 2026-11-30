@@ -1,8 +1,7 @@
 # `/api/*` — shared contract
 
 The ten public data endpoints share this contract. Each endpoint's own file
-records only what differs: its loader, its response shape, its cache TTL, and its
-conditional-GET seed.
+records only what differs: its loader, its response shape and its cache TTL.
 
 Public, unauthenticated, no rate limits, CORS `*`. English-only.
 
@@ -15,17 +14,24 @@ No query parameters are read by any of them.
 
 ## Conditional GET
 
-All ten go through `conditional(request, seed, make, headers)` (`src/lib/http.js`):
+All ten go through `serveApi()` (`src/router.js`), which serializes the body
+first and validates against it, as the pages do:
 
-- **ETag** — weak, `W/"<seed>"`, with any `"` stripped from the seed.
-- **Last-Modified** — set only when the seed parses as a date. Informational;
-  only `If-None-Match` is evaluated, since that is what ETag-aware clients send.
+- **ETag** — weak, `W/"<SHA-1 of the body, base64>"` (`bodyEtag()`). Right by
+  construction: anything that changes the bytes, including `current` moving
+  with the clock or a deploy that changes the shape, changes the ETag.
+- **Last-Modified** — the cached entry's `updated` instant, where it has one.
+  Informational; only `If-None-Match` is evaluated, since that is what
+  ETag-aware clients send.
 - A matching `If-None-Match` (or `*`) returns a **body-less 304** carrying the
-  same headers. The body is built lazily, so a 304 never serializes it.
+  same headers.
 
-The seed must change whenever the body would. Where the body depends on the
-current Central date — sun times, the upcoming-events cutoff — the seed carries
-that date as well as the KV freshness stamp.
+Until 2026-11-30 the ETag was built from the entry's `updated` stamp (a
+"seed"). While an upstream was down the stamp stood still, so a client
+revalidating `/api/weather` was told 304 for hours as `current` moved on
+(audit API-3). Hashing about 15 KB per request costs well under a
+millisecond. `test-freshness` checks a 304 on every endpoint and a new ETag
+for a changed body under the same stamp.
 
 ## Response headers
 

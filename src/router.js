@@ -15,7 +15,7 @@
 
 import { ICON_ASSET_PATHS, ICON_ALIASES, MANIFEST } from "./assets/icons.js";
 import { SW_SCRIPT } from "./assets/sw-script.js";
-import { TZ, SITE } from "./config.js";
+import { SITE } from "./config.js";
 import { linkHeader, conditional } from "./lib/http.js";
 import { centralStamp } from "./lib/format.js";
 import { airHtml, airMarkdown, apiAir } from "./features/air.js";
@@ -821,52 +821,57 @@ function pageUpdated(data) {
 // --- JSON API ---------------------------------------------------------------
 //
 // Each route reads the same cached data as its page and answers a conditional
-// GET. `seed` must change whenever the body would: it becomes the ETag.
-const ctDate = () => new Date().toLocaleDateString("en-CA", { timeZone: TZ });
-const stamp = (d) => d.updated ?? "none";
+// GET whose ETag is a digest of the body about to be sent, as the pages do.
+// Until 2026-11-30 the ETag came from the feed's `updated` stamp, so while an
+// upstream was down and the stamp stood still, a client revalidating
+// /api/weather was told 304 for hours as `current` moved on (audit API-3).
 
 const API_ROUTES = {
   "/api/weather": {
     maxAge: 300, error: "upstream_unavailable",
     load: (env) => loadWeather(env),
-    // The CT calendar date is in the seed because `sun` in the body changes
-    // with it even when the cache stamp doesn't.
-    seed: (r) => `${stamp(r.data)}|${ctDate()}`,
     body: (r) => apiWeather(r.data),
     headers: (r) => ({ "x-cache": r.cache }),
   },
-  "/api/news": { maxAge: 900, load: (env) => loadNews(env), seed: stamp, body: apiNews },
-  "/api/water": { maxAge: 300, load: (env) => loadWater(env), seed: stamp, body: apiWater },
-  "/api/fishing": { maxAge: 300, load: (env) => loadFishing(env), seed: stamp, body: apiFishing },
+  "/api/news": { maxAge: 900, load: (env) => loadNews(env), body: apiNews },
+  "/api/water": { maxAge: 300, load: (env) => loadWater(env), body: apiWater },
+  "/api/fishing": { maxAge: 300, load: (env) => loadFishing(env), body: apiFishing },
   // An empty storms array is the normal quiet-basin state.
-  "/api/tropics": { maxAge: 900, load: (env) => loadTropics(env), seed: stamp, body: apiTropics },
+  "/api/tropics": { maxAge: 900, load: (env) => loadTropics(env), body: apiTropics },
   // Empty arrays are quiet roads; null means that feed was unreachable.
-  "/api/traffic": { maxAge: 300, load: (env) => loadTraffic(env), seed: stamp, body: apiTraffic },
+  "/api/traffic": { maxAge: 300, load: (env) => loadTraffic(env), body: apiTraffic },
   // countDate is the CT calendar day the count is for (weekday mornings only;
   // weekends serve Friday's count).
-  "/api/pollen": { maxAge: 1800, load: (env) => loadPollen(env), seed: (d) => `${d.countDate ?? "none"}|${stamp(d)}`, body: apiPollen },
-  "/api/burn-ban": { maxAge: 1800, load: (env) => loadBurnBan(env), seed: (d) => `${d.status ?? "none"}|${stamp(d)}`, body: apiBurnBan },
+  "/api/pollen": { maxAge: 1800, load: (env) => loadPollen(env), body: apiPollen },
+  "/api/burn-ban": { maxAge: 1800, load: (env) => loadBurnBan(env), body: apiBurnBan },
   "/api/air": {
     maxAge: 600,
     load: async (env) => (await loadWeather(env)).data,
-    seed: (d) => `${stamp(d)}|${d.aqi?.measured ? "m" : "o"}`,
     body: apiAir,
   },
-  // `upcomingEvents` moves with time, so the seed carries the CT date to stay
-  // honest across day boundaries.
-  "/api/calendar": { maxAge: 1800, load: (env) => loadCalendar(env), seed: (d) => `${stamp(d)}|${ctDate()}`, body: apiCalendar },
+  // `upcomingEvents` moves with time; the body digest follows it.
+  "/api/calendar": { maxAge: 1800, load: (env) => loadCalendar(env), body: apiCalendar },
 };
 
 async function serveApi(route, request, env) {
   try {
     const data = await route.load(env);
-    return conditional(request, route.seed(data), () => JSON.stringify(route.body(data)), {
+    const body = JSON.stringify(route.body(data));
+    const headers = {
       "content-type": "application/json; charset=utf-8",
       "access-control-allow-origin": "*",
       "cache-control": `public, max-age=${route.maxAge}`,
       link: `<${SITE}/openapi.json>; rel="service-desc"; type="application/json"`,
       ...(route.headers ? route.headers(data) : {}),
-    });
+      etag: await bodyEtag(body),
+    };
+    const modified = Date.parse(pageUpdated(data) ?? "");
+    if (Number.isFinite(modified)) headers["last-modified"] = new Date(modified).toUTCString();
+    const inm = request.headers.get("if-none-match");
+    if (inm && (inm.trim() === "*" || inm.split(",").map((x) => x.trim()).includes(headers.etag))) {
+      return new Response(null, { status: 304, headers });
+    }
+    return new Response(body, { headers });
   } catch (err) {
     return new Response(JSON.stringify({ error: route.error || "unavailable", message: err && err.message }), {
       status: 502,
