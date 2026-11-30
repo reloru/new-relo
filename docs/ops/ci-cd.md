@@ -6,9 +6,10 @@ Current expected state of the repo's two workflows —
 branch-merge gates the first one feeds. Overwritten in place — no history;
 see `docs/README.md`.
 
-## The three jobs
+## The jobs
 
-`.github/workflows/deploy.yml` runs three jobs on every push/PR to `main`:
+`.github/workflows/deploy.yml` runs these jobs on every push/PR to `main`
+(the deploy on push only):
 
 - **Syntax check** (`find src -name '*.js' -print0 | xargs -0 -n1 node --check`)
   — runs on all PRs and pushes. A required status check (protection keys on
@@ -133,6 +134,17 @@ see `docs/README.md`.
   notification art and the icon routes, and renders every page head in both
   languages plus the `/news?admin=` and error views. See
   `docs/endpoints/app-icons.md`.
+- **Check tropical outlook cadence and date** (`node scripts/test-tropics.mjs`)
+  — in the required job. The real cron at fixed clocks either side of NHC's
+  routine season, refreshing about hourly all year, and the outlook's
+  publish time on the page, its Markdown and the MCP text.
+- **Check Web Push bounds** (`node scripts/test-push.mjs`) — in the required
+  job. The only public route that writes to KV: push-service hosts only,
+  `{endpoint, added}` stored, every subscriber woken across `list()` pages.
+- **Renewal reminders** (`node scripts/check-renewals.mjs`) — its own job,
+  **not** a required check and not in the deploy's `needs`. Fails from 30
+  days before a date a person renews by hand (today `security.txt`'s
+  `Expires`), so it shows red without blocking an unrelated merge or deploy.
 - **Deploy** (`cloudflare/wrangler-action@v4`) — runs on push to `main`
   only, after BOTH checks pass (`needs: [check, build]`). Has a
   `concurrency: { group: deploy-production, cancel-in-progress: false }`
