@@ -77,6 +77,24 @@ for (const [path, accept, wants] of [
   for (const w of wants) ok(body.includes(w), `${path} (${accept}): expected ${JSON.stringify(w)}`);
 }
 
+// --- Event markup: real events only, at the venue the feed gives ---
+{
+  const at = (iso) => Date.parse(iso);
+  const html = C.jsonldEvents([
+    { summary: "CMS 7th Grade Boys Basketball @ Cleveland MS", location: "Cleveland Middle School, 2000 E Houston St, Cleveland, TX 77327, USA", start: at("2026-12-01T17:00:00Z"), end: at("2026-12-01T19:00:00Z"), allDay: false },
+    { summary: "End of Grading Period", location: "", start: at("2026-12-18T00:00:00Z"), end: null, allDay: true },
+    { summary: "National Special Education Day", location: "", start: at("2026-12-02T00:00:00Z"), end: null, allDay: true },
+    { summary: "Board Meeting", location: "", start: at("2026-12-14T18:00:00Z"), end: null, allDay: false },
+  ], "en");
+  const graph = JSON.parse(html.replace(/^<script type="application\/ld\+json">/, "").replace(/<\/script>$/, ""))["@graph"];
+  eq(graph.length, 1, "Event markup: only the timed entry with a venue is an Event");
+  eq(graph[0].name, "CMS 7th Grade Boys Basketball @ Cleveland MS", "Event markup: the away game");
+  eq(graph[0].location, { "@type": "Place", name: "Cleveland Middle School", address: "Cleveland Middle School, 2000 E Houston St, Cleveland, TX 77327, USA" }, "Event markup: the venue as the feed gives it, not Crosby");
+  eq(graph[0].startDate, "2026-12-01T17:00:00", "Event markup: floating local start");
+  ok(!html.includes('"addressLocality":"Crosby"'), "Event markup: no event is placed in Crosby by default");
+  eq(C.jsonldEvents([{ summary: "End of Grading Period", location: "", start: at("2026-12-18T00:00:00Z"), end: null, allDay: true }], "en"), "", "Event markup: none when nothing qualifies");
+}
+
 if (failures.length) {
   console.error(`\nCalendar key-date checks failed (${failures.length}):\n  ${failures.join("\n  ")}\n`);
   process.exit(1);

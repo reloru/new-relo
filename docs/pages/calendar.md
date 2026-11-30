@@ -52,9 +52,16 @@ On throw: `renderError`, 502.
 - OG title/description/type/url
 - JSON-LD: `JSONLD_SITE` **plus `jsonldEvents(events, lang)`** — real
   schema.org `Event` nodes, an honest type (unlike a forecast).
-  **Every Event carries a `location`** — the feed's venue, else Crosby ISD /
-  Crosby, TX. Google requires the field; without it the Rich Results Test flags
-  every event "A value for the location field is required."
+  **Only entries with a start time and a venue are Events.** schema.org
+  defines an Event as happening "at a certain time and location"; grading
+  periods, test windows, observances and dress-up themes are all-day entries
+  with no venue and get no markup. **Each Event's `location` is the feed's
+  venue string**: `name` is the part before the first comma and `address` the
+  whole string (schema.org accepts an address as text). Nothing defaults to
+  Crosby. Until 2026-11-30 every event, away games included, was published
+  with `addressLocality: "Crosby"` (audit SEO-2). Google requires a location,
+  which is why an entry without a venue is left out rather than given one.
+  `test-calendar-keys` pins it with the Cleveland away game.
 - `sharedHead(lang)` (`src/seo.js`): viewport, `theme-color` `#0b3d61`, `og:site_name`, `og:locale` (`en_US` or `es_MX`, the other as `og:locale:alternate`), absolute `og:image` (`/og-image.png`, 512×512 PNG with type/width/height/alt), `twitter:card`, PNG tab icons, inline 180px PNG `apple-touch-icon`, `<link rel="manifest">`
 
 ## CSP
