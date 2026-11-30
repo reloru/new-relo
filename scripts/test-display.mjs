@@ -93,10 +93,10 @@ has(weatherMd, "- [Air quality](https://crosbynews.com/air): Moderate (60)\n", "
 lacks(weatherMd, "modeled", "/weather as Markdown: a measured reading called modeled");
 // The evening: today's daytime period is gone, so the high is tomorrow's.
 has(weatherMd, "**63°F**, Chance Showers And Thunderstorms. Feels like 63°. Low 60°, high tomorrow 77°.", "/weather as Markdown: now, feels like, then tonight's low and tomorrow's high");
-// Monday is 16% but NWS words it as a rain chance; Veterans Day (11%, patchy fog) is not.
+// Monday is 16% in the API (shown as 20%, the nearest 10, as NWS words it) and NWS words it as a rain chance; Veterans Day (11%, patchy fog) is not.
 has(
   weatherMd,
-  "## Rain in the forecast\n- Tonight: 66%, Showers And Thunderstorms Likely\n- Saturday Night: 22%, Slight Chance Rain Showers\n- Sunday: 38%, Chance Rain Showers\n- Sunday Night: 30%, Chance Showers And Thunderstorms then Slight Chance Showers And Thunderstorms\n- Monday: 16%, Slight Chance Rain Showers\n\n",
+  "## Rain in the forecast\n- Tonight: 70%, Showers And Thunderstorms Likely\n- Saturday Night: 20%, Slight Chance Rain Showers\n- Sunday: 40%, Chance Rain Showers\n- Sunday Night: 30%, Chance Showers And Thunderstorms then Slight Chance Showers And Thunderstorms\n- Monday: 20%, Slight Chance Rain Showers\n\n",
   "/weather as Markdown: every period NWS words as rain, and nothing else",
 );
 // hourly[0] starts at 9 PM; the hour covering the clock is 10 PM.
@@ -187,6 +187,17 @@ eq(eventTitleHtml("Student Holiday - No School", "es"), '<span lang="en">Student
 eq(eventTitleHtml("Last Day of School", "es"), "Último día de clases", "a title the dictionary translates is not marked");
 eq(eventTitleHtml("Band & Choir", "en"), "Band &amp; Choir", "English pages: escaped, unmarked");
 for (const p of ["/weather", "/news", "/calendar", "/mcp", "/"]) lacks(await page(p), '<span lang="en">', `${p}: an English page marks nothing`);
+
+// --- A period's rain chance is rounded as NWS's own text rounds it. ---
+
+{
+  const fresh = await createHarness();
+  const html = await (await fresh.get("/weather", { headers: { accept: "text/html" } })).text();
+  has(html, "<p class=\"meta\">70% chance of rain, wind", "/weather: Tonight's 66% shows as 70%, as its forecast text says");
+  lacks(html, "66% chance of rain", "/weather: the raw 66% is not printed");
+  const api = await (await fresh.get("/api/weather")).json();
+  eq(api.forecast?.[0]?.probabilityOfPrecipitation?.value, 66, "/api/weather keeps NWS's raw 66 for Tonight");
+}
 
 // --- Small accessibility items (2026-11-30 audit, UI-6). ---
 

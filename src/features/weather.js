@@ -11,7 +11,7 @@ import { LAT, LON, KV_KEY, NWS_HEADERS, SITE } from "../config.js";
 import { T, esPath, canonicalFor, hreflangTags, translateConditions, translatePeriodName,
          translateWind, translateDir, ES_NWS_NOTE, inEnglish } from "../i18n.js";
 import { esc, iconUrl, fullTime, clockTime, clockStamp, hourLabel } from "../lib/format.js";
-import { pop, feelsLikeRawF, feelsLikeF, currentHourly, sunTimesForCtDate } from "../lib/derived.js";
+import { pop, feelsLikeRawF, feelsLikeF, currentHourly, sunTimesForCtDate, periodPop } from "../lib/derived.js";
 import { BASE_CSS } from "../assets/base-css.js";
 import { alertsBanner, ALERT_BANNER_CSS } from "./alerts.js";
 import { HOME_SCRIPT } from "../assets/client-scripts.js";
@@ -204,7 +204,7 @@ export function renderRainOutlook(periods, lang) {
   const wet = rainPeriods(periods);
   const body = wet.length
     ? `<ul class="rain-list">${wet
-        .map((p) => `<li${pop(p) >= 50 ? ' class="likely"' : ""}><span class="rl-when">${esc(translatePeriodName(p.name, lang))}</span><span class="rl-pop">${pop(p) ? `${pop(p)}%` : ""}</span><span class="rl-what">${esc(translateConditions(p.shortForecast, lang))}</span></li>`)
+        .map((p) => `<li${periodPop(p) >= 50 ? ' class="likely"' : ""}><span class="rl-when">${esc(translatePeriodName(p.name, lang))}</span><span class="rl-pop">${periodPop(p) ? `${periodPop(p)}%` : ""}</span><span class="rl-what">${esc(translateConditions(p.shortForecast, lang))}</span></li>`)
         .join("")}</ul>`
     : `<p class="rain-none">${esc(noRainLine(periods, lang))}</p>`;
   return `<section class="card rain-fc">
@@ -259,7 +259,7 @@ export function renderDaily(periods, lang) {
         </div>
         <p class="temp">${p.isDaytime ? T(lang, "High", "Máx.") : T(lang, "Low", "Mín.")} ${esc(p.temperature)}&deg;${esc(p.temperatureUnit)}</p>
         <p class="short">${esc(translateConditions(p.shortForecast, lang))}</p>
-        <p class="meta">${pop(p) ? `${pop(p)}% ${T(lang, "chance of rain", "de probabilidad de lluvia")}, ` : ""}${T(lang, pop(p) ? "wind" : "Wind", pop(p) ? "viento" : "Viento")} ${esc(translateWind(p.windSpeed, lang))} ${esc(translateDir(p.windDirection, lang))}</p>
+        <p class="meta">${periodPop(p) ? `${periodPop(p)}% ${T(lang, "chance of rain", "de probabilidad de lluvia")}, ` : ""}${T(lang, periodPop(p) ? "wind" : "Wind", periodPop(p) ? "viento" : "Viento")} ${esc(translateWind(p.windSpeed, lang))} ${esc(translateDir(p.windDirection, lang))}</p>
         <p class="detail">${inEnglish(lang, esc(p.detailedForecast))}</p>
       </article>`
     )
@@ -399,7 +399,7 @@ export function renderMarkdown(data, lang, burnban, pollen) {
   if (periods.length) {
     out.push(T(lang, "## Rain in the forecast", "## Lluvia en el pronóstico"));
     const wet = rainPeriods(periods);
-    if (wet.length) for (const p of wet) out.push(`- ${translatePeriodName(p.name, lang)}: ${pop(p) ? `${pop(p)}%, ` : ""}${translateConditions(p.shortForecast, lang)}`);
+    if (wet.length) for (const p of wet) out.push(`- ${translatePeriodName(p.name, lang)}: ${periodPop(p) ? `${periodPop(p)}%, ` : ""}${translateConditions(p.shortForecast, lang)}`);
     else out.push(noRainLine(periods, lang));
     out.push("");
   }
@@ -442,7 +442,7 @@ export function renderMarkdown(data, lang, burnban, pollen) {
   out.push(T(lang, "## Seven-day forecast", "## Pronóstico de siete días"));
   for (const p of periods) {
     out.push(`### ${translatePeriodName(p.name, lang)}`);
-    out.push(`${p.isDaytime ? T(lang, "High", "Máx.") : T(lang, "Low", "Mín.")} ${p.temperature}°${p.temperatureUnit}, ${translateConditions(p.shortForecast, lang)}. ${[T(lang, "Wind", "Viento"), translateWind(p.windSpeed, lang), translateDir(p.windDirection, lang)].filter(Boolean).join(" ")}.${pop(p) ? ` ${pop(p)}% ${T(lang, "chance of rain.", "de probabilidad de lluvia.")}` : ""}`, "");
+    out.push(`${p.isDaytime ? T(lang, "High", "Máx.") : T(lang, "Low", "Mín.")} ${p.temperature}°${p.temperatureUnit}, ${translateConditions(p.shortForecast, lang)}. ${[T(lang, "Wind", "Viento"), translateWind(p.windSpeed, lang), translateDir(p.windDirection, lang)].filter(Boolean).join(" ")}.${periodPop(p) ? ` ${periodPop(p)}% ${T(lang, "chance of rain.", "de probabilidad de lluvia.")}` : ""}`, "");
     out.push(p.detailedForecast, "");
   }
 
