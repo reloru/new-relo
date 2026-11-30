@@ -173,9 +173,12 @@ line at all.
 curl -s -o /dev/null -w "%{http_code}\n" "$BASE/this-path-does-not-exist"   # expect 404
 ```
 
-## 6. Content pages are GET/HEAD only — and the two `/mcp` paths are not
+## 6. Pages and GET-only routes are GET/HEAD only — and the `/mcp` paths are not
 
-Content pages answer any other method with **405** and `Allow: GET, HEAD`. The
+Content pages and every other GET-only route (`READ_ONLY_PATHS` in
+`src/index.js`: the API, feeds, discovery files, `/robots.txt`, `/sw.js`…)
+answer any other method with **405**: `Allow: GET, HEAD`, or
+`GET, HEAD, OPTIONS` under `/api/`, whose CORS preflight still answers 204. The
 exemptions matter more than the rule: `POST /mcp` is the JSON-RPC protocol and
 must keep working, and `POST /es/mcp` must keep answering **404**, which
 `/developers` documents in both languages. A guard that swallowed either would
@@ -186,6 +189,9 @@ fine.
 curl -s -o /dev/null -w "%{http_code} PUT /weather\n"    -X PUT    "$BASE/weather"    # 405
 curl -s -o /dev/null -w "%{http_code} DELETE /es\n"      -X DELETE "$BASE/es"         # 405
 curl -s -o /dev/null -w "%{http_code} POST /unknown\n"   -X POST   "$BASE/nope"       # 404, NOT 405
+for p in /api/health /llms.txt /robots.txt /openapi.json /alerts.xml /sw.js /sitemap.xml; do
+  curl -s -o /dev/null -w "%{http_code} DELETE $p\n" -X DELETE "$BASE$p"; done              # 405 each
+curl -s -o /dev/null -w "%{http_code} OPTIONS /api/weather\n" -X OPTIONS "$BASE/api/weather"  # 204
 curl -sI -X PUT "$BASE/weather" | tr -d '\r' | grep -i '^allow:'                      # allow: GET, HEAD
 # the exemptions
 curl -s -X POST "$BASE/mcp" -H 'content-type: application/json' \

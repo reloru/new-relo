@@ -25,10 +25,17 @@ JSON-RPC response carries `Link: <https://crosbynews.com/mcp>; rel="canonical"`
 too (inert for MCP clients). `/es/mcp` is in it as well, but that one is a page —
 see `docs/pages/mcp.md`.
 
-Content pages are also **GET/HEAD only**: any other method gets a 405 with
-`Allow: GET, HEAD`, stamped with the same headers as everything else. The two
-`/mcp` paths are exempt and keep the router's own method handling — `POST /mcp`
-is the protocol, and `/es/mcp` answers non-GET/HEAD with 404.
+Content pages and every other GET-only route are **GET/HEAD only**
+(`READ_ONLY_PATHS` in `src/index.js`): any other method gets a 405 with
+`Allow: GET, HEAD`, stamped with the same headers as everything else. Under
+`/api/` the header reads `GET, HEAD, OPTIONS`, because the router answers the
+CORS preflight there with 204. Until 2026-11-30 this covered only the pages,
+and `DELETE /api/health` or `POST /llms.txt` returned 200 (audit LIVE-1).
+Exempt, with their own method handling: the two `/mcp` paths (`POST /mcp` is
+the protocol, `/es/mcp` answers non-GET/HEAD with 404), `/mcp/server-card` and
+`/.well-known/ai-catalog.json` (their own preflight and 405), and the four POST
+endpoints `/api/push/subscribe|unsubscribe` and `/api/news/delete|restore`.
+An unknown path 404s whatever the method.
 
 HSTS is also set at the Cloudflare zone edge, so it lands on edge-generated
 responses the Worker never sees (notably the `www` → apex 301). Cloudflare

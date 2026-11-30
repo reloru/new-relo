@@ -68,6 +68,34 @@ for (const [label, mutate] of [["quiet", undefined], ["busy", busy]]) {
     return { r, body: await r.text() };
   };
 
+  // Methods on the non-page routes (2026-11-30 audit, LIVE-1): each GET-only
+  // route answers anything else with 405 and says what it allows; the routes
+  // that take a POST, the /api preflight and unknown paths are unchanged.
+  if (label === "quiet") {
+    const status = async (path, method, headers = {}) => {
+      requests++;
+      const r = await h.get(path, { method, headers });
+      return { status: r.status, allow: r.headers.get("allow") };
+    };
+    for (const path of ["/api/health", "/api/news", "/llms.txt", "/robots.txt", "/openapi.json", "/alerts.xml", "/news.xml", "/badge.svg", "/manifest.json", "/sw.js", "/sitemap.xml", "/.well-known/security.txt", "/.well-known/api-catalog", "/api/push/vapid-key", "/.well-known/agent-skills/index.json"]) {
+      for (const method of ["DELETE", "PATCH", "PUT", "POST"]) {
+        const got = await status(path, method);
+        const want = path.startsWith("/api/") ? "GET, HEAD, OPTIONS" : "GET, HEAD";
+        if (got.status !== 405 || got.allow !== want) fail(`${method} ${path}: ${got.status} allow=${got.allow}, want 405 allow=${want}`);
+      }
+    }
+    const pre = await status("/api/weather", "OPTIONS");
+    if (pre.status !== 204) fail(`OPTIONS /api/weather: ${pre.status}, want the 204 preflight`);
+    if ((await status("/robots.txt", "HEAD")).status !== 200) fail("HEAD /robots.txt is not 200");
+    if ((await status("/nope", "POST")).status !== 404) fail("POST /nope is not 404");
+    if ((await status("/es/mcp", "POST")).status !== 404) fail("POST /es/mcp is not 404");
+    if ((await status("/mcp/server-card", "OPTIONS")).status !== 204) fail("OPTIONS /mcp/server-card lost its preflight");
+    if ((await status("/api/push/subscribe", "POST", { "content-type": "application/json" })).status === 405) fail("POST /api/push/subscribe is refused");
+    requests++;
+    const mcp = await h.get("/mcp", { method: "POST", headers: { "content-type": "application/json", accept: "application/json, text/event-stream" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }) });
+    if (mcp.status !== 200 || !(await mcp.text()).includes('"get_forecast"')) fail(`POST /mcp tools/list: ${mcp.status}`);
+  }
+
   // security.txt: a fixed Expires renewed by hand (RFC 9116 §2.5.5), not one
   // computed per request, and a Policy line.
   if (label === "quiet") {
