@@ -92,6 +92,10 @@ for (const [label, mutate] of [["quiet", undefined], ["busy", busy]]) {
       if (!body.includes(`hreflang="en-US" href="${SITE + page.path}"`) || !body.includes(`hreflang="es-MX" href="${SITE + esPath(page.path)}"`)) fail(`${where}: hreflang pair missing or wrong`);
       if (!new RegExp(`<html lang="${lang === "es" ? "es-MX" : "en"}"`).test(body)) fail(`${where}: wrong <html lang>`);
       if (!/<title>[^<]{5,}<\/title>/.test(body)) fail(`${where}: no <title>`);
+      // Results cut a title at about 600 px; past 70 characters the site name
+      // and the words that tell the gauge pages apart were the parts dropped.
+      const titleText = ((body.match(/<title>([^<]*)<\/title>/) || [])[1] || "").replace(/&mdash;/g, "—").replace(/&amp;/g, "&").replace(/&#39;/g, "'");
+      if (titleText.length > 70) fail(`${where}: <title> is ${titleText.length} characters, over 70: ${titleText}`);
       const description = (body.match(/<meta name="description" content="([^"]*)"/) || [])[1] || "";
       const descriptionLength = description.replace(/&quot;/g, '"').replace(/&amp;/g, "&").length;
       if (descriptionLength < 50 || descriptionLength > 160) fail(`${where}: meta description is ${descriptionLength} characters; keep it between 50 and 160 so results show it whole`);

@@ -98,8 +98,14 @@ overrides registry `feeds`.
 
 - Canonical and hreflang from the page's own path; in `PAGE_PATHS`, so it gets
   the `Link: rel="canonical"` header and the GET/HEAD-only guard.
-- Description is the registry `desc` (no live value). Title
-  "<gauge>: Flood History and Current Level".
+- Description is the registry `desc` (no live value). The `<title>` is
+  `GAUGE_DOC_TITLE` in `src/features/gauge.js` plus " — crosbynews.com", for
+  example "Cedar Bayou near Crosby: Flood History" and "Río San Jacinto cerca
+  de Sheldon: inundaciones": at most 70 characters, so results show it whole
+  with the words that tell the four gauges apart first (2026-11-30 audit,
+  SEO-1; the longest had been 114). `og:title` keeps the long form,
+  "<gauge>: Flood History and Current Level". `test-routes` fails any page
+  title over 70 characters.
 - JSON-LD: `JSONLD_SITE` plus a `BreadcrumbList` (Water Levels › gauge).
 - No inline script.
 

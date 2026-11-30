@@ -74,7 +74,7 @@ export function burnbanHistoryHtml(periods, lang) {
 <html lang="${T(lang, "en", "es-MX")}">
 <head>
 <meta charset="utf-8">
-<title>${esc(title(lang))} &mdash; crosbynews.com</title>
+<title>${esc(T(lang, title(lang), "Prohibiciones de quemas anteriores, condado de Harris"))} &mdash; crosbynews.com</title>
 <meta name="description" content="${esc(desc(lang))}">
 <meta property="og:title" content="${esc(title(lang))}">
 <meta property="og:description" content="${esc(desc(lang))}">

@@ -275,11 +275,21 @@ const warningId = (w, lang) => T(lang, `No. ${w.etn} of ${w.year}`, `Núm. ${w.e
 
 // --- HTML ---------------------------------------------------------------------
 
+const GAUGE_DOC_TITLE = {
+  "/water/cedar-bayou-crosby": { en: "Cedar Bayou near Crosby: Flood History", es: "Cedar Bayou cerca de Crosby: inundaciones" },
+  "/water/san-jacinto-sheldon": { en: "San Jacinto River near Sheldon: Flood History", es: "Río San Jacinto cerca de Sheldon: inundaciones" },
+  "/water/lake-houston": { en: "San Jacinto River at Lake Houston: Flood History", es: "Río San Jacinto en Lake Houston: inundaciones" },
+  "/water/east-fork-new-caney": { en: "East Fork San Jacinto near New Caney: Flood History", es: "Bifurcación Este del San Jacinto: inundaciones" },
+};
+
 export function gaugeHtml(d, lang) {
   const f = facts(d, lang);
   const page = pageFor(d.page);
   const href = (p) => (lang === "es" ? esPath(p) : p);
   const title = T(lang, `${f.name}: Flood History and Current Level`, `${f.name}: historial de inundaciones y nivel actual`);
+  // The <title> is short enough that results show it whole, with the words
+  // that tell the four gauges apart first. og:title keeps the long form.
+  const docTitle = GAUGE_DOC_TITLE[d.page] ? T(lang, GAUGE_DOC_TITLE[d.page].en, GAUGE_DOC_TITLE[d.page].es) : title;
   const desc = T(lang, page.desc.en, page.desc.es);
   const g = d.gauge;
   const st = g ? waterState(g, lang) : { cls: "w-unknown", label: T(lang, "Unavailable", "No disponible") };
@@ -366,7 +376,7 @@ ${d.daily
 <html lang="${T(lang, "en", "es-MX")}">
 <head>
 <meta charset="utf-8">
-<title>${esc(title)} &mdash; crosbynews.com</title>
+<title>${esc(docTitle)} &mdash; crosbynews.com</title>
 <meta name="description" content="${esc(desc)}">
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(desc)}">

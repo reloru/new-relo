@@ -710,7 +710,7 @@ export function burnbanHtml(data, lang, weather) {
 <html lang="${T(lang, "en", "es-MX")}">
 <head>
 <meta charset="utf-8">
-<title>${esc(title)} &mdash; Crosby, TX &mdash; crosbynews.com</title>
+<title>${T(lang, `${esc(title)} &mdash; Crosby, TX`, "Prohibición de quemas del condado de Harris")} &mdash; crosbynews.com</title>
 <meta name="description" content="${esc(desc)}">
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(desc)}">
