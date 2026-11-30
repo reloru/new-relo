@@ -49,7 +49,7 @@ import { MCP_CORS, mcpHandle, mcpHandleModern, isModernMessage, mcpJson, rpcErro
 import { mcpRecord, mcpBatchRecorded, mcpUsageReport, mcpUsageText, mcpUsageHtml } from "./mcp/metrics.js";
 import { apiCatalog, openApiSpec } from "./api/openapi.js";
 import { healthReport, CRON_STATUS_KV_KEY } from "./api/health.js";
-import { llmsTxt, robotsTxt, sitemapXml, CROSBY_WEATHER_SKILL, agentSkillsIndex } from "./discovery.js";
+import { llmsTxt, robotsTxt, securityTxt, sitemapXml, CROSBY_WEATHER_SKILL, agentSkillsIndex } from "./discovery.js";
 import { pushEndpointAllowed, pushKeyFor } from "./push.js";
 import { PAGES, pageFor } from "./registry.js";
 import { siteUsageReport, siteUsageText } from "./metrics.js";
@@ -110,18 +110,9 @@ export async function routeRequest(request, env, ctx) {
         return new Response("Feed temporarily unavailable", { status: 502, headers: { "content-type": "text/plain; charset=utf-8" } });
       }
     }
-    // RFC 9116 security contact. Expires is computed ~1 year out on each request,
-    // so the file never goes stale on this self-maintaining site.
+    // RFC 9116 security contact, with a fixed Expires (securityTxt()).
     if (path === "/.well-known/security.txt") {
-      const body = [
-        "# Security contact for crosbynews.com",
-        "Contact: mailto:security@crosbynews.com",
-        `Expires: ${new Date(Date.now() + 365 * 86400000).toISOString()}`,
-        "Preferred-Languages: en",
-        `Canonical: ${SITE}/.well-known/security.txt`,
-        "",
-      ].join("\n");
-      return new Response(body, {
+      return new Response(securityTxt(), {
         headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "public, max-age=86400" },
       });
     }

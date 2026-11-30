@@ -68,6 +68,14 @@ for (const [label, mutate] of [["quiet", undefined], ["busy", busy]]) {
     return { r, body: await r.text() };
   };
 
+  // security.txt: a fixed Expires renewed by hand (RFC 9116 §2.5.5), not one
+  // computed per request, and a Policy line.
+  if (label === "quiet") {
+    const { body } = await text("/.well-known/security.txt");
+    const want = "# Security contact for crosbynews.com\nContact: mailto:security@crosbynews.com\nExpires: 2027-10-01T00:00:00.000Z\nPreferred-Languages: en\nCanonical: https://crosbynews.com/.well-known/security.txt\nPolicy: https://github.com/reloru/new-relo/blob/main/SECURITY.md\n";
+    if (body !== want) fail(`/.well-known/security.txt body:\n${body}`);
+  }
+
   for (const page of PAGES) {
     for (const lang of ["en", "es"]) {
       const path = lang === "es" ? esPath(page.path) : page.path;

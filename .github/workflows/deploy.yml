@@ -247,6 +247,21 @@ jobs:
       - name: Check Fire Marshal lift
         run: node scripts/test-burnban-hcfmo.mjs
 
+  # Dates in the source a person renews by hand (security.txt's Expires).
+  # Fails from 30 days before one runs out. NOT a required check and not in
+  # the deploy job's `needs`, so a date running out shows red without
+  # blocking an unrelated merge or deploy.
+  renewals:
+    name: Renewal reminders
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - name: Check renewal dates
+        run: node scripts/check-renewals.mjs
+
   # Build gate: parse wrangler.jsonc and bundle the Worker without uploading.
   # Catches config/bundling errors and the compat-date/wrangler-pin coupling
   # that `node --check` can't see — before they reach the production deploy.

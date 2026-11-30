@@ -51,6 +51,24 @@ ${ENDPOINTS.filter((e) => e.group === "optional").map((e) => `- [${e.name.en}]($
 // sitemap reference. Open by design: this is public-domain NWS data and the
 // site wants to be discoverable by agents. (No Content-Signal line — it
 // confused some crawlers when present, so it's intentionally omitted.)
+// RFC 9116 security contact. `Expires` is a fixed date under a year ahead,
+// renewed by hand: a value computed per request could never go stale, so it
+// would stop saying whether anyone still reads the mailbox (RFC 9116 §2.5.5).
+// `node scripts/check-renewals.mjs` fails from 30 days before it.
+export const SECURITY_TXT_EXPIRES = "2027-10-01T00:00:00.000Z";
+
+export function securityTxt() {
+  return [
+    "# Security contact for crosbynews.com",
+    "Contact: mailto:security@crosbynews.com",
+    `Expires: ${SECURITY_TXT_EXPIRES}`,
+    "Preferred-Languages: en",
+    `Canonical: ${SITE}/.well-known/security.txt`,
+    "Policy: https://github.com/reloru/new-relo/blob/main/SECURITY.md",
+    "",
+  ].join("\n");
+}
+
 export function robotsTxt() {
   return `# crosbynews.com — robots.txt (RFC 9309)
 # Crosby, TX weather, derived from the U.S. National Weather Service
