@@ -49,7 +49,70 @@ Severity:
 
 ## Summary
 
-_Filled in at the end._
+**No high-severity finding. The site is healthy and truthful in nearly
+everything checked: every gate passes, all 60 pages and 38 other routes
+answer correctly, every feed matches its upstream to the reading, the record
+in D1 is consistent (daylight-saving days included), Lighthouse scores 100
+in all four categories, the HTML validates, and no tracker, cookie, CSP
+violation or third-party request exists in a real browser.**
+
+31 findings: 9 medium, 22 low. The medium ones, in the order to fix them:
+
+1. **DATA-1** From tomorrow (Dec 1) `/tropics` says it checks "about every
+   hour" while the cron checks daily, and the page never says when NHC's
+   outlook was issued; May 15–31 is polled as off-season.
+2. **SEC-3** The deploy job installs whatever Wrangler 4.x is newest and
+   uses moving Action tags, beside the deploy token.
+3. **SEC-1** Cloudflare's Network Error Logging runs in visitors' browsers;
+   `/privacy` says Cloudflare adds nothing to the browser.
+4. **UI-2** Text faded with `opacity` falls to 3.98–4.39:1 on six status
+   panels and notes; `test-contrast` cannot see opacity.
+5. **UI-3** English passages on Spanish pages lack `lang="en"`.
+6. **UI-4** Scrolling tables and the hourly strip are unreachable by
+   keyboard on 20 pages.
+7. **UI-1** The desktop nav's link gaps equal a word space (2026-08-27 b.1,
+   diagnosed then, never fixed; the fix is verified here).
+8. **SEO-2** The calendar's Event markup says away games happen in Crosby
+   and marks deadlines and themes as events.
+9. **DATA-2** `/news` shows three stories twice, files a shooting as
+   community news, and still links through Google (#294; PR #311 idle since
+   Nov 17).
+
+### Index
+
+| ID | Sev. | Finding | PR batch |
+|---|---|---|---|
+| DATA-1 | Medium | Tropics cadence sentence false from Dec 1; outlook date never shown; May 15–31 treated as off-season | 1 |
+| SEC-3 | Medium | Floating Wrangler and Action tags in the deploy job | 2 |
+| SEC-1 | Medium | NEL on by default, undisclosed on `/privacy` | owner, then 1 |
+| UI-2 | Medium | `opacity` on text drops below AA; contrast test blind to it | 1 |
+| UI-3 | Medium | English on `/es` pages not marked `lang="en"` | 1 |
+| UI-4 | Medium | Scroll regions not keyboard-focusable (20 pages) | 1 |
+| UI-1 | Medium | Desktop nav gap 4.1 px = word space | 1 |
+| SEO-2 | Medium | Calendar JSON-LD: wrong locality, non-events | 1 |
+| DATA-2 | Medium | News duplicates, misfiled shooting, Google links | 2 |
+| CI-1 | Low | Service-worker tests not in CI; `CLAUDE.md` says all tests are pure Node | 2 |
+| CI-2 | Low | `.gitignore` lacks `.env*` | 2 |
+| CI-3 | Low | Wrangler 13 minor versions behind | 2 |
+| CI-4 | Low | Scheduled workflows hours late; a News fallback slot dropped daily | 2 |
+| CI-5 | Low | `pollen-watch.yml` interpolates a site value into `run:` | 2 |
+| LIVE-1 | Low | Non-page routes answer any method with 200 | 1 |
+| LIVE-2 | Low | 404 is bare English text with no way back | 1 |
+| LIVE-3 | Low | `security.txt` `Expires` computed per request (deliberate) | 1 |
+| SEO-1 | Low | Ten titles 73–114 characters | 1 |
+| SEO-3 | Low | No `og:locale` | 1 |
+| DATA-3 | Low | `/rain` "2024" row is 63 days | 1 |
+| DATA-4 | Low | Speed Brain prefetches counted as page views | 1 |
+| API-1 | Low | MCP `instructions` omit three tools' subjects | 1 |
+| API-2 | Low | RSS lacks `atom:link rel="self"`; news `guid` will change with #294 | 1 |
+| API-3 | Low | `/api/*` ETags from `updated`, not bytes | 1 |
+| UI-5 | Low | `/weather`, `/developers` overflow at 320 px | 1 |
+| UI-6 | Low | Small axe items (redundant alt, empty `th`, duplicate landmark labels) | 1 |
+| UI-7 | Low | Rain chance 17% beside NWS's "20%" for the same period | 1 |
+| SEC-2 | Low | Email Obfuscation and two rewriters on at the zone (inert today) | owner, then 1 |
+| SEC-4 | Low | Push subscription store unbounded | 1 |
+| PERF-1 | Low | `/rain` single-day query scans the whole table | 1 |
+| DOC-1 | Low | Burn-ban "~4h" in `README.md` and `docs/pages/burnban.md` | 1 |
 
 ## Findings
 
@@ -610,7 +673,7 @@ CODE (bugs found by reading).
   - The allowlist accepts any host under `googleapis.com`
     (`src/push.js:32`), not only Firebase's push host.
   - `pushSevereAlerts()` reads one `list({ prefix: "push:" })` page with no
-    cursor (`src/push.js:121`), so past 1,000 subscriptions the rest are
+    cursor (`src/push.js:118`), so past 1,000 subscriptions the rest are
     never notified; fake entries would crowd out real ones. There is no
     rate limit on the route (the zone's only rate-limit rule covers `/mcp`).
   KV holds four subscriptions today, so nothing is wrong yet.
@@ -679,6 +742,7 @@ CODE (bugs found by reading).
 - **Evidence.** `README.md:148` lists "the burn-ban status (~4h)" among the
   slower cadences, and `docs/pages/burnban.md:275` says an entry is refreshed
   "instead of waiting out the 4-hour gate". `src/cron.js:14-16` says the
+  four-hour
   gate was removed on 2026-11-16 (burnban runs every tick), `/burn-ban` says
   "rechecked every 15 minutes", and `docs/pages/burnban.md:155` and the
   `/kv` skill agree with the code.
@@ -697,11 +761,108 @@ CODE (bugs found by reading).
 
 ## Proposed PR batches
 
-_Filled in at the end._
+`CLAUDE.md`: "One change per PR, verified live before the next. An audit's
+non-critical findings share one PR, two at most." Nothing here is high
+severity, so the batches below are the two that rule allows, plus the
+owner's zone decisions, which are not repository changes.
+
+0. **Owner decisions first (zone settings, no PR):** SEC-1 (turn NEL off,
+   or keep it and disclose it) and SEC-2 (turn off Email Obfuscation,
+   Automatic HTTPS Rewrites and Replace Insecure JS, or leave them). Each is
+   a production change made in the dashboard or by `PATCH` to the zone
+   settings, so it needs the owner's word. The doc updates they need ride in
+   batch 1.
+1. **Site code, content and accessibility** (`src/`, its tests, `docs/pages/`,
+   `docs/endpoints/`, `docs/ops/analytics.md`, `docs/ops/cloudflare-zone.md`,
+   the rules files each finding names): DATA-1, DATA-3, DATA-4, UI-1 to
+   UI-7, SEO-1 to SEO-3, LIVE-1 to LIVE-3, API-1 to API-3, PERF-1, SEC-4,
+   DOC-1. Large; if the fixing session treats DATA-1 as critical (its page
+   text becomes false on Dec 1), it can ship alone first. UI-2 changes
+   `src/assets/base-css.js` and feature CSS but none of the three
+   CSP-hashed scripts, so no digest changes.
+2. **CI, supply chain and the news routine** (`.github/`, `package*.json`,
+   `.gitignore`, `scripts/fetch-news.mjs`, `scripts/test-fetch-news.mjs`,
+   `CLAUDE.md`, `docs/ops/ci-cd.md`, `docs/ops/github-security.md`,
+   `docs/ops/news-pipeline.md`): SEC-3, CI-1 to CI-5, DATA-2. Decide PR #311
+   first (land it, or close it and fold its resolver into this batch): it
+   edits the same routine file, and API-2's `guid` note applies to it.
+
+Any new test goes into `.github/workflows/deploy.yml` (`CLAUDE.md`, Tests),
+and each check should be mutation-tested as `CLAUDE.md` describes.
 
 ## Checked and clean
 
+Details and times are in the process log; this is the list.
+
+- Local gates: syntax over `src/`, all 32 check and test scripts, `npm ci`
+  (0 vulnerabilities), `wrangler deploy --dry-run`.
+- All 60 sitemap pages: 200, one `<h1>`, `Vary: Accept`, ETag
+  revalidation to 304, HEAD, Markdown by `?format=md` and by `Accept`, 405
+  on PUT, self-canonical, reciprocal `en-US`/`es-MX`/`x-default`
+  alternates, unique descriptions of 50–160 characters, Brotli/gzip/zstd,
+  HTTP/3 advertised.
+- The 38 non-page routes from `/verify-site`: 200 with correct types; the
+  agent-skills digest matches the served SKILL.md.
+- Redirects (one hop, query kept), trailing slashes, 404s, the `/mcp` and
+  `/es/mcp` method exemptions, CORS and preflight on `/api/*`.
+- Every feed against its upstream: NWS forecast, hourly and alerts; NWPS
+  stages and thresholds for six gauges; NHC storms and outlook; AirNow;
+  HHD pollen; Forest Service burn ban (Harris and neighbours) and the
+  history row; TranStar incidents and closures; Crosby ISD iCal; USGS rain
+  to the hundredth; USGS fishing stations. The EPA UV 404 is the documented
+  nightly gap.
+- `/api/health`, `cron_status`, the KV key set, MCP shard folding.
+- D1: migrations, row counts, rain readings on all five daylight-saving
+  days (100 and 92), no duplicate readings, pollen and alert rows match
+  their sources, `hits` holds only closed-set labels.
+- Every `/api/*` body validates against `/openapi.json`.
+- MCP: legacy and modern eras, 17 tools called, argument validation, error
+  codes, batches, SSE refusal, both server cards, the AI catalog, the
+  registry's latest version (1.10.0).
+- RSS well-formed with valid dates; the API catalog linkset.
+- Browser: no console errors, no CSP violations, no third-party requests,
+  no cookies, no overflow at 390 or 1280 px; every inline script matches a
+  CSP hash; the HTML validates; JSON-LD parses and is honest apart from
+  SEO-2; Lighthouse 100/100/100/100 on five pages.
+- Edge: no rewriting for a browser User-Agent (byte-identical), no
+  Browser Integrity Check blocking of agents, rulesets as documented, DNS,
+  CAA, DMARC, DNSSEC, certificates valid to February 2027, TLS 1.0/1.1
+  refused at the zone.
+- Code: SQL binding, HTML escaping, admin-key handling, both proxies.
+- Usage is far inside every Workers Paid allowance.
+- GitHub: last 100 runs green, no open code-scanning or Dependabot alerts,
+  `claude.yml` matches its rule.
+
 ## Not checked, and why
+
+- **Upstreams from the deployed Worker.** `CLAUDE.md`'s recipe (a temporary
+  `/debug-<name>-canary` route and `wrangler deploy`) is a deploy, which this
+  audit excluded. Upstreams were read from the container instead; Google
+  News, which refuses Worker IPs, was not fetched at all.
+- **TLS from the client side.** The session proxy re-terminates TLS, so
+  `openssl s_client` would describe the proxy. The zone API (minimum TLS,
+  TLS 1.3, certificate packs) stood in.
+- **Secret-scanning alerts.** `GET …/secret-scanning/alerts` is refused by
+  the session's GitHub proxy (403, "Access to this GitHub API path is not
+  permitted through this proxy").
+- **An active alert, and Web Push end to end.** No NWS alert was active,
+  so the alert banner, `/alerts.xml` items and push dispatch were reviewed
+  in code only; subscribing a test browser would write to production KV.
+- **The admin views.** `/news?admin=…`, `/api/site-usage` and
+  `/api/mcp-usage` need `ADMIN_KEY`; not used. #312's usage checks remain
+  open.
+- **The owner's two tunnel hostnames** (other projects, deliberately unnamed
+  in the 2026-11-09 audit) were not requested.
+- **Safari/WebKit.** Only Chromium is installed here; no WebKit or real
+  iPhone rendering was done.
+- **Spanish quality.** English passages were detected mechanically; the
+  quality of the Spanish itself was not reviewed by a native speaker.
+- **A question for the owner, not a finding:** the Cedar Bayou table shows
+  Harvey's crest with NOAA's flow (45,125 cfs) beside USGS's (10,600 cfs,
+  confirmed from USGS's peak record). Showing both unmerged is the rule;
+  whether to say why they can differ fourfold is a content decision.
+- **Real-user performance.** TTFB was measured through the session proxy
+  from one region; Lighthouse is a lab test.
 
 ## Settled decisions, not re-raised
 
@@ -974,4 +1135,73 @@ Times are UTC, with Central in brackets where it matters.
 
 ## Re-run commands
 
-_Collected at the end._
+The helper scripts lived in the session's scratchpad and are gone; these
+are the parts worth repeating. Every live request uses the bot User-Agent:
+
+```bash
+UA='Mozilla/5.0 (compatible; CrosbyNewsVerifyBot/1.0; +https://crosbynews.com/)'
+```
+
+Every page, every check (status, `<h1>`, 304, Markdown, 405):
+
+```bash
+for u in $(curl -s -A "$UA" https://crosbynews.com/sitemap.xml | grep -o '<loc>[^<]*' | cut -c6-); do
+  e=$(curl -s -A "$UA" -H 'Accept: text/html' -D - -o /tmp/p "$u" | tr -d '\r' | awk -F': ' 'tolower($1)=="etag"{print $2}')
+  printf '%s %s %s %s %s\n' "$(curl -s -A "$UA" -H 'Accept: text/html' -o /dev/null -w '%{http_code}' "$u")" \
+    "$(curl -s -A "$UA" -H "If-None-Match: $e" -o /dev/null -w '%{http_code}' "$u")" \
+    "$(curl -s -A "$UA" -H 'Accept: text/markdown' -o /dev/null -w '%{content_type}' "$u")" \
+    "$(curl -s -A "$UA" -X PUT -o /dev/null -w '%{http_code}' "$u")" "$u"
+done   # expect: 200 304 text/markdown 405 (the /mcp pages: no ETag; PUT /es/mcp 404)
+```
+
+LIVE-1 (methods on non-page routes; expect 405 once fixed):
+
+```bash
+for p in /api/health /api/weather /llms.txt /robots.txt /openapi.json /alerts.xml /badge.svg /manifest.json /sw.js /sitemap.xml; do
+  echo "$p $(curl -s -A "$UA" -X DELETE -o /dev/null -w '%{http_code}' https://crosbynews.com$p)"; done
+```
+
+SEC-1 and SEC-2 (zone state, GET only; then the bytes):
+
+```bash
+for s in nel email_obfuscation automatic_https_rewrites replace_insecure_js speed_brain; do
+  curl -s -H "Authorization: Bearer $CLOUDFLARE_ZONE_API_TOKEN" \
+    "https://api.cloudflare.com/client/v4/zones/$CLOUDFLARE_ZONE_ID/settings/$s" | jq -c '.result | {id, value}'; done
+curl -s -A "$UA" -D - -o /dev/null https://crosbynews.com/ | grep -i '^nel:'
+BUA='Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1'
+cmp <(curl -s -A "$UA" -H 'Accept: text/html' https://crosbynews.com/contact) \
+    <(curl -s -A "$BUA" -H 'Accept: text/html' https://crosbynews.com/contact) && echo identical
+```
+
+PERF-1 (the plan should name the index, or the query should use `at`):
+
+```bash
+npx wrangler d1 execute crosby-record --remote --json --command "EXPLAIN QUERY PLAN SELECT SUM(inches) FROM rain_readings WHERE station = '08072000' AND day = '2026-11-29'"
+```
+
+UI-1 (Playwright, 1280 px; gaps should read 16 once fixed, 4.1 before):
+
+```js
+const links = [...document.querySelectorAll(".topbar nav .nav-links a")].filter(a => a.getBoundingClientRect().width);
+links.slice(1).map((a, i) => Math.round(a.getBoundingClientRect().left - links[i].getBoundingClientRect().right));
+```
+
+UI-2 (effective contrast of faded white text on a panel's light stop):
+
+```bash
+python3 -c "
+def L(h):
+    c=[(int(h[i:i+2],16)/255) for i in (0,2,4)]; c=[x/12.92 if x<=0.04045 else ((x+0.055)/1.055)**2.4 for x in c]
+    return 0.2126*c[0]+0.7152*c[1]+0.0722*c[2]
+bg='1e8649'; a=0.95; fg=''.join('%02x'%round((a*255+(1-a)*int(bg[i:i+2],16))) for i in (0,2,4))
+print((L(fg)+0.05)/(L(bg)+0.05))"   # 4.32; must be >= 4.5
+```
+
+Accessibility and HTML: axe-core 4 injected into each page in Playwright
+(light, then `emulateMedia({colorScheme: "dark"})`), and the Nu checker run
+locally from the `vnu-jar` npm package (`java -jar vnu.jar --skip-non-html
+*.html`). Contract checks: Ajv 2020 with formats against each `/api/*`
+200 schema in `/openapi.json`. Usage: Cloudflare GraphQL
+`d1AnalyticsAdaptiveGroups`, `d1QueriesAdaptiveGroups` (ordered by
+`sum_rowsRead_DESC`), `kvOperationsAdaptiveGroups` filtered to namespace
+`da96de7daed84b69b32778058b374d5f`, and `workersInvocationsAdaptive`.
