@@ -102,7 +102,8 @@ to a later bare one and parse an unrelated block.
 
 **Every one of these was found by a human noticing a date, not by a check** —
 which is what `.github/workflows/pollen-watch.yml` now exists to end. It runs
-weekdays at 17:00 UTC and compares the date in HHD's human-readable **link text**
+weekdays, scheduled for 17:23 UTC (GitHub starts scheduled runs late under
+load, and at 17:00 the last ten had started 5 to 10 hours late), and compares the date in HHD's human-readable **link text**
 against the `countDate` in `/api/pollen`, opening a labelled `pollen-watch` issue
 when HHD is ahead. It keys on nothing time-based, so weekends and City of Houston
 holidays cannot trigger it. `.github/scripts/pollen-watch.mjs` deliberately does

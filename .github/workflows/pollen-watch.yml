@@ -31,11 +31,13 @@ name: Pollen watch
 
 on:
   schedule:
-    # 17:00 UTC on weekdays — noon CDT / 11am CST, comfortably after HHD's
-    # morning post either side of daylight saving. Weekdays only: HHD publishes
-    # Mon-Fri, so a weekend run would compare against Friday's count and could
-    # only ever be a no-op.
-    - cron: '0 17 * * 1-5'
+    # 17:23 UTC on weekdays: 12:23 PM CDT / 11:23 AM CST, after HHD's morning
+    # post either side of daylight saving. GitHub delays scheduled runs under
+    # load, worst at the top of the hour, and can drop one: at '0 17' the last
+    # ten runs started 5-10 hours late (2026-11-30 audit, CI-4), so the minute
+    # is off the hour and a run can still be hours late. Weekdays only: HHD
+    # publishes Mon-Fri, so a weekend run could only ever be a no-op.
+    - cron: '23 17 * * 1-5'
   workflow_dispatch:
 
 # Read-only by default; the compare job needs issues:write to report, and
@@ -89,10 +91,17 @@ jobs:
             --label pollen-watch \
             --body-file /tmp/issue-body.md
 
+      # Values reach the shell through env, never as ${{ }} inside run: the
+      # served date comes from the live site (GitHub's script-injection
+      # guidance; pollen-watch.mjs also refuses anything but YYYY-MM-DD).
       - name: Report result
+        env:
+          BEHIND: ${{ steps.compare.outputs.behind }}
+          ADVERTISED: ${{ steps.compare.outputs.advertised }}
+          SERVED: ${{ steps.compare.outputs.served }}
         run: |
-          if [ "${{ steps.compare.outputs.behind }}" = "true" ]; then
-            echo "::warning::/pollen is behind HHD (serving ${{ steps.compare.outputs.served }}, published ${{ steps.compare.outputs.advertised }})"
+          if [ "$BEHIND" = "true" ]; then
+            echo "::warning::/pollen is behind HHD (serving $SERVED, published $ADVERTISED)"
           else
-            echo "In step with HHD — serving ${{ steps.compare.outputs.served }}, newest published ${{ steps.compare.outputs.advertised }}."
+            echo "In step with HHD: serving $SERVED, newest published $ADVERTISED."
           fi

@@ -25,7 +25,7 @@ import { pollenSlugDate, pollenNewestFromIndex, pollenMonth, parsePollenCount } 
 // The pollen watchdog parses the same upstream HTML but must never share code
 // with the selection it checks, so it lives outside src/ and is imported only
 // here, to pin its text extraction in the same required CI job.
-import { stripToText, advertisedDates } from "../.github/scripts/pollen-watch.mjs";
+import { stripToText, advertisedDates, servedCountDate } from "../.github/scripts/pollen-watch.mjs";
 
 let failures = 0;
 const check = (label, got, want) => {
@@ -330,6 +330,12 @@ console.log("\nadvertisedDates — a projection dated ahead does not mask the me
 const newestAdvertised = proj.reduce((a, b) => (b.iso > a.iso ? b : a));
 check("newest advertised is the measured count", newestAdvertised.iso, "2026-09-16");
 check("...not the later projection", newestAdvertised.iso === "2026-09-17", false);
+
+// The served date reaches $GITHUB_OUTPUT and an issue title: only YYYY-MM-DD.
+check("servedCountDate: a date passes", servedCountDate({ countDate: "2026-11-25" }), "2026-11-25");
+check("servedCountDate: a newline is refused", servedCountDate({ countDate: "2026-11-25\nbehind=true" }), null);
+check("servedCountDate: shell syntax is refused", servedCountDate({ countDate: "$(id)" }), null);
+check("servedCountDate: missing is null", servedCountDate({}), null);
 
 console.log(
   failures

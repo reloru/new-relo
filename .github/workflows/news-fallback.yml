@@ -9,6 +9,10 @@ name: News fallback
 
 on:
   schedule:
+    # Three slots a day, off the hour. GitHub delays scheduled runs under load
+    # and can drop them: from 2026-11-26 to 11-29 these ran eight times in
+    # four days, 3-6 hours late, one slot a day never (2026-11-30 audit, CI-4).
+    # The 20-hour age gate and three slots are what make that tolerable.
     - cron: '17 9,15,21 * * *'
   workflow_dispatch:
     inputs:

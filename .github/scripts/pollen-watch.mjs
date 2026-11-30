@@ -123,6 +123,15 @@ function centralToday() {
   return `${g("year")}-${g("month")}-${g("day")}`;
 }
 
+// The served count's date, read from the live site's JSON. It goes into
+// $GITHUB_OUTPUT and an issue title, so anything but a plain YYYY-MM-DD is
+// "none": a value the site sends must never become shell or workflow syntax
+// (2026-11-30 audit, CI-5).
+export function servedCountDate(served) {
+  const d = served?.countDate;
+  return typeof d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : null;
+}
+
 // Everything below is the CLI. It runs only when this file is executed
 // directly: scripts/test-pollen-parse.mjs imports stripToText/advertisedDates
 // to pin them in the required CI job, and a top-level process.exit() here
@@ -144,14 +153,14 @@ function main(indexPath, servedPath, bodyOut) {
     // plainly rather than reporting a false "in step".
     console.log("behind=false");
     console.log("advertised=none");
-    console.log(`served=${served.countDate ?? "none"}`);
+    console.log(`served=${servedCountDate(served) ?? "none"}`);
     console.log("newest_href=");
     console.error("No dated pollen links parsed from HHD's index — its layout may have changed.");
     process.exit(0);
   }
 
   const newest = dated.reduce((a, b) => (b.iso > a.iso ? b : a));
-  const servedDate = served.countDate ?? null;
+  const servedDate = servedCountDate(served);
   const behind = servedDate === null || newest.iso > servedDate;
 
   console.log(`behind=${behind}`);

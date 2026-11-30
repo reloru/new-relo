@@ -165,7 +165,10 @@ shrink the last good snapshot.
 ## Fallback when the routine does not run
 
 `.github/workflows/news-fallback.yml` runs `scripts/fetch-news.mjs` from a
-GitHub-hosted runner at 09:17, 15:17 and 21:17 UTC. Each run first reads the
+GitHub-hosted runner, scheduled for 09:17, 15:17 and 21:17 UTC. GitHub runs
+scheduled workflows late under load and can drop a run: from 2026-11-26 to
+11-29 these ran eight times in four days, 3 to 6 hours late, one slot a day
+never (audit CI-4). Each run first reads the
 `news` KV key and exits if `updated` is under 20 hours old, so on a normal day
 it only checks. It covers the routine missing a run (5-hour or weekly Claude
 usage limit, outage) and uses no Claude usage. Verified 2026-11-19: Google
