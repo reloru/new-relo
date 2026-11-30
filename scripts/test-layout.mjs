@@ -12,6 +12,11 @@
 //
 // Needs Playwright and Chromium: the global install in a Claude Code session,
 // or PW_CHROMIUM pointing at a browser. Network is off; images do not load.
+//
+// Every page is laid out twice at 320 px: in the browser's own sans-serif
+// and in DejaVu Sans, a wide font common on Linux and Android. A session's
+// Chromium falls back to Inter, CI's to DejaVu; /es/burn-ban's checklist
+// links overflowed in the second and not the first (2026-11-30).
 
 import { createRequire } from "node:module";
 import { createHarness } from "./lib/harness.mjs";
@@ -49,8 +54,10 @@ for (const p of PAGES) {
     const off = gaps.filter((g) => g !== 16);
     if (off.length) failures.push(`${path}: desktop nav gaps at 1280 px are ${gaps.join(", ")}, want 16`);
 
+    for (const [font, doc] of [["default font", html], ["DejaVu Sans", html.replace("</head>", "<style>*{font-family:'DejaVu Sans',sans-serif !important}</style></head>")]]) {
+    const where = `${path} (${font})`;
     await page.setViewportSize({ width: 320, height: 800 });
-    await page.setContent(html, { waitUntil: "domcontentloaded" });
+    await page.setContent(doc, { waitUntil: "domcontentloaded" });
     const over = await page.evaluate(() => {
       const w = document.documentElement.scrollWidth;
       if (w <= 320) return null;
@@ -60,7 +67,7 @@ for (const p of PAGES) {
         .map((e) => `${e.tagName.toLowerCase()}${e.className ? "." + String(e.className).split(" ")[0] : ""}`);
       return { w, wide };
     });
-    if (over) failures.push(`${path}: scrolls sideways at 320 px (scrollWidth ${over.w}; ${over.wide.join(", ")})`);
+    if (over) failures.push(`${where}: scrolls sideways at 320 px (scrollWidth ${over.w}; ${over.wide.join(", ")})`);
     // axe's scrollable-region-focusable (WCAG 2.1.1): a box that scrolls must
     // take focus, or hold something that does, or a keyboard cannot reach
     // what is past its edge. Also named, so a screen reader says what it is.
@@ -70,7 +77,8 @@ for (const p of PAGES) {
         .filter((e) => !(e.tabIndex >= 0 && e.hasAttribute("tabindex") && e.getAttribute("aria-label")) && !e.querySelector("a[href], button, input, select, textarea, [tabindex]:not([tabindex='-1'])"))
         .map((e) => `${e.tagName.toLowerCase()}.${String(e.className).split(" ")[0]}`)
     );
-    if (stuck.length) failures.push(`${path}: scrolls at 320 px but cannot take focus: ${[...new Set(stuck)].join(", ")}`);
+    if (stuck.length) failures.push(`${where}: scrolls at 320 px but cannot take focus: ${[...new Set(stuck)].join(", ")}`);
+    }
   }
 }
 await browser.close();

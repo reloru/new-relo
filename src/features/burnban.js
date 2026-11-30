@@ -752,7 +752,7 @@ ${JSONLD_SITE}
   .check li { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:0.65rem 0.85rem; }
   .check h3 { margin:0 0 0.2rem; font-size:0.98rem; }
   .check p { margin:0; font-size:0.9rem; color:var(--muted); line-height:1.5; }
-  .check a { color:var(--link); white-space:nowrap; }
+  .check a { color:var(--link); }
   /* Bordered so it reads as something you can open. Unstyled <details> gave
      no affordance beyond the marker and people missed that these expand. */
   .faq { margin-top:0.5rem; font-size:0.95rem; background:var(--card); border:1px solid var(--line); border-radius:10px; padding:0.6rem 0.85rem; }
