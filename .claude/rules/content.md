@@ -17,6 +17,10 @@ paths:
   directions, pollen categories, NHC classes, school titles and NWS product
   names go through hand-written dictionaries with English fallback. NWS
   forecast prose, alert text and NOAA impact statements stay in English.
+- On a Spanish page that English is marked `lang="en"` in HTML
+  (`inEnglish()` in `src/i18n.js`, `eventTitleHtml()` for school titles), so
+  a screen reader does not read it with Spanish pronunciation. `test-display`
+  pins it.
 - Never render `hourly[0]` as "now": `currentHourly(data)` picks the period
   covering the clock.
 - JSON-LD stays honest: no forecast schema, no fake ratings or FAQ.

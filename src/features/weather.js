@@ -9,7 +9,7 @@
 
 import { LAT, LON, KV_KEY, NWS_HEADERS, SITE } from "../config.js";
 import { T, esPath, canonicalFor, hreflangTags, translateConditions, translatePeriodName,
-         translateWind, translateDir, ES_NWS_NOTE } from "../i18n.js";
+         translateWind, translateDir, ES_NWS_NOTE, inEnglish } from "../i18n.js";
 import { esc, iconUrl, fullTime, clockTime, clockStamp, hourLabel } from "../lib/format.js";
 import { pop, feelsLikeRawF, feelsLikeF, currentHourly, sunTimesForCtDate } from "../lib/derived.js";
 import { BASE_CSS } from "../assets/base-css.js";
@@ -196,7 +196,7 @@ export function renderHero(data, lang) {
         </div>
       </div>
     </section>
-    ${lead ? `<p class="lead"><strong>${esc(translatePeriodName(lead.name, lang))}.</strong> ${esc(lead.detailedForecast)}</p>` : ""}`;
+    ${lead ? `<p class="lead"><strong>${esc(translatePeriodName(lead.name, lang))}.</strong> ${inEnglish(lang, esc(lead.detailedForecast))}</p>` : ""}`;
 }
 
 export function renderRainOutlook(periods, lang) {
@@ -260,7 +260,7 @@ export function renderDaily(periods, lang) {
         <p class="temp">${p.isDaytime ? T(lang, "High", "Máx.") : T(lang, "Low", "Mín.")} ${esc(p.temperature)}&deg;${esc(p.temperatureUnit)}</p>
         <p class="short">${esc(translateConditions(p.shortForecast, lang))}</p>
         <p class="meta">${pop(p) ? `${pop(p)}% ${T(lang, "chance of rain", "de probabilidad de lluvia")}, ` : ""}${T(lang, pop(p) ? "wind" : "Wind", pop(p) ? "viento" : "Viento")} ${esc(translateWind(p.windSpeed, lang))} ${esc(translateDir(p.windDirection, lang))}</p>
-        <p class="detail">${esc(p.detailedForecast)}</p>
+        <p class="detail">${inEnglish(lang, esc(p.detailedForecast))}</p>
       </article>`
     )
     .join("");

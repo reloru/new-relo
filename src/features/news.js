@@ -7,7 +7,7 @@
 // site-wide via the worker-owned `news_blocklist` key.
 
 import { SITE, TZ } from "../config.js";
-import { T, canonicalFor, hreflangTags } from "../i18n.js";
+import { T, canonicalFor, hreflangTags, inEnglish } from "../i18n.js";
 import { esc, fullTime, rssDate, timeTag } from "../lib/format.js";
 import { BASE_CSS } from "../assets/base-css.js";
 import { topbar, footer } from "../chrome.js";
@@ -89,7 +89,7 @@ export function newsList(items, lang, admin) {
     .map(
       (n) => `
       <li class="news-item${admin && n.blocked ? " news-blocked" : ""}">
-        <a class="news-title" href="${esc(n.link)}" target="_blank" rel="noopener nofollow">${esc(n.title)}</a>
+        <a class="news-title" href="${esc(n.link)}" target="_blank" rel="noopener nofollow">${inEnglish(lang, esc(n.title))}</a>
         <p class="news-meta">${esc(n.source)}${n.source && n.ts ? " &middot; " : ""}${esc(newsDate(n.ts, lang))}</p>
         ${admin ? newsAdminBtn(n, lang) : ""}
       </li>`

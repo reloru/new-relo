@@ -18,7 +18,7 @@
 // README.md. mcpTools() is the only generated list.
 
 import { SITE } from "../config.js";
-import { T, canonicalFor, hreflangTags } from "../i18n.js";
+import { T, canonicalFor, hreflangTags, inEnglish } from "../i18n.js";
 import { esc, fullTime, clockTime, hourLabel } from "../lib/format.js";
 import { BASE_CSS } from "../assets/base-css.js";
 import { topbar, footer, linkRow } from "../chrome.js";
@@ -807,7 +807,7 @@ export const MCP_EXAMPLE_PROMPTS = [
 // readers back at the English /mcp endpoint (never /es/mcp) to actually connect.
 export function mcpInfoHtml(lang) {
   const tools = mcpTools()
-    .map((t) => `<li><code>${esc(t.name)}</code> &mdash; ${esc(t.description)}</li>`)
+    .map((t) => `<li><code>${esc(t.name)}</code> &mdash; ${inEnglish(lang, esc(t.description))}</li>`)
     .join("\n      ");
   // Hoisted so the <title>/<meta description> and the Open Graph pair are one
   // string each rather than two copies that can drift.

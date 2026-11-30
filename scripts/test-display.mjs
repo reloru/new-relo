@@ -11,6 +11,7 @@ import { createHarness } from "./lib/harness.mjs";
 import { parseTrafficClosure, uniqueClosures } from "../src/features/traffic.js";
 import { aqiObservedIso } from "../src/features/air.js";
 import { fishingNote } from "../src/features/fishing.js";
+import { eventTitleHtml } from "../src/features/calendar.js";
 
 const failures = [];
 const eq = (got, want, what) => {
@@ -175,6 +176,17 @@ weather.uv = null;
 h.kv.store.set("weather", JSON.stringify(weather));
 has(await page("/uv"), "The EPA's UV forecast is not available right now.", "/uv: no UV data, said so");
 lacks(await page("/uv"), '<div class="uv-hero', "/uv: no panel without data");
+
+// --- English on Spanish pages is marked lang="en" (WCAG 3.1.2). ---
+
+has(await page("/es/weather"), '<p class="detail"><span lang="en">Showers and thunderstorms likely. Mostly cloudy, with a low around 60.', "/es/weather: NWS forecast prose is marked English");
+has(await page("/es/news"), '<span lang="en">Garage fire next to home sending heavy smoke in Crosby-area neighborho', "/es/news: an English headline is marked");
+has(await page("/es/calendar"), '<p class="cal-title"><span lang="en">NES Robotics Club</span></p>', "/es/calendar: an untranslated school title is marked");
+has(await page("/es/mcp"), '<code>get_forecast</code> &mdash; <span lang="en">NWS forecast for Crosby, TX: the 7-day day/night forecast', "/es/mcp: tool descriptions are marked English");
+eq(eventTitleHtml("Student Holiday - No School", "es"), '<span lang="en">Student Holiday - No School</span> (no hay clases)', "a hand-added Spanish note stays outside the English mark");
+eq(eventTitleHtml("Last Day of School", "es"), "Último día de clases", "a title the dictionary translates is not marked");
+eq(eventTitleHtml("Band & Choir", "en"), "Band &amp; Choir", "English pages: escaped, unmarked");
+for (const p of ["/weather", "/news", "/calendar", "/mcp", "/"]) lacks(await page(p), '<span lang="en">', `${p}: an English page marks nothing`);
 
 // --- Scroll boxes take focus and say what they hold (WCAG 2.1.1). ---
 

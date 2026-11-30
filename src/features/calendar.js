@@ -60,6 +60,16 @@ export function translateEvent(summary, lang) {
   return summary;
 }
 
+// An event title for HTML. On a Spanish page the English the dictionary does
+// not cover is marked lang="en" (WCAG 3.1.2), and a hand-added Spanish note
+// such as "(no hay clases)" stays outside the mark.
+export function eventTitleHtml(summary, lang) {
+  if (lang !== "es" || !summary) return esc(summary ?? "");
+  if (ES_EVENT[summary.trim().toUpperCase()]) return esc(translateEvent(summary, lang));
+  const t = translateEvent(summary, lang);
+  return `<span lang="en">${esc(summary)}</span>${esc(t.slice(summary.length))}`;
+}
+
 // Minimal RFC 5545 reader: unfold continuation lines, then pull VEVENT fields.
 // The CISD feed has no RRULE, so no recurrence expansion is needed.
 export function parseIcs(text) {
@@ -324,7 +334,7 @@ export function calendarHtml(data, lang) {
       if (e.location) meta.push(esc(e.location));
       body += `<li class="cal-item">
         <div class="cal-date"><span class="cal-dow">${esc(calDow(e.start, lang))}</span><span class="cal-day">${esc(calDayNum(e.start))}</span></div>
-        <div class="cal-body"><p class="cal-title">${esc(translateEvent(e.summary, lang))}</p><p class="cal-meta">${meta.join(" &middot; ")}</p></div>
+        <div class="cal-body"><p class="cal-title">${eventTitleHtml(e.summary, lang)}</p><p class="cal-meta">${meta.join(" &middot; ")}</p></div>
       </li>`;
     }
     body += `</ul></section>`;

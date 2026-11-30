@@ -11,6 +11,12 @@ import { SITE } from "./config.js";
 // was paused in 2025 — so English is the only authoritative source.)
 export const T = (lang, en, es) => (lang === "es" ? es : en);
 
+// Agency or publisher English printed on a Spanish page (NWS forecast prose and
+// alert text, news headlines, school titles the dictionary lacks). Marked so a
+// screen reader on an es-MX page reads it as English (WCAG 3.1.2). HTML only:
+// Markdown has no language markup.
+export const inEnglish = (lang, html) => (lang === "es" ? `<span lang="en">${html}</span>` : html);
+
 // Map an English content path to its Spanish counterpart, and build canonical /
 // hreflang URLs from a page's English path. "/" pairs with "/es".
 export const esPath = (enPath) => (enPath === "/" ? "/es" : "/es" + enPath);

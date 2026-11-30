@@ -11,7 +11,7 @@
 
 import { TZ } from "../config.js";
 import { T, esPath, canonicalFor, hreflangTags,
-         translateConditions, translatePeriodName, translateWind, translateDir } from "../i18n.js";
+         translateConditions, translatePeriodName, translateWind, translateDir, inEnglish } from "../i18n.js";
 import { esc, iconUrl, clockTime, fullTime, dayLabel, capFirst, dateStamp, clockStamp } from "../lib/format.js";
 import { pop, feelsLikeF, feelsLikeRawF, currentHourly } from "../lib/derived.js";
 import { BASE_CSS } from "../assets/base-css.js";
@@ -23,7 +23,7 @@ import { waterCatLabel, waterCatClass, WATER_FLOOD_CATS, WATER_CAT_ORDER } from 
 import { tropicsStormLine, tropicsDisturbanceLine, tropicsWatchPeak, tropicsWatchAreas } from "./tropics.js";
 import { alertsBanner, ALERT_BANNER_CSS, alertRank, alertSummaryLine } from "./alerts.js";
 import { newsList } from "./news.js";
-import { upcomingEvents, translateEvent } from "./calendar.js";
+import { upcomingEvents, translateEvent, eventTitleHtml } from "./calendar.js";
 
 // The root (/ and /es) is the "front page of Crosby": current conditions up
 // top (kept prominent so the root retains its weather relevance) plus at-a-
@@ -269,7 +269,7 @@ export function homeHtml(weather, water, news, cal, tropics, burnban, lang) {
       </div>
       <a class="hub-cta" href="${wUrl}">${T(lang, "Seven-day forecast", "Pronóstico de siete días")}</a>
     </section>
-    ${lead?.detailedForecast ? `<p class="hub-summary"><strong>${esc(translatePeriodName(lead.name, lang))}.</strong> ${esc(lead.detailedForecast)}</p>` : ""}`
+    ${lead?.detailedForecast ? `<p class="hub-summary"><strong>${esc(translatePeriodName(lead.name, lang))}.</strong> ${inEnglish(lang, esc(lead.detailedForecast))}</p>` : ""}`
     : `<section class="hub-hero"><div class="hub-hero-now"><p class="hub-cond">${T(lang, "Live weather for Crosby, Texas", "Clima en vivo para Crosby, Texas")}</p><p class="hub-hero-meta">${T(lang, "Current conditions are not available right now.", "Las condiciones actuales no están disponibles en este momento.")}</p></div><a class="hub-cta" href="${wUrl}">${T(lang, "Seven-day forecast", "Pronóstico de siete días")}</a></section>`;
 
   const dayPeek = (weather.periods ?? [])
@@ -279,14 +279,14 @@ export function homeHtml(weather, water, news, cal, tropics, burnban, lang) {
   const ws = hubWaterSummary(water, lang);
   const newsItems = (news.items ?? []).filter((n) => !n.crime).slice(0, 3);
   const newsList = newsItems.length
-    ? newsItems.map((n) => `<li><a href="${esc(n.link)}" target="_blank" rel="noopener nofollow">${esc(n.title)}</a></li>`).join("")
+    ? newsItems.map((n) => `<li><a href="${esc(n.link)}" target="_blank" rel="noopener nofollow">${inEnglish(lang, esc(n.title))}</a></li>`).join("")
     : `<li class="muted">${T(lang, "No headlines in the last few days.", "Sin titulares en los últimos días.")}</li>`;
   const events = upcomingEvents(cal.events ?? []).slice(0, 3);
   const calList = events.length
     ? events
         .map((e) => {
           const when = new Date(e.start).toLocaleDateString(lang === "es" ? "es-MX" : "en-US", { timeZone: "UTC", month: "short", day: "numeric" });
-          return `<li><span class="pk-label">${esc(when)}</span><span class="pk-val">${esc(translateEvent(e.summary, lang))}</span></li>`;
+          return `<li><span class="pk-label">${esc(when)}</span><span class="pk-val">${eventTitleHtml(e.summary, lang)}</span></li>`;
         })
         .join("")
     : `<li class="muted">${T(lang, "The district has no upcoming events posted.", "El distrito no tiene eventos próximos publicados.")}</li>`;

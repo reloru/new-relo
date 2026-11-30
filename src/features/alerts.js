@@ -5,7 +5,7 @@
 // Spanish alert API, and a mistranslated warning is a safety problem.
 
 import { SITE } from "../config.js";
-import { T, canonicalFor, hreflangTags } from "../i18n.js";
+import { T, canonicalFor, hreflangTags, inEnglish } from "../i18n.js";
 import { esc, fullTime, nl2br, rssDate, timeTag } from "../lib/format.js";
 import { BASE_CSS } from "../assets/base-css.js";
 import { topbar, footer, linkRow } from "../chrome.js";
@@ -81,17 +81,17 @@ export function alertsBanner(alerts, lang) {
   const plural = (s) => (/y$/.test(s) ? s.replace(/y$/, "ies") : /(ch|sh|s|x)$/.test(s) ? s + "es" : s + "s");
   const title =
     n === 1
-      ? esc(primary.event)
+      ? inEnglish(lang, esc(primary.event))
       : sameType
-        ? T(lang, `${n} active ${esc(plural(alerts[0].event))}`, `${n} alertas activas: ${esc(alerts[0].event)}`)
+        ? T(lang, `${n} active ${esc(plural(alerts[0].event))}`, `${n} alertas activas: ${inEnglish(lang, esc(alerts[0].event))}`)
         : T(lang, `${n} active weather alerts`, `${n} alertas meteorológicas activas`);
   let body = "";
   if (n <= 3) {
-    const types = !sameType && n > 1 ? `<ul class="ab-types">${[...byType].map(([ev, c]) => `<li>${esc(ev)}${c > 1 ? ` &times;${c}` : ""}</li>`).join("")}</ul>` : "";
+    const types = !sameType && n > 1 ? `<ul class="ab-types">${[...byType].map(([ev, c]) => `<li>${inEnglish(lang, esc(ev))}${c > 1 ? ` &times;${c}` : ""}</li>`).join("")}</ul>` : "";
     const summary = alertSummaryLine(primary);
-    body = `${types}${summary ? `<p class="ab-headline">${esc(summary)}</p>` : ""}`;
+    body = `${types}${summary ? `<p class="ab-headline">${inEnglish(lang, esc(summary))}</p>` : ""}`;
   } else {
-    body = `<p class="ab-headline">${T(lang, "Most serious:", "La más grave:")} ${esc(primary.event)}</p>`;
+    body = `<p class="ab-headline">${T(lang, "Most serious:", "La más grave:")} ${inEnglish(lang, esc(primary.event))}</p>`;
   }
   return `<a class="alert-banner" href="${aUrl}">
     <p class="ab-title"><span aria-hidden="true">&#9888;&#65039;</span> ${title}</p>
@@ -128,10 +128,10 @@ export function alertsHtml(data, lang, burnban) {
       .map(
         (a) => `
     <article class="alert">
-      <h3><span aria-hidden="true">&#9888;</span> ${esc(a.event)}</h3>
-      ${a.headline ? `<p class="headline">${esc(a.headline)}</p>` : ""}
-      ${a.description ? `<p>${nl2br(a.description)}</p>` : ""}
-      ${a.instruction ? `<p class="instruction"><strong>${T(lang, "What to do:", "Qué hacer:")}</strong> ${nl2br(a.instruction)}</p>` : ""}
+      <h3><span aria-hidden="true">&#9888;</span> ${inEnglish(lang, esc(a.event))}</h3>
+      ${a.headline ? `<p class="headline">${inEnglish(lang, esc(a.headline))}</p>` : ""}
+      ${a.description ? `<p>${inEnglish(lang, nl2br(a.description))}</p>` : ""}
+      ${a.instruction ? `<p class="instruction"><strong>${T(lang, "What to do:", "Qué hacer:")}</strong> ${inEnglish(lang, nl2br(a.instruction))}</p>` : ""}
       ${a.expires ? `<p class="meta">${T(lang, "In effect until", "Vigente hasta")} ${timeTag(a.expires, fullTime(a.expires, lang))}</p>` : ""}
     </article>`
       )
