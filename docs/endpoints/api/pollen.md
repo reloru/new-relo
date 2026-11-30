@@ -11,13 +11,6 @@ Shared contract: `docs/endpoints/api/README.md`.
 | **Loader** | `loadPollen(env)` → `pollen` KV |
 | **Cache** | `public, max-age=1800` |
 
-## Why the seed carries `countDate`
-
-`updated` is when *we* last scraped; `countDate` is the CT calendar day the count
-is **for**. They move independently — a scrape at 2pm that finds the same
-morning's count changes `updated` but not the body's meaning. Seeding on both
-keeps the ETag honest in either direction.
-
 ## Response
 
 `countDate`, the source `url`, and `groups` — tree, weed, grass pollen and mold
