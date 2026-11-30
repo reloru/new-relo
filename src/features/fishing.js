@@ -254,7 +254,7 @@ ${JSONLD_SITE}
   .fmetrics { display:flex; flex-wrap:wrap; gap:0.35rem; margin:0.55rem 0 0; }
   .fchip { font-size:0.9rem; font-weight:700; background:var(--bg); border:1px solid var(--line); border-radius:8px; padding:0.15rem 0.45rem; }
   .fchip .fk { font-size:0.68rem; font-weight:700; text-transform:uppercase; letter-spacing:0.03em; color:var(--muted); }
-  .fchip .u { font-size:0.72rem; font-weight:600; opacity:0.7; }
+  .fchip .u { font-size:0.72rem; font-weight:600; }
   .fnote { margin:0.5rem 0 0; font-size:0.85rem; color:var(--ink); line-height:1.45; }
   .fmeta { margin:0.3rem 0 0; font-size:0.78rem; color:var(--muted); }
   .f-good { border-left-color:#2eb86a; } .f-good .fbadge { background:#187a40; }

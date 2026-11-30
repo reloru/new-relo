@@ -106,7 +106,7 @@ ${JSONLD_SITE}
   .uv-hero { display:flex; align-items:center; gap:1.1rem; border-radius:16px; padding:1.1rem 1.3rem; margin-top:1rem; color:#fff; }
   .uv-num { font-size:3rem; font-weight:800; line-height:1; flex:none; }
   .uv-cat { margin:0; font-size:1.35rem; font-weight:800; line-height:1.15; }
-  .uv-sub { margin:0.25rem 0 0; font-size:0.95rem; opacity:0.95; }
+  .uv-sub { margin:0.25rem 0 0; font-size:0.95rem; }
   .u-low { background:linear-gradient(135deg,#15693a,#1e8649); }
   .u-mod { background:linear-gradient(135deg,#846600,#90710f); }
   .u-high { background:linear-gradient(135deg,#c2410c,#cc490f); }

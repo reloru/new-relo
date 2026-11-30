@@ -395,7 +395,7 @@ ${JSONLD_SITE}
   .now-head { display:flex; justify-content:space-between; align-items:flex-start; gap:0.5rem; }
   .now-head h2 { margin:0; font-size:1rem; }
   .now-stage { margin:0.5rem 0 0; font-size:1.9rem; font-weight:800; line-height:1; }
-  .now-stage .u { font-size:0.9rem; font-weight:600; opacity:0.7; }
+  .now-stage .u { font-size:0.9rem; font-weight:600; }
   .now-meta { margin:0.3rem 0 0; font-size:0.82rem; color:var(--muted); }
   .stages { margin:0.6rem 0 0; font-size:0.9rem; }
 ${WATER_STATE_CSS}

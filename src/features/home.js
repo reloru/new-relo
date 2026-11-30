@@ -372,10 +372,10 @@ ${JSONLD_SITE}
   .hub-hero .hero-icon { border-radius:12px; background:rgba(255,255,255,0.12); flex:none; }
   .hub-hero-now { flex:1 1 auto; min-width:0; }
   .hub-temp { margin:0; font-size:3rem; font-weight:800; line-height:1; }
-  .hub-temp span { font-size:1.1rem; font-weight:600; vertical-align:super; opacity:0.85; }
+  .hub-temp span { font-size:1.1rem; font-weight:600; vertical-align:super; }
   .hub-cond { margin:0.2rem 0 0; font-size:1.15rem; font-weight:600; }
-  .hub-hero-meta { margin:0.3rem 0 0; font-size:0.85rem; opacity:0.85; }
-  .hub-eyebrow { margin:0 0 0.2rem; font-size:0.72rem; font-weight:700; letter-spacing:0.05em; text-transform:uppercase; opacity:0.85; }
+  .hub-hero-meta { margin:0.3rem 0 0; font-size:0.85rem; }
+  .hub-eyebrow { margin:0 0 0.2rem; font-size:0.72rem; font-weight:700; letter-spacing:0.05em; text-transform:uppercase; }
   .hub-cta { flex:none; background:rgba(255,255,255,0.16); color:#fff; text-decoration:none; font-weight:700; padding:0.5rem 0.9rem; border-radius:10px; white-space:nowrap; }
   .hub-cta:hover { background:rgba(255,255,255,0.28); }
   .hub-grid { display:grid; gap:0.8rem; grid-template-columns:repeat(auto-fill,minmax(240px,1fr)); margin-top:1rem; }
@@ -406,7 +406,7 @@ ${JSONLD_SITE}
   .glance-source { margin:0.6rem 0 0; font-size:0.72rem; line-height:1.35; color:var(--muted); }
   .muted { color:var(--muted); font-style:italic; }
   .hub-cond-inline { font-size:1.15rem; font-weight:600; vertical-align:baseline; margin-left:0.3rem; }
-  .hub-line { margin:0.22rem 0 0; font-size:0.95rem; opacity:0.95; }
+  .hub-line { margin:0.22rem 0 0; font-size:0.95rem; }
   .hub-summary { margin:0.7rem 0 0; color:var(--muted); font-size:0.95rem; }
   ${ALERT_BANNER_CSS}
   .tropics-banner { display:block; background:linear-gradient(135deg,#6f1fa0,#8e2ec2); color:#fff; text-decoration:none; border-radius:12px; padding:0.85rem 1.05rem; margin-top:0.8rem; }
@@ -415,12 +415,12 @@ ${JSONLD_SITE}
      quieter than the purple named-storm banner, because it is quieter news. */
   .tropics-banner.tropics-watch { background:linear-gradient(135deg,#8a4a00,#a86412); }
   .tb-title { margin:0; font-weight:800; font-size:1.05rem; }
-  .tb-detail { margin:0.35rem 0 0; font-size:0.9rem; opacity:0.95; }
+  .tb-detail { margin:0.35rem 0 0; font-size:0.9rem; }
   .tb-link { margin:0.45rem 0 0; font-size:0.88rem; font-weight:700; }
   .burnban-banner { display:block; background:linear-gradient(135deg,#b3400d,#c15416); color:#fff; text-decoration:none; border-radius:12px; padding:0.85rem 1.05rem; margin-top:0.8rem; }
   .burnban-banner:hover .bb-link { text-decoration:underline; }
   .bb-title { margin:0; font-weight:800; font-size:1.05rem; }
-  .bb-detail { margin:0.35rem 0 0; font-size:0.9rem; opacity:0.95; }
+  .bb-detail { margin:0.35rem 0 0; font-size:0.9rem; }
   .bb-link { margin:0.45rem 0 0; font-size:0.88rem; font-weight:700; }
   .about { margin-top:0.45rem; font-size:0.85rem; }
   .about summary { cursor:pointer; color:var(--link); }

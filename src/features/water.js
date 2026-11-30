@@ -281,7 +281,7 @@ ${JSONLD_SITE}
   .status { display:flex; align-items:center; gap:1rem; border-radius:16px; padding:1.2rem 1.4rem; margin-top:0.8rem; color:#fff; }
   .status-icon { font-size:2.4rem; line-height:1; flex:none; }
   .status-title { margin:0; font-size:1.5rem; font-weight:800; line-height:1.1; }
-  .status-sub { margin:0.35rem 0 0; font-size:0.98rem; opacity:0.95; }
+  .status-sub { margin:0.35rem 0 0; font-size:0.98rem; }
   .status-ok { background:linear-gradient(135deg,#15693a,#1e8649); }
   .status-alert { background:linear-gradient(135deg,#a3271b,#d44230); }
   .gauges { display:grid; gap:0.7rem; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); margin-top:1rem; }
@@ -291,7 +291,7 @@ ${JSONLD_SITE}
   .gauge-head a { color:var(--ink); text-decoration:none; }
   .gauge-head a:hover { text-decoration:underline; }
   .gauge-stage { margin:0.5rem 0 0; font-size:1.9rem; font-weight:800; line-height:1; }
-  .gauge-stage .u { font-size:0.9rem; font-weight:600; opacity:0.7; }
+  .gauge-stage .u { font-size:0.9rem; font-weight:600; }
   .gauge-flow { font-size:0.85rem; font-weight:600; color:var(--muted); }
   .gauge-meta { margin:0.3rem 0 0; font-size:0.82rem; color:var(--muted); }
   .gauge-th { margin:0.4rem 0 0; font-size:0.78rem; color:var(--muted); }

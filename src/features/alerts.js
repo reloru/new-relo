@@ -108,7 +108,7 @@ export const ALERT_BANNER_CSS = `
   .alert-banner:hover .ab-link { text-decoration:underline; }
   .ab-title { margin:0; font-weight:800; font-size:1.05rem; }
   .ab-types { margin:0.3rem 0 0; padding-left:1.15rem; font-size:0.9rem; }
-  .ab-headline { margin:0.35rem 0 0; font-size:0.9rem; opacity:0.95; }
+  .ab-headline { margin:0.35rem 0 0; font-size:0.9rem; }
   .ab-link { margin:0.45rem 0 0; font-size:0.88rem; font-weight:700; }
 `;
 
@@ -174,7 +174,7 @@ ${JSONLD_SITE}
   .status { display:flex; align-items:center; gap:1rem; border-radius:16px; padding:1.4rem 1.5rem; margin-top:0.8rem; }
   .status-icon { font-size:2.6rem; line-height:1; flex:none; }
   .status-title { margin:0; font-size:1.7rem; font-weight:800; line-height:1.1; }
-  .status-sub { margin:0.35rem 0 0; font-size:1rem; opacity:0.95; }
+  .status-sub { margin:0.35rem 0 0; font-size:1rem; }
   .status-ok { background:linear-gradient(135deg,#15693a,#1e8649); color:#fff; }
   .status-alert { background:linear-gradient(135deg,#a3271b,#d44230); color:#fff; }
 

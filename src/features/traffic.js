@@ -325,7 +325,7 @@ ${JSONLD_SITE}
   .status { display:flex; align-items:center; gap:1rem; border-radius:16px; padding:1.2rem 1.4rem; margin-top:0.8rem; color:#fff; }
   .status-icon { font-size:2.4rem; line-height:1; flex:none; }
   .status-title { margin:0; font-size:1.5rem; font-weight:800; line-height:1.1; }
-  .status-sub { margin:0.35rem 0 0; font-size:0.98rem; opacity:0.95; }
+  .status-sub { margin:0.35rem 0 0; font-size:0.98rem; }
   .status-ok { background:linear-gradient(135deg,#15693a,#1e8649); }
   .status-inc { background:linear-gradient(135deg,#8a6400,#956f00); }
   .incs { display:grid; gap:0.7rem; grid-template-columns:repeat(auto-fill,minmax(280px,1fr)); margin-top:1rem; }

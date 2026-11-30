@@ -160,6 +160,53 @@ const lowFills = fills.filter(([, , stop]) => ratio(WHITE, stop) < AA_TEXT);
 check(`${fills.length} fill stops under white text are AA`, lowFills.length === 0,
   lowFills.map(([w, s, stop]) => `${w}  ${s}  ${stop} = ${ratio(WHITE, stop).toFixed(2)}:1`).join("\n          "));
 
+// --- Faded text -----------------------------------------------------------
+//
+// `opacity` and an rgba() text colour blend the text into whatever is behind
+// it, so a colour that measures AA above stops being AA on the page. Until
+// 2026-11-30 white at opacity 0.95 sat on the status panels at 4.24-4.39:1
+// and the muted notes at 0.85-0.9 at 3.98:1, and nothing here saw it. Every
+// declaration that fades something is listed below: text is measured as
+// blended against the surface it sits on, and the rest says why it is exempt.
+// A new fade fails until it is listed.
+console.log("\nFaded text — opacity and rgba() text colours:\n");
+
+const blend = (alpha, fg, bg) => {
+  const c = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const [f, b] = [c(fg), c(bg)];
+  return "#" + f.map((v, i) => Math.round(alpha * v + (1 - alpha) * b[i]).toString(16).padStart(2, "0")).join("");
+};
+const FADES = {
+  ".topbar nav a": { text: true, fg: WHITE, bg: light["--blue"] },
+  ".nav-links a": { text: true, fg: WHITE, bg: light["--blue"] },
+  ".nav-menu[open] .nav-links .nav-group-label": { text: true, fg: WHITE, bg: light["--blue"] },
+  ".nav-menu summary": { exempt: "the menu button's glyph: a symbol, non-text (3:1), white on navy" },
+  ".push-btn:disabled": { exempt: "a disabled control (WCAG 1.4.3 exempts inactive UI)" },
+  ".news-blocked": { exempt: "an item hidden from the public page, shown faded on the admin view only" },
+};
+const fades = [];
+for (const file of sources) {
+  const text = readFileSync(`src/${file}`, "utf8");
+  for (const [, rawSel, body] of text.matchAll(/([^{}@;]+?)\s*\{([^{}]*)\}/g)) {
+    const selector = rawSel.trim().split("\n").pop().trim();
+    const op = body.match(/(?<![-a-z])opacity\s*:\s*(0?\.\d+|0)\b/);
+    const rgba = body.match(/(?<![-a-z])color\s*:\s*rgba\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*(0?\.\d+)\s*\)/);
+    if (op) fades.push({ file, selector, alpha: Number(op[1]) });
+    if (rgba) fades.push({ file, selector, alpha: Number(rgba[4]) });
+  }
+}
+check("fades found (the scan is not vacuous)", fades.length >= 4, `found ${fades.length}`);
+for (const f of fades) {
+  const known = FADES[f.selector];
+  if (!known) {
+    check(`${f.file}: ${f.selector} fades to ${f.alpha} and is not listed in FADES`, false, "measure it against its surface and list it, or drop the fade");
+    continue;
+  }
+  if (known.exempt) continue;
+  const r = ratio(blend(f.alpha, known.fg, known.bg), known.bg);
+  check(`${f.selector} at ${f.alpha} on ${known.bg} is AA text`, r >= AA_TEXT, `${r.toFixed(2)}:1 (needs ${AA_TEXT})`);
+}
+
 // Pollen category names are coloured TEXT on --card, in both themes, and at
 // 1.35rem/800 they are large text (3:1).
 const pollenText = readFileSync("src/features/pollen.js", "utf8");

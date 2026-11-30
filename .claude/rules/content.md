@@ -51,6 +51,10 @@ flatten the site again without asking.
   white text and does not flip between themes. White text on any fill must
   clear 4.5:1 at every gradient stop; badge bases use `#5b6470`.
   `test-contrast` measures the real rules.
+- Don't fade text with `opacity` or an `rgba()` colour: the stops are tuned
+  for solid white and fade below AA. `test-contrast` fails any fade not
+  listed in its `FADES` table, which measures each text fade against its
+  surface (only the navy nav passes) and names why the rest are exempt.
 - Flood-category colours are `WATER_STATE_CSS` in `src/features/water.js`,
   shared by `/water` and the gauge pages.
 - A symbol or emoji is decoration only and sits in a

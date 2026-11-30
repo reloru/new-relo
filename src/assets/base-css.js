@@ -62,7 +62,7 @@ export const BASE_CSS = `
     .nav-links a { opacity:0.92; white-space:nowrap; padding:0.35rem 0; }
     .nav-links a:hover, .nav-links a[aria-current="page"] { opacity:1; text-decoration:underline; }
     .nav-menu[open] .nav-links a.m-only { display:block; }
-    .nav-menu[open] .nav-links .nav-group-label { display:block; font-size:0.66rem; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; color:rgba(255,255,255,0.5); margin:0.55rem 0 0.05rem; padding-top:0.5rem; border-top:1px solid rgba(255,255,255,0.14); }
+    .nav-menu[open] .nav-links .nav-group-label { display:block; font-size:0.66rem; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; color:rgba(255,255,255,0.65); margin:0.55rem 0 0.05rem; padding-top:0.5rem; border-top:1px solid rgba(255,255,255,0.14); }
   }
   main { max-width:920px; margin:0 auto; padding:1rem; }
   /* Every in-content link, including the ones no page styles explicitly — those
@@ -77,7 +77,7 @@ export const BASE_CSS = `
   footer a { color:inherit; }
   .footer-links { display:flex; flex-wrap:wrap; justify-content:center; gap:0.3rem 0.75rem; margin-top:0.5rem; }
   .footer-disclaimer { margin-top:0.5rem; font-size:0.75rem; }
-  .nws-note { font-size:0.85rem; opacity:0.9; }
+  .nws-note { font-size:0.85rem; }
   /* linkRow() in chrome.js: links to other pages as separate buttons, 44px tall
      for a thumb. */
   .link-row { display:flex; flex-wrap:wrap; gap:0.5rem; margin:1rem 0 0; }

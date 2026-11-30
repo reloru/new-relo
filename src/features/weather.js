@@ -300,14 +300,14 @@ ${JSONLD_SITE}
   .hero { background:linear-gradient(135deg,var(--blue),var(--btn)); color:#fff; border-radius:16px; padding:1rem 1.2rem 1.1rem; margin-top:0.5rem; }
   .hero-head { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:baseline; gap:0.1rem 1rem; }
   .hero-h1 { margin:0; font-size:1.05rem; font-weight:700; letter-spacing:0.01em; }
-  .hero-upd { margin:0; font-size:0.85rem; opacity:0.9; }
+  .hero-upd { margin:0; font-size:0.85rem; }
   .hero-body { display:flex; flex-wrap:wrap; align-items:center; gap:0.5rem 1rem; margin-top:0.6rem; }
   .hero-icon { border-radius:12px; background:rgba(255,255,255,0.12); flex:none; width:72px; height:72px; }
   .hero-temp { margin:0; font-size:3.4rem; font-weight:800; line-height:1; flex:none; }
-  .hero-temp span { font-size:1.2rem; font-weight:600; vertical-align:super; opacity:0.85; }
+  .hero-temp span { font-size:1.2rem; font-weight:600; vertical-align:super; }
   .hero-side { flex:1 1 12rem; min-width:0; }
   .hero-cond { margin:0; font-size:1.15rem; font-weight:700; line-height:1.25; }
-  .hero-line { margin:0.15rem 0 0; font-size:0.95rem; opacity:0.92; }
+  .hero-line { margin:0.15rem 0 0; font-size:0.95rem; }
   .hero-line .hl { white-space:nowrap; margin-right:0.7rem; }
   .lead { margin:0.8rem 0 0; color:var(--muted); }
 
