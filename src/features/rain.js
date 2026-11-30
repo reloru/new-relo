@@ -102,7 +102,11 @@ export async function loadRain(env) {
     const [h, d, td] = await Promise.all([
       rows(env.DB, "SELECT SUM(inches) AS s, COUNT(*) AS n, SUM(approval IS NULL OR approval <> 'Approved') AS prov FROM rain_readings WHERE station = ? AND at > ? AND at <= ?", s, new Date(t - 3600e3).toISOString(), last),
       rows(env.DB, "SELECT SUM(inches) AS s, COUNT(*) AS n, SUM(approval IS NULL OR approval <> 'Approved') AS prov FROM rain_readings WHERE station = ? AND at > ? AND at <= ?", s, new Date(t - 86400e3).toISOString(), last),
-      rows(env.DB, "SELECT SUM(inches) AS s, COUNT(*) AS n, SUM(approval IS NULL OR approval <> 'Approved') AS prov FROM rain_readings WHERE station = ? AND day = ?", s, todayDay),
+      // Today by instant range, which the primary key (station, at) serves.
+      // `day = ?` made D1 read the whole table on every request (2026-11-30
+      // audit, PERF-1). The reading stamped midnight closes the day before
+      // (rainDay()), so the range opens just after it.
+      rows(env.DB, "SELECT SUM(inches) AS s, COUNT(*) AS n, SUM(approval IS NULL OR approval <> 'Approved') AS prov FROM rain_readings WHERE station = ? AND at > ? AND at <= ?", s, new Date(ctMidnight(todayDay)).toISOString(), last),
     ]);
     window = { hour: h[0], day: d[0], today: td[0], todayDay };
   }
@@ -210,7 +214,18 @@ const hourText = (d, lang) => (d.window.hour && d.window.hour.n ? inch(d.window.
 // incomplete; the day in progress is "so far" while it has every reading due.
 const dayFlag = (r, lang) => (!r.n ? T(lang, "(no readings)", "(sin lecturas)") : r.incomplete ? T(lang, "(incomplete)", "(incompleto)") : r.today ? T(lang, "(so far)", "(hasta ahora)") : "");
 const dayValue = (r) => (r.n ? inch(r.total) : "—");
-const yearLabel = (y, lang) => (y.current ? T(lang, `${y.year} so far`, `${y.year} hasta ahora`) : y.year);
+// A year or month the record does not fully cover is labelled by its span, so
+// a first year of 63 days does not read as a drought year.
+const fromText = (day, lang) => new Date(`${day}T12:00:00Z`).toLocaleDateString(loc(lang), { timeZone: "UTC", month: lang === "es" ? "long" : "short", day: "numeric" });
+const startsIn = (since, prefix, first) => !!since && since.startsWith(prefix) && since > first;
+function yearLabel(y, since, lang) {
+  if (startsIn(since, y.year, `${y.year}-01-01`)) {
+    const from = fromText(since, lang);
+    return y.current ? T(lang, `${y.year} (from ${from}, so far)`, `${y.year} (desde el ${from}, hasta ahora)`) : T(lang, `${y.year} (from ${from})`, `${y.year} (desde el ${from})`);
+  }
+  return y.current ? T(lang, `${y.year} so far`, `${y.year} hasta ahora`) : y.year;
+}
+const monthLabel = (m, since, lang) => (startsIn(since, m, `${m}-01`) ? T(lang, `${monthText(m, lang)} (from ${fromText(since, lang)})`, `${monthText(m, lang)} (desde el ${fromText(since, lang)})`) : monthText(m, lang));
 
 // --- HTML ---------------------------------------------------------------------
 
@@ -299,7 +314,7 @@ ${week.map((r) => `      <li><span class="d"><time datetime="${esc(r.day)}">${es
   <div class="tbl-wrap"><table class="tbl">
     <thead><tr><th>${T(lang, "Year", "Año")}</th><th>${T(lang, "Total", "Total")}</th><th>${T(lang, "Rain days", "Días de lluvia")}</th><th>${T(lang, "Days recorded", "Días registrados")}</th></tr></thead>
     <tbody>
-${d.years.map((y) => `      <tr><td>${esc(yearLabel(y, lang))}</td><td class="num">${esc(inch(y.total))}</td><td class="num">${esc(y.rainDays)}</td><td class="num">${esc(`${y.days} / ${y.span}`)}${y.missing ? ` <span class="inc">${esc(T(lang, `(${y.missing} incomplete)`, `(${y.missing} incompletos)`))}</span>` : ""}</td></tr>`).join("\n")}
+${d.years.map((y) => `      <tr><td>${esc(yearLabel(y, d.since, lang))}</td><td class="num">${esc(inch(y.total))}</td><td class="num">${esc(y.rainDays)}</td><td class="num">${esc(`${y.days} / ${y.span}`)}${y.missing ? ` <span class="inc">${esc(T(lang, `(${y.missing} incomplete)`, `(${y.missing} incompletos)`))}</span>` : ""}</td></tr>`).join("\n")}
     </tbody>
   </table></div>`
       : ""
@@ -311,7 +326,7 @@ ${d.years.map((y) => `      <tr><td>${esc(yearLabel(y, lang))}</td><td class="nu
       ? `<div class="tbl-wrap"><table class="tbl">
     <thead><tr><th>${T(lang, "Month", "Mes")}</th><th>${T(lang, "Total", "Total")}</th><th>${T(lang, "Rain days", "Días de lluvia")}</th><th>${T(lang, "Wettest day", "Día más lluvioso")}</th><th>${T(lang, "Days recorded", "Días registrados")}</th></tr></thead>
     <tbody>
-${d.months.map((m) => `      <tr><td>${esc(monthText(m.month, lang))}</td><td class="num">${esc(inch(m.total))}</td><td class="num">${esc(m.rainDays)}</td><td class="num">${esc(inch(m.wettest))}</td><td class="num">${esc(`${m.days} / ${daysInMonth(m.month)}`)}${m.missing ? ` <span class="inc">${esc(T(lang, `(${m.missing} incomplete)`, `(${m.missing} incompletos)`))}</span>` : ""}</td></tr>`).join("\n")}
+${d.months.map((m) => `      <tr><td>${esc(monthLabel(m.month, d.since, lang))}</td><td class="num">${esc(inch(m.total))}</td><td class="num">${esc(m.rainDays)}</td><td class="num">${esc(inch(m.wettest))}</td><td class="num">${esc(`${m.days} / ${daysInMonth(m.month)}`)}${m.missing ? ` <span class="inc">${esc(T(lang, `(${m.missing} incomplete)`, `(${m.missing} incompletos)`))}</span>` : ""}</td></tr>`).join("\n")}
     </tbody>
   </table></div>`
       : `<p class="none">${T(lang, "No readings recorded yet.", "Aún no hay lecturas registradas.")}</p>`
@@ -367,12 +382,12 @@ export function rainMarkdown(d, lang) {
   const inc = (r) => (dayFlag(r, lang) ? ` ${dayFlag(r, lang)}` : "");
   if (d.years.length) {
     out.push(`## ${T(lang, "Rain by year", "Lluvia por año")}`, "", `| ${T(lang, "Year", "Año")} | ${T(lang, "Total", "Total")} | ${T(lang, "Rain days", "Días de lluvia")} | ${T(lang, "Days recorded", "Días registrados")} |`, "|---|---|---|---|");
-    for (const y of d.years) out.push(`| ${yearLabel(y, lang)} | ${inch(y.total)} | ${y.rainDays} | ${y.days} / ${y.span}${y.missing ? ` (${y.missing} ${T(lang, "incomplete", "incompletos")})` : ""} |`);
+    for (const y of d.years) out.push(`| ${yearLabel(y, d.since, lang)} | ${inch(y.total)} | ${y.rainDays} | ${y.days} / ${y.span}${y.missing ? ` (${y.missing} ${T(lang, "incomplete", "incompletos")})` : ""} |`);
     out.push("");
   }
   if (d.months.length) {
     out.push(`## ${T(lang, "Rain by month", "Lluvia por mes")}`, "", `| ${T(lang, "Month", "Mes")} | ${T(lang, "Total", "Total")} | ${T(lang, "Rain days", "Días de lluvia")} | ${T(lang, "Wettest day", "Día más lluvioso")} | ${T(lang, "Days recorded", "Días registrados")} |`, "|---|---|---|---|---|");
-    for (const m of d.months) out.push(`| ${monthText(m.month, lang)} | ${inch(m.total)} | ${m.rainDays} | ${inch(m.wettest)} | ${m.days} / ${daysInMonth(m.month)}${m.missing ? ` (${m.missing} ${T(lang, "incomplete", "incompletos")})` : ""} |`);
+    for (const m of d.months) out.push(`| ${monthLabel(m.month, d.since, lang)} | ${inch(m.total)} | ${m.rainDays} | ${inch(m.wettest)} | ${m.days} / ${daysInMonth(m.month)}${m.missing ? ` (${m.missing} ${T(lang, "incomplete", "incompletos")})` : ""} |`);
     out.push("");
   }
   if (d.wettest.length) {
