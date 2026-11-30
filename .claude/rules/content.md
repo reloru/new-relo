@@ -65,6 +65,10 @@ flatten the site again without asking.
   `<span aria-hidden="true">` (the status panels' `.status-icon`, the menu
   button, the banner titles). The words beside it carry the meaning.
   `test-wording` refuses a symbol anywhere else in a page's text.
+- A box that scrolls sideways (a wide table, the hourly strip) opens with
+  `scrollBox(label)` from `src/chrome.js`: focusable, a region, named, so a
+  keyboard can scroll it. `test-layout` fails one that scrolls at 320 px
+  without taking focus.
 - Desktop nav depends on
   `.nav-menu::details-content { content-visibility: visible }`; removing it
   hides the desktop links. Above 920 px the same box also needs

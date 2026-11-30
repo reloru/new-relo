@@ -132,6 +132,22 @@ curl -s "$BASE$p" | wc -c    # content pages are >2KB; a bare error page is far 
 - `vary: Accept`
 - `link:` (advertises the markdown alternate, sitemap, api-catalog, ai-catalog, openapi)
 
+And confirm the edge adds nothing the Worker did not send. Since 2026-11-30
+the zone has Network Error Logging, Speed Brain and the three HTML rewriters
+off (`docs/ops/cloudflare-zone.md`), so these must print nothing:
+
+```bash
+curl -s -A "$UA" -D - -o /dev/null "$BASE/" | tr -d '\r' | grep -i -E '^(nel|report-to|speculation-rules):'
+```
+
+After any zone change, also compare one page's bytes for a browser and for
+the bot (this one request counts as a browser visit):
+
+```bash
+BUA='Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1'
+cmp <(curl -s -A "$UA" -H 'Accept: text/html' "$BASE/contact") <(curl -s -A "$BUA" -H 'Accept: text/html' "$BASE/contact") && echo identical
+```
+
 ## 3. Canonicalization — ONE hop each
 Without following redirects (`curl -sI`), each variant must `301` straight to the
 apex `https://crosbynews.com/...` (query string preserved) in a single hop. Read
