@@ -83,7 +83,18 @@ The script holds all the filtering logic (plus the Workers AI layer below):
   crime reports citing a past date, next-year announcements,
   retrospectives, and policy stories that merely mention a date are all
   spared)
-- aggressive fuzzy de-dup (Jaccard > 0.35)
+- one item per story (`dedupeStories()`): two headlines are one story when
+  their signatures' Jaccard is over 0.35, or, published within three days of
+  each other, they share at least two story words and at least half of the
+  shorter headline's (overlap coefficient). A rewrite site's longer headline
+  dilutes Jaccard below the cut: ABC13's and Hoodline's garage-fire headlines
+  scored 0.29 but overlap 4 of 7. Of one story, the first in feed order is
+  kept unless a later copy is from a first-hand outlet (`FIRST_HAND`: KHOU,
+  ABC13, Click2Houston/KPRC, Houston Chronicle, Baytown Sun, Community Impact,
+  FOX 26) and the kept one is not. Added 2026-11-30 (audit DATA-2), when one
+  snapshot listed five stories as eight. `gunfire`, `gunshot` and
+  `shots fired` became crime words then too: KHOU's road-rage headline had
+  been filed as community news above the bond election.
 
 Incidents are capped at `MAX_INCIDENTS` (3) AND limited to one per (tier,
 crime "family") — `crimeFamily()`: violence > vehicle > hazard > other; tier:
@@ -131,7 +142,7 @@ output tokens are free.
   safeguards as `stalePastEvent()`, which still runs first.
 
 The AI pass runs after the freshness/regex-stale gates and **before** de-dup, so a
-vetoed index page cannot suppress a real story via the Jaccard check.
+vetoed index page cannot suppress a real story through the de-dup.
 
 **Failure behaviour.** Any HTTP error, timeout (20 s), retry-exhausted 429/5xx or
 malformed answer yields "no verdict" for that headline, and the regex result
