@@ -572,6 +572,118 @@ CODE (bugs found by reading).
   test that asserts the query's plan (`EXPLAIN QUERY PLAN` works on the
   SQLite the tests already use).
 
+### SEC-3 (Medium): the deploy job runs a floating Wrangler and floating Action tags beside the deploy token
+
+- **Evidence.** `.github/workflows/deploy.yml`: the `deploy` job runs
+  `cloudflare/wrangler-action@v4` twice with `wranglerVersion: "4"` and
+  `CLOUDFLARE_API_TOKEN`, after `actions/checkout@v7`, and has no `npm ci`
+  step. So it installs the newest Wrangler 4.x at deploy time (4.169.1 on
+  `npm view` today), not the lockfile's 4.156.0 that the "Build check
+  (dry-run)" job tested. All four Actions (`actions/checkout@v7`,
+  `actions/setup-node@v7`, `cloudflare/wrangler-action@v4`,
+  `anthropics/claude-code-action@v1`) are referenced by moving tags.
+  `docs/ops/github-security.md:23-26` states the threat model as "supply-chain
+  compromise of the deploy token" and says "the three floating Action tags
+  matter as much as npm — same job, same secrets", and that how the action
+  installs Wrangler "is not established here".
+- **Why it matters.** A compromised Wrangler release or retagged Action
+  executes with the token that can rewrite the site, and the version that
+  deploys is not the version CI checked.
+- **Fix.** Set `wranglerVersion` to the exact lockfile version (and keep
+  them in step: a check in "Syntax check" that compares
+  `deploy.yml`'s `wranglerVersion` with `package-lock.json` is a few lines of
+  Node). Pin each Action to a full commit SHA with the tag as a comment;
+  `.github/dependabot.yml` already updates `github-actions` monthly and keeps
+  SHA pins current. Update `docs/ops/github-security.md` and
+  `docs/ops/ci-cd.md` ("`wranglerVersion` pin"). Do not rename the two
+  required jobs.
+
+### SEC-4 (Low): the Web Push subscription store has no bound
+
+- **Evidence (`src/router.js:444-458`, `src/push.js`).** `POST
+  /api/push/subscribe` takes any JSON whose `endpoint` passes
+  `pushEndpointAllowed()` and stores `{endpoint, keys, added}` under
+  `push:<hash>`. Three gaps:
+  - `keys` is stored as sent, with no shape or size check, and is never
+    used: the design sends an empty wake-up (`src/push.js:1-7`, `sendPush`
+    posts no body).
+  - The allowlist accepts any host under `googleapis.com`
+    (`src/push.js:32`), not only Firebase's push host.
+  - `pushSevereAlerts()` reads one `list({ prefix: "push:" })` page with no
+    cursor (`src/push.js:121`), so past 1,000 subscriptions the rest are
+    never notified; fake entries would crowd out real ones. There is no
+    rate limit on the route (the zone's only rate-limit rule covers `/mcp`).
+  KV holds four subscriptions today, so nothing is wrong yet.
+- **Why it matters.** It is the only public route that writes to KV, and
+  the feature is for tornado and flash-flood warnings.
+- **Fix.** Store only `endpoint` and `added` (drop `keys`, or validate it as
+  two short base64url strings); narrow the Google pattern to
+  `fcm.googleapis.com`; page through `list()` with its cursor; and add
+  `/api/push/subscribe` to the existing zone rate-limit rule's expression
+  (one rule can match both paths). Pin the allowlist and the paging in a
+  test.
+
+### API-3 (Low): `/api/*` ETags come from the feed's `updated` stamp, not the body
+
+- **Evidence.** `src/router.js:832-860`: the ETag seed for `/api/weather` is
+  `${updated}|${ctDate()}`; most other routes use `updated` alone. The
+  `/api/weather` body includes `current`, chosen by the clock from the
+  hourly periods (`currentHourly()`), and the current-hour UV. Pages
+  (`.claude/rules/content.md`: "ETags are a digest of the bytes") and the
+  discovery documents (`bodyEtag()`, `src/router.js:811`) hash the bytes.
+- **Why it matters.** When NWS is down, the cron keeps the last good
+  snapshot and `updated` stops moving, so a client revalidating with
+  `If-None-Match` is told 304 for hours while `current` has moved on. A
+  deploy that changes the response shape also keeps old ETags until the
+  next tick.
+- **Fix.** Hash the serialized body with `bodyEtag()` for every `/api/*`
+  route (about 15 KB of SHA-1 per request), and extend `test-freshness`,
+  which already tests "a 304 only for matching bytes" for pages.
+
+### CI-4 (Low): scheduled workflows run hours late, and one News fallback slot a day is dropped
+
+- **Evidence (Actions API, last runs).** `pollen-watch.yml` is scheduled
+  `0 17 * * 1-5` and its comment says "noon CDT / 11am CST"; its last ten
+  runs started between 22:17 and 03:06 UTC, 5–10 hours late.
+  `news-fallback.yml` is scheduled three times a day (`17 9,15,21 * * *`)
+  and ran eight times in four days (about 02:00–03:40 and 17:30–19:00 UTC),
+  so one slot a day never ran and the others were 3–6 hours late. All runs
+  succeeded.
+- **Why it matters.** Both are backstops, so lateness is tolerable; but the
+  timing the comments and `docs/pages/pollen.md` reason from does not hold.
+  GitHub documents that scheduled runs are delayed under load, worst at the
+  top of the hour, and may be dropped.
+- **Fix.** Move Pollen watch off minute 0 (for example `23 17 * * 1-5`),
+  and correct both workflows' comments to say runs can be hours late. If the
+  news fallback's timing matters, the Worker's own cron can check the news
+  snapshot's age and record it on `/api/health` instead.
+
+### CI-5 (Low): `pollen-watch.yml` puts a value read from the live site into a shell line
+
+- **Evidence.** The "Report result" step interpolates
+  `${{ steps.compare.outputs.served }}` and `…advertised` directly into
+  `run:` (`.github/workflows/pollen-watch.yml`, last step). `advertised` is
+  rebuilt from digits by `.github/scripts/pollen-watch.mjs:102-107`, so it is
+  safe; `served` is `countDate` from `https://crosbynews.com/api/pollen`
+  printed unchecked (`:147`, `:159`), into both `$GITHUB_OUTPUT` and that
+  shell line. The step before it already passes the same values through
+  `env:`.
+- **Why it matters.** Only someone who controls the site's API response
+  could use it, so this is hardening. It is the pattern GitHub's hardening
+  guide warns about, in a job holding `issues: write`.
+- **Fix.** Validate `served` against `^\d{4}-\d{2}-\d{2}$` (else `none`) in
+  the script, and read both values from `env:` in "Report result".
+
+### DOC-1 (Low): two docs still describe the burn-ban refresh as every four hours
+
+- **Evidence.** `README.md:148` lists "the burn-ban status (~4h)" among the
+  slower cadences, and `docs/pages/burnban.md:275` says an entry is refreshed
+  "instead of waiting out the 4-hour gate". `src/cron.js:14-16` says the
+  gate was removed on 2026-11-16 (burnban runs every tick), `/burn-ban` says
+  "rechecked every 15 minutes", and `docs/pages/burnban.md:155` and the
+  `/kv` skill agree with the code.
+- **Fix.** Correct both lines in the PR that touches either file.
+
 ### CI-3 (Low): Wrangler is 13 minor versions behind
 
 - **Evidence.** `package-lock.json` pins `wrangler` 4.156.0; `npm outdated`
@@ -828,6 +940,37 @@ Times are UTC, with Central in brackets where it matters.
   usage shards (the cron writes roughly 670 a day); KV writes are the first
   line that would reach its allowance if MCP traffic grew about ninefold.
   The D1 reads led to PERF-1.
+- **08:34–08:40 Phase 9, code review**, targeted at what the earlier phases
+  pointed to and at the standing risks:
+  - SQL: every statement uses `prepare().bind()`; the only interpolated
+    fragments are constants (`DAILY` in `rain.js`, a fixed county list sent
+    to ArcGIS in `burnban.js:51`). No injection path.
+  - Escaping: every upstream field traced into HTML goes through `esc()`
+    (alert description and instruction through `nl2br()`, which escapes
+    first, `src/lib/format.js:15`); the unescaped interpolations grep finds
+    are in Markdown renderers, where the existing `decodeEntities()` and
+    `safeAreaName()` guards apply.
+  - Admin routes: constant-time compare (`src/features/news.js:60`), inert
+    without the secret (503), 401 otherwise, `no-store` on the reports.
+  - Proxies: `/icons/*` reaches only `api.weather.gov/icons/…` (the URL
+    parser resolves dot segments before the prefix check) and maps upstream
+    4xx to 404; `/radar-image` fetches two fixed files. Neither is an open
+    proxy.
+  - Push: SEC-4. ETags: API-3.
+- **08:40–08:44 Phase 10, docs.** Every public route has a doc under
+  `docs/endpoints/` (including the hidden `.well-known/` folder). The `/kv`
+  skill's key list matches production. Stale: DOC-1, and `CLAUDE.md`'s
+  "pure Node" line (CI-1). The other docs a fix must touch are named in each
+  finding.
+- **08:44–08:50 Phase 11, repository and CI.** The last 100 workflow runs
+  all succeeded (CI/Deploy 26, News fallback 21, Pollen watch 8, Claude 2,
+  CodeQL and AI scanning on each PR). Open code-scanning alerts: 0; open
+  Dependabot alerts: 0. Run timing: CI-4. `claude.yml` matches
+  `.claude/rules/ci.md` (`allowed_bots` is exactly `github-actions[bot]`, the
+  job `if:` admits a bot only on `issues`/`opened` with the `pollen-watch`
+  label). `${{ }}` in `run:` blocks: CI-5 (`news-fallback.yml` interpolates
+  only the dispatch boolean `inputs.force`, which needs write access to
+  set). Supply chain: SEC-3.
 
 ## Re-run commands
 
