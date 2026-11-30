@@ -11,7 +11,7 @@
 
 import { TZ } from "../config.js";
 import { T, esPath, canonicalFor, hreflangTags,
-         translateConditions, translatePeriodName, translateWind, translateDir } from "../i18n.js";
+         translateConditions, translatePeriodName, translateWind, translateDir, inEnglish } from "../i18n.js";
 import { esc, iconUrl, clockTime, fullTime, dayLabel, capFirst, dateStamp, clockStamp } from "../lib/format.js";
 import { pop, feelsLikeF, feelsLikeRawF, currentHourly } from "../lib/derived.js";
 import { BASE_CSS } from "../assets/base-css.js";
@@ -23,7 +23,7 @@ import { waterCatLabel, waterCatClass, WATER_FLOOD_CATS, WATER_CAT_ORDER } from 
 import { tropicsStormLine, tropicsDisturbanceLine, tropicsWatchPeak, tropicsWatchAreas } from "./tropics.js";
 import { alertsBanner, ALERT_BANNER_CSS, alertRank, alertSummaryLine } from "./alerts.js";
 import { newsList } from "./news.js";
-import { upcomingEvents, translateEvent } from "./calendar.js";
+import { upcomingEvents, translateEvent, eventTitleHtml } from "./calendar.js";
 
 // The root (/ and /es) is the "front page of Crosby": current conditions up
 // top (kept prominent so the root retains its weather relevance) plus at-a-
@@ -257,7 +257,7 @@ export function homeHtml(weather, water, news, cal, tropics, burnban, lang) {
   const popNow = now ? pop(now) : 0;
   const updatedLine = weather.updated ? `${T(lang, "Updated", "Actualizado")} ${dateStamp(weather.updated, lang)}` : "";
   const hero = now
-    ? `<section class="hub-hero">
+    ? `<div class="hub-hero">
       ${now.icon ? `<img class="hero-icon" src="${iconUrl(now.icon, "large")}" alt="${esc(translateConditions(now.shortForecast, lang))}" width="104" height="104" fetchpriority="high">` : ""}
       <div class="hub-hero-now">
         <p class="hub-eyebrow">${T(lang, "Currently in Crosby, Texas", "Actualmente en Crosby, Texas")}</p>
@@ -268,9 +268,9 @@ export function homeHtml(weather, water, news, cal, tropics, burnban, lang) {
         <p class="hub-hero-meta">${updatedLine}</p>
       </div>
       <a class="hub-cta" href="${wUrl}">${T(lang, "Seven-day forecast", "Pronóstico de siete días")}</a>
-    </section>
-    ${lead?.detailedForecast ? `<p class="hub-summary"><strong>${esc(translatePeriodName(lead.name, lang))}.</strong> ${esc(lead.detailedForecast)}</p>` : ""}`
-    : `<section class="hub-hero"><div class="hub-hero-now"><p class="hub-cond">${T(lang, "Live weather for Crosby, Texas", "Clima en vivo para Crosby, Texas")}</p><p class="hub-hero-meta">${T(lang, "Current conditions are not available right now.", "Las condiciones actuales no están disponibles en este momento.")}</p></div><a class="hub-cta" href="${wUrl}">${T(lang, "Seven-day forecast", "Pronóstico de siete días")}</a></section>`;
+    </div>
+    ${lead?.detailedForecast ? `<p class="hub-summary"><strong>${esc(translatePeriodName(lead.name, lang))}.</strong> ${inEnglish(lang, esc(lead.detailedForecast))}</p>` : ""}`
+    : `<div class="hub-hero"><div class="hub-hero-now"><p class="hub-cond">${T(lang, "Live weather for Crosby, Texas", "Clima en vivo para Crosby, Texas")}</p><p class="hub-hero-meta">${T(lang, "Current conditions are not available right now.", "Las condiciones actuales no están disponibles en este momento.")}</p></div><a class="hub-cta" href="${wUrl}">${T(lang, "Seven-day forecast", "Pronóstico de siete días")}</a></div>`;
 
   const dayPeek = (weather.periods ?? [])
     .slice(0, 2)
@@ -279,14 +279,14 @@ export function homeHtml(weather, water, news, cal, tropics, burnban, lang) {
   const ws = hubWaterSummary(water, lang);
   const newsItems = (news.items ?? []).filter((n) => !n.crime).slice(0, 3);
   const newsList = newsItems.length
-    ? newsItems.map((n) => `<li><a href="${esc(n.link)}" target="_blank" rel="noopener nofollow">${esc(n.title)}</a></li>`).join("")
+    ? newsItems.map((n) => `<li><a href="${esc(n.link)}" target="_blank" rel="noopener nofollow">${inEnglish(lang, esc(n.title))}</a></li>`).join("")
     : `<li class="muted">${T(lang, "No headlines in the last few days.", "Sin titulares en los últimos días.")}</li>`;
   const events = upcomingEvents(cal.events ?? []).slice(0, 3);
   const calList = events.length
     ? events
         .map((e) => {
           const when = new Date(e.start).toLocaleDateString(lang === "es" ? "es-MX" : "en-US", { timeZone: "UTC", month: "short", day: "numeric" });
-          return `<li><span class="pk-label">${esc(when)}</span><span class="pk-val">${esc(translateEvent(e.summary, lang))}</span></li>`;
+          return `<li><span class="pk-label">${esc(when)}</span><span class="pk-val">${eventTitleHtml(e.summary, lang)}</span></li>`;
         })
         .join("")
     : `<li class="muted">${T(lang, "The district has no upcoming events posted.", "El distrito no tiene eventos próximos publicados.")}</li>`;
@@ -372,10 +372,10 @@ ${JSONLD_SITE}
   .hub-hero .hero-icon { border-radius:12px; background:rgba(255,255,255,0.12); flex:none; }
   .hub-hero-now { flex:1 1 auto; min-width:0; }
   .hub-temp { margin:0; font-size:3rem; font-weight:800; line-height:1; }
-  .hub-temp span { font-size:1.1rem; font-weight:600; vertical-align:super; opacity:0.85; }
+  .hub-temp span { font-size:1.1rem; font-weight:600; vertical-align:super; }
   .hub-cond { margin:0.2rem 0 0; font-size:1.15rem; font-weight:600; }
-  .hub-hero-meta { margin:0.3rem 0 0; font-size:0.85rem; opacity:0.85; }
-  .hub-eyebrow { margin:0 0 0.2rem; font-size:0.72rem; font-weight:700; letter-spacing:0.05em; text-transform:uppercase; opacity:0.85; }
+  .hub-hero-meta { margin:0.3rem 0 0; font-size:0.85rem; }
+  .hub-eyebrow { margin:0 0 0.2rem; font-size:0.75rem; font-weight:700; letter-spacing:0.05em; text-transform:uppercase; }
   .hub-cta { flex:none; background:rgba(255,255,255,0.16); color:#fff; text-decoration:none; font-weight:700; padding:0.5rem 0.9rem; border-radius:10px; white-space:nowrap; }
   .hub-cta:hover { background:rgba(255,255,255,0.28); }
   .hub-grid { display:grid; gap:0.8rem; grid-template-columns:repeat(auto-fill,minmax(240px,1fr)); margin-top:1rem; }
@@ -402,11 +402,11 @@ ${JSONLD_SITE}
   .hub-water.w-major .hub-water-badge { background:#6f1fa0; }
   .hub-water-detail { margin:0; font-size:0.85rem; color:var(--muted); }
   .hub-stamp { margin:0.35rem 0 0; font-size:0.78rem; color:var(--muted); }
-  .glance-group { margin:0.75rem 0 0.15rem; font-size:0.72rem; font-weight:700; letter-spacing:0.04em; text-transform:uppercase; color:var(--muted); }
-  .glance-source { margin:0.6rem 0 0; font-size:0.72rem; line-height:1.35; color:var(--muted); }
+  .glance-group { margin:0.75rem 0 0.15rem; font-size:0.75rem; font-weight:700; letter-spacing:0.04em; text-transform:uppercase; color:var(--muted); }
+  .glance-source { margin:0.6rem 0 0; font-size:0.75rem; line-height:1.35; color:var(--muted); }
   .muted { color:var(--muted); font-style:italic; }
   .hub-cond-inline { font-size:1.15rem; font-weight:600; vertical-align:baseline; margin-left:0.3rem; }
-  .hub-line { margin:0.22rem 0 0; font-size:0.95rem; opacity:0.95; }
+  .hub-line { margin:0.22rem 0 0; font-size:0.95rem; }
   .hub-summary { margin:0.7rem 0 0; color:var(--muted); font-size:0.95rem; }
   ${ALERT_BANNER_CSS}
   .tropics-banner { display:block; background:linear-gradient(135deg,#6f1fa0,#8e2ec2); color:#fff; text-decoration:none; border-radius:12px; padding:0.85rem 1.05rem; margin-top:0.8rem; }
@@ -415,12 +415,12 @@ ${JSONLD_SITE}
      quieter than the purple named-storm banner, because it is quieter news. */
   .tropics-banner.tropics-watch { background:linear-gradient(135deg,#8a4a00,#a86412); }
   .tb-title { margin:0; font-weight:800; font-size:1.05rem; }
-  .tb-detail { margin:0.35rem 0 0; font-size:0.9rem; opacity:0.95; }
+  .tb-detail { margin:0.35rem 0 0; font-size:0.9rem; }
   .tb-link { margin:0.45rem 0 0; font-size:0.88rem; font-weight:700; }
   .burnban-banner { display:block; background:linear-gradient(135deg,#b3400d,#c15416); color:#fff; text-decoration:none; border-radius:12px; padding:0.85rem 1.05rem; margin-top:0.8rem; }
   .burnban-banner:hover .bb-link { text-decoration:underline; }
   .bb-title { margin:0; font-weight:800; font-size:1.05rem; }
-  .bb-detail { margin:0.35rem 0 0; font-size:0.9rem; opacity:0.95; }
+  .bb-detail { margin:0.35rem 0 0; font-size:0.9rem; }
   .bb-link { margin:0.45rem 0 0; font-size:0.88rem; font-weight:700; }
   .about { margin-top:0.45rem; font-size:0.85rem; }
   .about summary { cursor:pointer; color:var(--link); }

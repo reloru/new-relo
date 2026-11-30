@@ -5,7 +5,7 @@
 // Spanish alert API, and a mistranslated warning is a safety problem.
 
 import { SITE } from "../config.js";
-import { T, canonicalFor, hreflangTags } from "../i18n.js";
+import { T, canonicalFor, hreflangTags, inEnglish } from "../i18n.js";
 import { esc, fullTime, nl2br, rssDate, timeTag } from "../lib/format.js";
 import { BASE_CSS } from "../assets/base-css.js";
 import { topbar, footer, linkRow } from "../chrome.js";
@@ -81,17 +81,17 @@ export function alertsBanner(alerts, lang) {
   const plural = (s) => (/y$/.test(s) ? s.replace(/y$/, "ies") : /(ch|sh|s|x)$/.test(s) ? s + "es" : s + "s");
   const title =
     n === 1
-      ? esc(primary.event)
+      ? inEnglish(lang, esc(primary.event))
       : sameType
-        ? T(lang, `${n} active ${esc(plural(alerts[0].event))}`, `${n} alertas activas: ${esc(alerts[0].event)}`)
+        ? T(lang, `${n} active ${esc(plural(alerts[0].event))}`, `${n} alertas activas: ${inEnglish(lang, esc(alerts[0].event))}`)
         : T(lang, `${n} active weather alerts`, `${n} alertas meteorológicas activas`);
   let body = "";
   if (n <= 3) {
-    const types = !sameType && n > 1 ? `<ul class="ab-types">${[...byType].map(([ev, c]) => `<li>${esc(ev)}${c > 1 ? ` &times;${c}` : ""}</li>`).join("")}</ul>` : "";
+    const types = !sameType && n > 1 ? `<ul class="ab-types">${[...byType].map(([ev, c]) => `<li>${inEnglish(lang, esc(ev))}${c > 1 ? ` &times;${c}` : ""}</li>`).join("")}</ul>` : "";
     const summary = alertSummaryLine(primary);
-    body = `${types}${summary ? `<p class="ab-headline">${esc(summary)}</p>` : ""}`;
+    body = `${types}${summary ? `<p class="ab-headline">${inEnglish(lang, esc(summary))}</p>` : ""}`;
   } else {
-    body = `<p class="ab-headline">${T(lang, "Most serious:", "La más grave:")} ${esc(primary.event)}</p>`;
+    body = `<p class="ab-headline">${T(lang, "Most serious:", "La más grave:")} ${inEnglish(lang, esc(primary.event))}</p>`;
   }
   return `<a class="alert-banner" href="${aUrl}">
     <p class="ab-title"><span aria-hidden="true">&#9888;&#65039;</span> ${title}</p>
@@ -108,7 +108,7 @@ export const ALERT_BANNER_CSS = `
   .alert-banner:hover .ab-link { text-decoration:underline; }
   .ab-title { margin:0; font-weight:800; font-size:1.05rem; }
   .ab-types { margin:0.3rem 0 0; padding-left:1.15rem; font-size:0.9rem; }
-  .ab-headline { margin:0.35rem 0 0; font-size:0.9rem; opacity:0.95; }
+  .ab-headline { margin:0.35rem 0 0; font-size:0.9rem; }
   .ab-link { margin:0.45rem 0 0; font-size:0.88rem; font-weight:700; }
 `;
 
@@ -128,10 +128,10 @@ export function alertsHtml(data, lang, burnban) {
       .map(
         (a) => `
     <article class="alert">
-      <h3><span aria-hidden="true">&#9888;</span> ${esc(a.event)}</h3>
-      ${a.headline ? `<p class="headline">${esc(a.headline)}</p>` : ""}
-      ${a.description ? `<p>${nl2br(a.description)}</p>` : ""}
-      ${a.instruction ? `<p class="instruction"><strong>${T(lang, "What to do:", "Qué hacer:")}</strong> ${nl2br(a.instruction)}</p>` : ""}
+      <h3><span aria-hidden="true">&#9888;</span> ${inEnglish(lang, esc(a.event))}</h3>
+      ${a.headline ? `<p class="headline">${inEnglish(lang, esc(a.headline))}</p>` : ""}
+      ${a.description ? `<p>${inEnglish(lang, nl2br(a.description))}</p>` : ""}
+      ${a.instruction ? `<p class="instruction"><strong>${T(lang, "What to do:", "Qué hacer:")}</strong> ${inEnglish(lang, nl2br(a.instruction))}</p>` : ""}
       ${a.expires ? `<p class="meta">${T(lang, "In effect until", "Vigente hasta")} ${timeTag(a.expires, fullTime(a.expires, lang))}</p>` : ""}
     </article>`
       )
@@ -174,7 +174,7 @@ ${JSONLD_SITE}
   .status { display:flex; align-items:center; gap:1rem; border-radius:16px; padding:1.4rem 1.5rem; margin-top:0.8rem; }
   .status-icon { font-size:2.6rem; line-height:1; flex:none; }
   .status-title { margin:0; font-size:1.7rem; font-weight:800; line-height:1.1; }
-  .status-sub { margin:0.35rem 0 0; font-size:1rem; opacity:0.95; }
+  .status-sub { margin:0.35rem 0 0; font-size:1rem; }
   .status-ok { background:linear-gradient(135deg,#15693a,#1e8649); color:#fff; }
   .status-alert { background:linear-gradient(135deg,#a3271b,#d44230); color:#fff; }
 
@@ -281,8 +281,9 @@ export function alertsRss(data) {
     )
     .join("");
   return `<?xml version="1.0" encoding="UTF-8"?>
-<rss version="2.0">
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
 <channel>
+  <atom:link href="${SITE}/alerts.xml" rel="self" type="application/rss+xml"/>
   <title>Crosby, TX Weather Alerts — crosbynews.com</title>
   <link>${SITE}/alerts</link>
   <description>Active National Weather Service alerts for Crosby, Texas. The feed is empty until the NWS issues an alert. Not a substitute for official warning channels.</description>

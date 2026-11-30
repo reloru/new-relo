@@ -9,13 +9,13 @@
 
 import { LAT, LON, KV_KEY, NWS_HEADERS, SITE } from "../config.js";
 import { T, esPath, canonicalFor, hreflangTags, translateConditions, translatePeriodName,
-         translateWind, translateDir, ES_NWS_NOTE } from "../i18n.js";
+         translateWind, translateDir, ES_NWS_NOTE, inEnglish } from "../i18n.js";
 import { esc, iconUrl, fullTime, clockTime, clockStamp, hourLabel } from "../lib/format.js";
-import { pop, feelsLikeRawF, feelsLikeF, currentHourly, sunTimesForCtDate } from "../lib/derived.js";
+import { pop, feelsLikeRawF, feelsLikeF, currentHourly, sunTimesForCtDate, periodPop } from "../lib/derived.js";
 import { BASE_CSS } from "../assets/base-css.js";
 import { alertsBanner, ALERT_BANNER_CSS } from "./alerts.js";
 import { HOME_SCRIPT } from "../assets/client-scripts.js";
-import { topbar, footer, linkRow } from "../chrome.js";
+import { topbar, footer, linkRow, scrollBox } from "../chrome.js";
 import { JSONLD_SITE, sharedHead } from "../seo.js";
 import { fetchUv, uvCurrent, uvPeakToday, uvPeakOn, uvFocusDate, uvCategory, ctDateStr, fetchAqi, fetchNearbyOzone,
          aqiCategory, aqiApiObject } from "./air.js";
@@ -196,7 +196,7 @@ export function renderHero(data, lang) {
         </div>
       </div>
     </section>
-    ${lead ? `<p class="lead"><strong>${esc(translatePeriodName(lead.name, lang))}.</strong> ${esc(lead.detailedForecast)}</p>` : ""}`;
+    ${lead ? `<p class="lead"><strong>${esc(translatePeriodName(lead.name, lang))}.</strong> ${inEnglish(lang, esc(lead.detailedForecast))}</p>` : ""}`;
 }
 
 export function renderRainOutlook(periods, lang) {
@@ -204,7 +204,7 @@ export function renderRainOutlook(periods, lang) {
   const wet = rainPeriods(periods);
   const body = wet.length
     ? `<ul class="rain-list">${wet
-        .map((p) => `<li${pop(p) >= 50 ? ' class="likely"' : ""}><span class="rl-when">${esc(translatePeriodName(p.name, lang))}</span><span class="rl-pop">${pop(p) ? `${pop(p)}%` : ""}</span><span class="rl-what">${esc(translateConditions(p.shortForecast, lang))}</span></li>`)
+        .map((p) => `<li${periodPop(p) >= 50 ? ' class="likely"' : ""}><span class="rl-when">${esc(translatePeriodName(p.name, lang))}</span><span class="rl-pop">${periodPop(p) ? `${periodPop(p)}%` : ""}</span><span class="rl-what">${esc(translateConditions(p.shortForecast, lang))}</span></li>`)
         .join("")}</ul>`
     : `<p class="rain-none">${esc(noRainLine(periods, lang))}</p>`;
   return `<section class="card rain-fc">
@@ -231,7 +231,7 @@ export function renderHourly(hours, lang) {
     .join("");
   return `<section class="card">
     <h2>${T(lang, "Next 12 hours", "Próximas 12 horas")}</h2>
-    <div class="hourly">${cells}</div>
+    ${scrollBox(T(lang, "Next 12 hours", "Próximas 12 horas"), "hourly")}${cells}</div>
     <p class="card-link"><a href="${lang === "es" ? "/es/hourly" : "/hourly"}">${T(lang, "The next two days, hour by hour", "Los próximos dos días, hora por hora")}</a></p>
   </section>`;
 }
@@ -259,8 +259,8 @@ export function renderDaily(periods, lang) {
         </div>
         <p class="temp">${p.isDaytime ? T(lang, "High", "Máx.") : T(lang, "Low", "Mín.")} ${esc(p.temperature)}&deg;${esc(p.temperatureUnit)}</p>
         <p class="short">${esc(translateConditions(p.shortForecast, lang))}</p>
-        <p class="meta">${pop(p) ? `${pop(p)}% ${T(lang, "chance of rain", "de probabilidad de lluvia")}, ` : ""}${T(lang, pop(p) ? "wind" : "Wind", pop(p) ? "viento" : "Viento")} ${esc(translateWind(p.windSpeed, lang))} ${esc(translateDir(p.windDirection, lang))}</p>
-        <p class="detail">${esc(p.detailedForecast)}</p>
+        <p class="meta">${periodPop(p) ? `${periodPop(p)}% ${T(lang, "chance of rain", "de probabilidad de lluvia")}, ` : ""}${T(lang, periodPop(p) ? "wind" : "Wind", periodPop(p) ? "viento" : "Viento")} ${esc(translateWind(p.windSpeed, lang))} ${esc(translateDir(p.windDirection, lang))}</p>
+        <p class="detail">${inEnglish(lang, esc(p.detailedForecast))}</p>
       </article>`
     )
     .join("");
@@ -296,18 +296,17 @@ ${hreflangTags("/weather")}
 ${JSONLD_SITE}
 <style>${BASE_CSS}
   ${ALERT_BANNER_CSS}
-  .sr { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
   .hero { background:linear-gradient(135deg,var(--blue),var(--btn)); color:#fff; border-radius:16px; padding:1rem 1.2rem 1.1rem; margin-top:0.5rem; }
   .hero-head { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:baseline; gap:0.1rem 1rem; }
   .hero-h1 { margin:0; font-size:1.05rem; font-weight:700; letter-spacing:0.01em; }
-  .hero-upd { margin:0; font-size:0.85rem; opacity:0.9; }
+  .hero-upd { margin:0; font-size:0.85rem; }
   .hero-body { display:flex; flex-wrap:wrap; align-items:center; gap:0.5rem 1rem; margin-top:0.6rem; }
   .hero-icon { border-radius:12px; background:rgba(255,255,255,0.12); flex:none; width:72px; height:72px; }
   .hero-temp { margin:0; font-size:3.4rem; font-weight:800; line-height:1; flex:none; }
-  .hero-temp span { font-size:1.2rem; font-weight:600; vertical-align:super; opacity:0.85; }
+  .hero-temp span { font-size:1.2rem; font-weight:600; vertical-align:super; }
   .hero-side { flex:1 1 12rem; min-width:0; }
   .hero-cond { margin:0; font-size:1.15rem; font-weight:700; line-height:1.25; }
-  .hero-line { margin:0.15rem 0 0; font-size:0.95rem; opacity:0.92; }
+  .hero-line { margin:0.15rem 0 0; font-size:0.95rem; }
   .hero-line .hl { white-space:nowrap; margin-right:0.7rem; }
   .lead { margin:0.8rem 0 0; color:var(--muted); }
 
@@ -331,11 +330,11 @@ ${JSONLD_SITE}
   .hour { flex:0 0 auto; width:64px; display:flex; flex-direction:column; align-items:center; gap:0.15rem; text-align:center; }
   .hour-time { font-size:0.8rem; color:var(--muted); }
   .hour-temp { font-weight:700; }
-  .hour-feels { font-size:0.72rem; color:var(--muted); white-space:nowrap; }
+  .hour-feels { font-size:0.75rem; color:var(--muted); white-space:nowrap; }
   .hour-pop { font-size:0.75rem; color:var(--muted); white-space:nowrap; }
   .hour-pop.wet { color:var(--link); font-weight:700; }
 
-  .facts { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:0 1.5rem; margin:0; }
+  .facts { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr)); gap:0 1.5rem; margin:0; }
   .facts div { display:flex; justify-content:space-between; gap:1rem; padding:0.4rem 0; border-top:1px solid var(--line); }
   .facts dt { color:var(--muted); }
   .facts dd { margin:0; font-weight:700; text-align:right; }
@@ -400,7 +399,7 @@ export function renderMarkdown(data, lang, burnban, pollen) {
   if (periods.length) {
     out.push(T(lang, "## Rain in the forecast", "## Lluvia en el pronóstico"));
     const wet = rainPeriods(periods);
-    if (wet.length) for (const p of wet) out.push(`- ${translatePeriodName(p.name, lang)}: ${pop(p) ? `${pop(p)}%, ` : ""}${translateConditions(p.shortForecast, lang)}`);
+    if (wet.length) for (const p of wet) out.push(`- ${translatePeriodName(p.name, lang)}: ${periodPop(p) ? `${periodPop(p)}%, ` : ""}${translateConditions(p.shortForecast, lang)}`);
     else out.push(noRainLine(periods, lang));
     out.push("");
   }
@@ -443,7 +442,7 @@ export function renderMarkdown(data, lang, burnban, pollen) {
   out.push(T(lang, "## Seven-day forecast", "## Pronóstico de siete días"));
   for (const p of periods) {
     out.push(`### ${translatePeriodName(p.name, lang)}`);
-    out.push(`${p.isDaytime ? T(lang, "High", "Máx.") : T(lang, "Low", "Mín.")} ${p.temperature}°${p.temperatureUnit}, ${translateConditions(p.shortForecast, lang)}. ${[T(lang, "Wind", "Viento"), translateWind(p.windSpeed, lang), translateDir(p.windDirection, lang)].filter(Boolean).join(" ")}.${pop(p) ? ` ${pop(p)}% ${T(lang, "chance of rain.", "de probabilidad de lluvia.")}` : ""}`, "");
+    out.push(`${p.isDaytime ? T(lang, "High", "Máx.") : T(lang, "Low", "Mín.")} ${p.temperature}°${p.temperatureUnit}, ${translateConditions(p.shortForecast, lang)}. ${[T(lang, "Wind", "Viento"), translateWind(p.windSpeed, lang), translateDir(p.windDirection, lang)].filter(Boolean).join(" ")}.${periodPop(p) ? ` ${periodPop(p)}% ${T(lang, "chance of rain.", "de probabilidad de lluvia.")}` : ""}`, "");
     out.push(p.detailedForecast, "");
   }
 

@@ -9,7 +9,6 @@ Shared contract: `docs/endpoints/api/README.md`.
 | **Builder** | `apiBurnBan(data)` (`src/features/burnban.js`) |
 | **Loader** | `loadBurnBan(env)` → `burnban` KV |
 | **Cache** | `public, max-age=1800` |
-| **ETag seed** | `` `${data.status}|${data.updated}` `` |
 
 ## Response
 

@@ -26,7 +26,11 @@ paths:
   English-only. `/es/mcp` is a human explainer and answers a POST with 404.
 - Every content page is Markdown-negotiated (`Accept: text/markdown` or
   `?format=md`, `Vary: Accept`) from the same content as its HTML.
-- Pages are GET/HEAD only (405 otherwise). Unknown paths 404. A trailing
+- Pages and every other GET-only route (`READ_ONLY_PATHS` in `src/index.js`)
+  are GET/HEAD only, plus OPTIONS on `/api/*`: 405 with an `Allow` header
+  otherwise. `/mcp`, `/es/mcp`, the two discovery documents and the four POST
+  endpoints (`/api/push/*`, `/api/news/*`) handle their own methods. Unknown
+  paths 404 whatever the method. A trailing
   slash 301s to the slash-less path. www → apex and http → https belong to a
   Cloudflare Redirect rule in the zone, not the Worker (`docs/ops/domain.md`).
 - `src/index.js` stays thin: dispatch, then security headers and the

@@ -15,7 +15,7 @@
 
 import { ICON_ASSET_PATHS, ICON_ALIASES, MANIFEST } from "./assets/icons.js";
 import { SW_SCRIPT } from "./assets/sw-script.js";
-import { TZ, SITE } from "./config.js";
+import { SITE } from "./config.js";
 import { linkHeader, conditional } from "./lib/http.js";
 import { centralStamp } from "./lib/format.js";
 import { airHtml, airMarkdown, apiAir } from "./features/air.js";
@@ -49,7 +49,8 @@ import { MCP_CORS, mcpHandle, mcpHandleModern, isModernMessage, mcpJson, rpcErro
 import { mcpRecord, mcpBatchRecorded, mcpUsageReport, mcpUsageText, mcpUsageHtml } from "./mcp/metrics.js";
 import { apiCatalog, openApiSpec } from "./api/openapi.js";
 import { healthReport, CRON_STATUS_KV_KEY } from "./api/health.js";
-import { llmsTxt, robotsTxt, sitemapXml, CROSBY_WEATHER_SKILL, agentSkillsIndex } from "./discovery.js";
+import { notFoundHtml } from "./pages/notfound.js";
+import { llmsTxt, robotsTxt, securityTxt, sitemapXml, CROSBY_WEATHER_SKILL, agentSkillsIndex } from "./discovery.js";
 import { pushEndpointAllowed, pushKeyFor } from "./push.js";
 import { PAGES, pageFor } from "./registry.js";
 import { siteUsageReport, siteUsageText } from "./metrics.js";
@@ -110,18 +111,9 @@ export async function routeRequest(request, env, ctx) {
         return new Response("Feed temporarily unavailable", { status: 502, headers: { "content-type": "text/plain; charset=utf-8" } });
       }
     }
-    // RFC 9116 security contact. Expires is computed ~1 year out on each request,
-    // so the file never goes stale on this self-maintaining site.
+    // RFC 9116 security contact, with a fixed Expires (securityTxt()).
     if (path === "/.well-known/security.txt") {
-      const body = [
-        "# Security contact for crosbynews.com",
-        "Contact: mailto:security@crosbynews.com",
-        `Expires: ${new Date(Date.now() + 365 * 86400000).toISOString()}`,
-        "Preferred-Languages: en",
-        `Canonical: ${SITE}/.well-known/security.txt`,
-        "",
-      ].join("\n");
-      return new Response(body, {
+      return new Response(securityTxt(), {
         headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "public, max-age=86400" },
       });
     }
@@ -448,7 +440,7 @@ export async function routeRequest(request, env, ctx) {
       if (!sub || typeof sub.endpoint !== "string" || !pushEndpointAllowed(sub.endpoint)) {
         return new Response(JSON.stringify({ error: "invalid_subscription" }), { status: 400, headers: { "content-type": "application/json", "access-control-allow-origin": "*" } });
       }
-      const record = { endpoint: sub.endpoint, keys: sub.keys || null, added: new Date().toISOString() };
+      const record = { endpoint: sub.endpoint, added: new Date().toISOString() };
       try {
         await env.WEATHER.put(await pushKeyFor(sub.endpoint), JSON.stringify(record));
       } catch (e) {
@@ -565,6 +557,11 @@ export async function routeRequest(request, env, ctx) {
 
     const handler = Object.hasOwn(PAGE_HANDLERS, page) ? PAGE_HANDLERS[page] : null;
     if (!handler) {
+      // A browser gets a page with the header and a way back, in the
+      // address's language; anything else, and every /api/ path, the bare
+      // plain-text 404 clients already parse.
+      const browser = (request.method === "GET" || request.method === "HEAD") && /text\/html/i.test(request.headers.get("accept") || "") && !path.startsWith("/api/");
+      if (browser) return new Response(notFoundHtml(page, lang), { status: 404, headers: { "content-type": "text/html; charset=utf-8" } });
       return new Response("Not found", { status: 404, headers: { "content-type": "text/plain; charset=utf-8" } });
     }
     return servePage(pageFor(page), handler, { request, env, url, lang, md: wantsMarkdown(request, url) });
@@ -824,52 +821,57 @@ function pageUpdated(data) {
 // --- JSON API ---------------------------------------------------------------
 //
 // Each route reads the same cached data as its page and answers a conditional
-// GET. `seed` must change whenever the body would: it becomes the ETag.
-const ctDate = () => new Date().toLocaleDateString("en-CA", { timeZone: TZ });
-const stamp = (d) => d.updated ?? "none";
+// GET whose ETag is a digest of the body about to be sent, as the pages do.
+// Until 2026-11-30 the ETag came from the feed's `updated` stamp, so while an
+// upstream was down and the stamp stood still, a client revalidating
+// /api/weather was told 304 for hours as `current` moved on (audit API-3).
 
 const API_ROUTES = {
   "/api/weather": {
     maxAge: 300, error: "upstream_unavailable",
     load: (env) => loadWeather(env),
-    // The CT calendar date is in the seed because `sun` in the body changes
-    // with it even when the cache stamp doesn't.
-    seed: (r) => `${stamp(r.data)}|${ctDate()}`,
     body: (r) => apiWeather(r.data),
     headers: (r) => ({ "x-cache": r.cache }),
   },
-  "/api/news": { maxAge: 900, load: (env) => loadNews(env), seed: stamp, body: apiNews },
-  "/api/water": { maxAge: 300, load: (env) => loadWater(env), seed: stamp, body: apiWater },
-  "/api/fishing": { maxAge: 300, load: (env) => loadFishing(env), seed: stamp, body: apiFishing },
+  "/api/news": { maxAge: 900, load: (env) => loadNews(env), body: apiNews },
+  "/api/water": { maxAge: 300, load: (env) => loadWater(env), body: apiWater },
+  "/api/fishing": { maxAge: 300, load: (env) => loadFishing(env), body: apiFishing },
   // An empty storms array is the normal quiet-basin state.
-  "/api/tropics": { maxAge: 900, load: (env) => loadTropics(env), seed: stamp, body: apiTropics },
+  "/api/tropics": { maxAge: 900, load: (env) => loadTropics(env), body: apiTropics },
   // Empty arrays are quiet roads; null means that feed was unreachable.
-  "/api/traffic": { maxAge: 300, load: (env) => loadTraffic(env), seed: stamp, body: apiTraffic },
+  "/api/traffic": { maxAge: 300, load: (env) => loadTraffic(env), body: apiTraffic },
   // countDate is the CT calendar day the count is for (weekday mornings only;
   // weekends serve Friday's count).
-  "/api/pollen": { maxAge: 1800, load: (env) => loadPollen(env), seed: (d) => `${d.countDate ?? "none"}|${stamp(d)}`, body: apiPollen },
-  "/api/burn-ban": { maxAge: 1800, load: (env) => loadBurnBan(env), seed: (d) => `${d.status ?? "none"}|${stamp(d)}`, body: apiBurnBan },
+  "/api/pollen": { maxAge: 1800, load: (env) => loadPollen(env), body: apiPollen },
+  "/api/burn-ban": { maxAge: 1800, load: (env) => loadBurnBan(env), body: apiBurnBan },
   "/api/air": {
     maxAge: 600,
     load: async (env) => (await loadWeather(env)).data,
-    seed: (d) => `${stamp(d)}|${d.aqi?.measured ? "m" : "o"}`,
     body: apiAir,
   },
-  // `upcomingEvents` moves with time, so the seed carries the CT date to stay
-  // honest across day boundaries.
-  "/api/calendar": { maxAge: 1800, load: (env) => loadCalendar(env), seed: (d) => `${stamp(d)}|${ctDate()}`, body: apiCalendar },
+  // `upcomingEvents` moves with time; the body digest follows it.
+  "/api/calendar": { maxAge: 1800, load: (env) => loadCalendar(env), body: apiCalendar },
 };
 
 async function serveApi(route, request, env) {
   try {
     const data = await route.load(env);
-    return conditional(request, route.seed(data), () => JSON.stringify(route.body(data)), {
+    const body = JSON.stringify(route.body(data));
+    const headers = {
       "content-type": "application/json; charset=utf-8",
       "access-control-allow-origin": "*",
       "cache-control": `public, max-age=${route.maxAge}`,
       link: `<${SITE}/openapi.json>; rel="service-desc"; type="application/json"`,
       ...(route.headers ? route.headers(data) : {}),
-    });
+      etag: await bodyEtag(body),
+    };
+    const modified = Date.parse(pageUpdated(data) ?? "");
+    if (Number.isFinite(modified)) headers["last-modified"] = new Date(modified).toUTCString();
+    const inm = request.headers.get("if-none-match");
+    if (inm && (inm.trim() === "*" || inm.split(",").map((x) => x.trim()).includes(headers.etag))) {
+      return new Response(null, { status: 304, headers });
+    }
+    return new Response(body, { headers });
   } catch (err) {
     return new Response(JSON.stringify({ error: route.error || "unavailable", message: err && err.message }), {
       status: 502,

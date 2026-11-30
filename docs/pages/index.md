@@ -17,7 +17,7 @@ nav restructure.
 
 | Block | Source |
 |---|---|
-| Hero — "Currently in Crosby, Texas" eyebrow, temp, condition, feels-like, wind spelled out via `dirWord()`, rain chance, NWS `detailedForecast` as the summary, `Updated` stamp | `weather` KV via `loadWeather` — current hour from `currentHourly(data)`, never `hourly[0]` |
+| Hero (`<div class="hub-hero">`: a div, since it has no heading of its own) — "Currently in Crosby, Texas" eyebrow, temp, condition, feels-like, wind spelled out via `dirWord()`, rain chance, NWS `detailedForecast` as the summary, `Updated` stamp | `weather` KV via `loadWeather` — current hour from `currentHourly(data)`, never `hourly[0]` |
 | Alerts banner (`alertsBanner()`, **now in `src/features/alerts.js`**) — progressive disclosure: hidden when quiet, compact red banner with count + condensed types + `alertSummaryLine()` for 1–3, count + highest-severity type only for 4+ | `weather` KV `alerts`, ranked by `ALERT_SEVERITY_RANK` |
 | Tropics strip (`hubTropicsBanner`) — violet, self-hides when the basin is quiet | `tropics` KV |
 | Today (`todayGlance` → `{today, now}`) — day outlook (High, Low, Feels like, Rain chance, UV index, Wind, Gusts), then a "Right now" sub-heading over Humidity, Dew point, Air quality | `weather` KV, incl. the folded-in `uv` and `aqi` objects |
@@ -82,7 +82,7 @@ than naming one.
 - `<meta name="msvalidate.01">` — the Bing Webmaster verification, which lives on
   the root because that is the URL Bing has on file. Do not move it.
 - JSON-LD: `JSONLD_SITE` only (`WebSite` + `Organization` `@graph`)
-- `sharedHead(lang)` (`src/seo.js`): viewport, `theme-color` `#0b3d61`, `og:site_name`, absolute `og:image` (`/og-image.png`, 512×512 PNG with type/width/height/alt), `twitter:card`, PNG tab icons, inline 180px PNG `apple-touch-icon`, `<link rel="manifest">`
+- `sharedHead(lang)` (`src/seo.js`): viewport, `theme-color` `#0b3d61`, `og:site_name`, `og:locale` (`en_US` or `es_MX`, the other as `og:locale:alternate`), absolute `og:image` (`/og-image.png`, 512×512 PNG with type/width/height/alt), `twitter:card`, PNG tab icons, inline 180px PNG `apple-touch-icon`, `<link rel="manifest">`
 
 ## CSP
 

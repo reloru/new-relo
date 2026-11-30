@@ -10,14 +10,6 @@ Shared contract: `docs/endpoints/api/README.md`.
 | **Builder** | `apiAir(data)` → `aqiApiObject(data.aqi)` (`src/features/air.js`) |
 | **Loader** | `loadWeather(env)` — **no KV key of its own**; the AQI is folded into the `weather` cache by `fetchAqi()` |
 | **Cache** | `public, max-age=600` |
-| **ETag seed** | `` `${data.updated}|${data.aqi?.measured ? "m" : "o"}` `` |
-
-## Why the seed carries the measured flag
-
-A fallback from AirNow to Open-Meteo changes the body's meaning — measured
-becomes modeled, and the monitor names disappear — without necessarily changing
-the weather refresh stamp. Folding the flag into the seed makes that transition
-visible to a conditional GET.
 
 ## Shared builder
 

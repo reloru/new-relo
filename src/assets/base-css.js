@@ -33,6 +33,13 @@ export const BASE_CSS = `
      content via ::details-content { content-visibility:hidden }, which
      display:contents does NOT override — without this the desktop nav vanishes. */
   .nav-menu::details-content { content-visibility: visible; }
+  /* Chromium puts the ::details-content box between <details> and the
+     display:contents links, so the nav's gap never reached them and the links
+     sat a word space apart (4 px), reading as one run of words. Desktop only:
+     below 921px the same <details> is the hamburger dropdown. */
+  @media (min-width:921px) {
+    .nav-menu::details-content { display:contents; content-visibility:visible; }
+  }
   /* Collapse to the grouped hamburger below 920px. The full inline bar needs
      ~920px to fit the (longer) Spanish labels on one row; below that it wrapped
      to two rows on landscape phones, so the hamburger is cleaner there. */
@@ -55,7 +62,7 @@ export const BASE_CSS = `
     .nav-links a { opacity:0.92; white-space:nowrap; padding:0.35rem 0; }
     .nav-links a:hover, .nav-links a[aria-current="page"] { opacity:1; text-decoration:underline; }
     .nav-menu[open] .nav-links a.m-only { display:block; }
-    .nav-menu[open] .nav-links .nav-group-label { display:block; font-size:0.66rem; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; color:rgba(255,255,255,0.5); margin:0.55rem 0 0.05rem; padding-top:0.5rem; border-top:1px solid rgba(255,255,255,0.14); }
+    .nav-menu[open] .nav-links .nav-group-label { display:block; font-size:0.66rem; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; color:rgba(255,255,255,0.65); margin:0.55rem 0 0.05rem; padding-top:0.5rem; border-top:1px solid rgba(255,255,255,0.14); }
   }
   main { max-width:920px; margin:0 auto; padding:1rem; }
   /* Every in-content link, including the ones no page styles explicitly — those
@@ -70,10 +77,12 @@ export const BASE_CSS = `
   footer a { color:inherit; }
   .footer-links { display:flex; flex-wrap:wrap; justify-content:center; gap:0.3rem 0.75rem; margin-top:0.5rem; }
   .footer-disclaimer { margin-top:0.5rem; font-size:0.75rem; }
-  .nws-note { font-size:0.85rem; opacity:0.9; }
+  .nws-note { font-size:0.85rem; }
   /* linkRow() in chrome.js: links to other pages as separate buttons, 44px tall
      for a thumb. */
   .link-row { display:flex; flex-wrap:wrap; gap:0.5rem; margin:1rem 0 0; }
   main a.link-btn { display:inline-flex; align-items:center; min-height:2.75rem; padding:0 1rem; border:1px solid var(--line); border-radius:999px; background:var(--card); color:var(--link); font-weight:600; font-size:0.92rem; text-decoration:none; }
+  .sr { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+  [role="region"][tabindex]:focus-visible, pre[tabindex]:focus-visible { outline:2px solid var(--link); outline-offset:2px; }
   main a.link-btn:hover, main a.link-btn:focus-visible { border-color:var(--link); text-decoration:underline; }
 `;

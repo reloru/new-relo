@@ -9,7 +9,7 @@ import { T, canonicalFor, hreflangTags, esPath } from "../i18n.js";
 import { esc, dateStamp } from "../lib/format.js";
 import { TZ } from "../config.js";
 import { BASE_CSS } from "../assets/base-css.js";
-import { topbar, footer, linkRow } from "../chrome.js";
+import { topbar, footer, linkRow, scrollBox } from "../chrome.js";
 import { JSONLD_SITE, sharedHead } from "../seo.js";
 import { uvCurrent, uvPeakOn, uvCategory, uvFocusDate, ctDateStr, UV_ZIP } from "./air.js";
 
@@ -106,7 +106,7 @@ ${JSONLD_SITE}
   .uv-hero { display:flex; align-items:center; gap:1.1rem; border-radius:16px; padding:1.1rem 1.3rem; margin-top:1rem; color:#fff; }
   .uv-num { font-size:3rem; font-weight:800; line-height:1; flex:none; }
   .uv-cat { margin:0; font-size:1.35rem; font-weight:800; line-height:1.15; }
-  .uv-sub { margin:0.25rem 0 0; font-size:0.95rem; opacity:0.95; }
+  .uv-sub { margin:0.25rem 0 0; font-size:0.95rem; }
   .u-low { background:linear-gradient(135deg,#15693a,#1e8649); }
   .u-mod { background:linear-gradient(135deg,#846600,#90710f); }
   .u-high { background:linear-gradient(135deg,#c2410c,#cc490f); }
@@ -166,7 +166,7 @@ ${v.hours.map((h) => `      <li class="b-${uvLevel(h.value)}${h.hour === v.nowHo
   ${data?.updated ? `<p class="intro">${T(lang, "Checked", "Verificado")} ${dateStamp(data.updated, lang)}.</p>` : ""}
   <section class="guide">
     <h2>${T(lang, "How to read the UV index", "Cómo leer el índice UV")}</h2>
-    <div class="scale-wrap"><table class="scale">
+    ${scrollBox(T(lang, "How to read the UV index", "Cómo leer el índice UV"), "scale-wrap")}<table class="scale">
       <tr><th>${T(lang, "UV index", "Índice UV")}</th><th>${T(lang, "Level", "Nivel")}</th><th>${T(lang, "What the EPA advises", "Lo que aconseja la EPA")}</th></tr>
 ${UV_BANDS.map((b) => `      <tr><td>${esc(b.range)}</td><td>${esc(T(lang, ...b.name))}</td><td>${esc(T(lang, ...b.what))}</td></tr>`).join("\n")}
     </table></div>

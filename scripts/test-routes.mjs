@@ -68,6 +68,59 @@ for (const [label, mutate] of [["quiet", undefined], ["busy", busy]]) {
     return { r, body: await r.text() };
   };
 
+  // Methods on the non-page routes (2026-11-30 audit, LIVE-1): each GET-only
+  // route answers anything else with 405 and says what it allows; the routes
+  // that take a POST, the /api preflight and unknown paths are unchanged.
+  if (label === "quiet") {
+    const status = async (path, method, headers = {}) => {
+      requests++;
+      const r = await h.get(path, { method, headers });
+      return { status: r.status, allow: r.headers.get("allow") };
+    };
+    for (const path of ["/api/health", "/api/news", "/llms.txt", "/robots.txt", "/openapi.json", "/alerts.xml", "/news.xml", "/badge.svg", "/manifest.json", "/sw.js", "/sitemap.xml", "/.well-known/security.txt", "/.well-known/api-catalog", "/api/push/vapid-key", "/.well-known/agent-skills/index.json"]) {
+      for (const method of ["DELETE", "PATCH", "PUT", "POST"]) {
+        const got = await status(path, method);
+        const want = path.startsWith("/api/") ? "GET, HEAD, OPTIONS" : "GET, HEAD";
+        if (got.status !== 405 || got.allow !== want) fail(`${method} ${path}: ${got.status} allow=${got.allow}, want 405 allow=${want}`);
+      }
+    }
+    const pre = await status("/api/weather", "OPTIONS");
+    if (pre.status !== 204) fail(`OPTIONS /api/weather: ${pre.status}, want the 204 preflight`);
+    if ((await status("/robots.txt", "HEAD")).status !== 200) fail("HEAD /robots.txt is not 200");
+    if ((await status("/nope", "POST")).status !== 404) fail("POST /nope is not 404");
+    if ((await status("/es/mcp", "POST")).status !== 404) fail("POST /es/mcp is not 404");
+    if ((await status("/mcp/server-card", "OPTIONS")).status !== 204) fail("OPTIONS /mcp/server-card lost its preflight");
+    if ((await status("/api/push/subscribe", "POST", { "content-type": "application/json" })).status === 405) fail("POST /api/push/subscribe is refused");
+    requests++;
+    const mcp = await h.get("/mcp", { method: "POST", headers: { "content-type": "application/json", accept: "application/json, text/event-stream" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }) });
+    if (mcp.status !== 200 || !(await mcp.text()).includes('"get_forecast"')) fail(`POST /mcp tools/list: ${mcp.status}`);
+  }
+
+  // The 404: a page with the way back for a browser, in the address's
+  // language; the bare plain text for anything else and for /api/.
+  if (label === "quiet") {
+    const nf = async (path, accept) => { requests++; const r = await h.get(path, { headers: { accept } }); return { s: r.status, t: r.headers.get("content-type"), b: await r.text() }; };
+    const en = await nf("/no-such-page", "text/html,application/xhtml+xml");
+    if (en.s !== 404 || !/^text\/html/.test(en.t)) fail(`/no-such-page as HTML: ${en.s} ${en.t}`);
+    for (const needle of ["<h1>Page not found</h1>", '<meta name="robots" content="noindex">', '<a class="link-btn" href="/">Home</a><a class="link-btn" href="/sitemap">Sitemap</a>', '<a class="brand" href="/">crosbynews.com</a>']) {
+      if (!en.b.includes(needle)) fail(`/no-such-page as HTML lacks ${needle}`);
+    }
+    const es = await nf("/es/no-such-page", "text/html");
+    if (es.s !== 404 || !es.b.includes("<h1>Página no encontrada</h1>") || !es.b.includes('<a class="link-btn" href="/es">Inicio</a><a class="link-btn" href="/es/sitemap">Mapa del sitio</a>') || !es.b.includes('<html lang="es-MX">')) fail(`/es/no-such-page as HTML: ${es.s}`);
+    for (const [path, accept] of [["/no-such-page", "*/*"], ["/no-such-page", "application/json"], ["/api/no-such-route", "text/html"]]) {
+      const r = await nf(path, accept);
+      if (r.s !== 404 || r.b !== "Not found" || !/^text\/plain/.test(r.t)) fail(`${path} (${accept}): ${r.s} ${r.t} ${JSON.stringify(r.b.slice(0, 40))}, want the plain 404`);
+    }
+  }
+
+  // security.txt: a fixed Expires renewed by hand (RFC 9116 §2.5.5), not one
+  // computed per request, and a Policy line.
+  if (label === "quiet") {
+    const { body } = await text("/.well-known/security.txt");
+    const want = "# Security contact for crosbynews.com\nContact: mailto:security@crosbynews.com\nExpires: 2027-10-01T00:00:00.000Z\nPreferred-Languages: en\nCanonical: https://crosbynews.com/.well-known/security.txt\nPolicy: https://github.com/reloru/new-relo/blob/main/SECURITY.md\n";
+    if (body !== want) fail(`/.well-known/security.txt body:\n${body}`);
+  }
+
   for (const page of PAGES) {
     for (const lang of ["en", "es"]) {
       const path = lang === "es" ? esPath(page.path) : page.path;
@@ -84,6 +137,10 @@ for (const [label, mutate] of [["quiet", undefined], ["busy", busy]]) {
       if (!body.includes(`hreflang="en-US" href="${SITE + page.path}"`) || !body.includes(`hreflang="es-MX" href="${SITE + esPath(page.path)}"`)) fail(`${where}: hreflang pair missing or wrong`);
       if (!new RegExp(`<html lang="${lang === "es" ? "es-MX" : "en"}"`).test(body)) fail(`${where}: wrong <html lang>`);
       if (!/<title>[^<]{5,}<\/title>/.test(body)) fail(`${where}: no <title>`);
+      // Results cut a title at about 600 px; past 70 characters the site name
+      // and the words that tell the gauge pages apart were the parts dropped.
+      const titleText = ((body.match(/<title>([^<]*)<\/title>/) || [])[1] || "").replace(/&(mdash|amp|#39);/g, (_, e) => ({ mdash: "—", amp: "&", "#39": "'" })[e]);
+      if (titleText.length > 70) fail(`${where}: <title> is ${titleText.length} characters, over 70: ${titleText}`);
       const description = (body.match(/<meta name="description" content="([^"]*)"/) || [])[1] || "";
       const descriptionLength = description.replace(/&quot;/g, '"').replace(/&amp;/g, "&").length;
       if (descriptionLength < 50 || descriptionLength > 160) fail(`${where}: meta description is ${descriptionLength} characters; keep it between 50 and 160 so results show it whole`);

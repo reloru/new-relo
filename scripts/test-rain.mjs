@@ -85,9 +85,9 @@ eq(await h.env.DB.prepare("SELECT at, day FROM rain_readings WHERE at IN ('2026-
   has(main, '<dt>2026 so far</dt><dd>1.45 in <span class="inc">(incomplete)</span></dd>', "the year so far, incomplete because the record starts Oct 31");
   has(main, '<li><span class="d"><time datetime="2026-11-06">Fri, Nov 6</time></span><span class="bar"><span style="width:27%"></span></span><span class="v">0.30 in</span><span class="inc">(so far)</span></li>', "today in the 7-day list, scaled against Nov 5's 1.10 in");
   has(main, '<li><span class="d"><time datetime="2026-11-04">Wed, Nov 4</time></span><span class="bar"><span style="width:0%"></span></span><span class="v">—</span><span class="inc">(no readings)</span></li>', "a day with no readings is not shown as dry");
-  has(main, "<tr><td>2026 so far</td><td class=\"num\">1.45 in</td><td class=\"num\">3</td><td class=\"num\">4 / 310 <span class=\"inc\">(1 incomplete)</span></td></tr>", "the year row: Jan 1 to Nov 6 is 310 days");
+  has(main, "<tr><td>2026 (from Oct 31, so far)</td><td class=\"num\">1.45 in</td><td class=\"num\">3</td><td class=\"num\">4 / 310 <span class=\"inc\">(1 incomplete)</span></td></tr>", "the year row: Jan 1 to Nov 6 is 310 days, and the record covers it from Oct 31");
   has(main, "<tr><td>November 2026</td><td class=\"num\">1.40 in</td><td class=\"num\">2</td><td class=\"num\">1.10 in</td><td class=\"num\">3 / 30</td></tr>", "the month row: the day in progress is not counted incomplete");
-  has(main, "<tr><td>October 2026</td><td class=\"num\">0.05 in</td><td class=\"num\">1</td><td class=\"num\">0.05 in</td><td class=\"num\">1 / 31 <span class=\"inc\">(1 incomplete)</span></td></tr>", "a partial first month says so");
+  has(main, "<tr><td>October 2026 (from Oct 31)</td><td class=\"num\">0.05 in</td><td class=\"num\">1</td><td class=\"num\">0.05 in</td><td class=\"num\">1 / 31 <span class=\"inc\">(1 incomplete)</span></td></tr>", "a partial first month says so");
   has(main, "<tr><td>1</td><td><time datetime=\"2026-11-05\">Thu, Nov 5, 2026</time></td><td class=\"num\">1.10 in</td><td class=\"num\">0.40 in</td></tr>", "the wettest day, with its heaviest 15 minutes");
   has(main, "<time datetime=\"2026-10-31\">Sat, Oct 31, 2026</time> <span class=\"inc\">(incomplete)</span>", "a day missing readings is marked");
   has(main, "<time datetime=\"2026-11-06\">Fri, Nov 6, 2026</time> <span class=\"inc\">(so far)</span>", "the day in progress is marked so far");
@@ -99,8 +99,12 @@ eq(await h.env.DB.prepare("SELECT at, day FROM rain_readings WHERE at IN ('2026-
   const es = await (await h.get("/es/rain", { headers: { accept: "text/html" } })).text();
   has(es, "Noviembre de 2026", "Spanish month");
   has(es, "(incompleto)", "Spanish incomplete mark");
+  has(es, "<tr><td>2026 (desde el 31 de octubre, hasta ahora)</td>", "Spanish partial current year");
+  has(es, "<tr><td>Octubre de 2026 (desde el 31 de octubre)</td>", "Spanish partial first month");
   const md = await (await h.get("/rain?format=md")).text();
   has(md, "| November 2026 | 1.40 in | 2 | 1.10 in | 3 / 30 |", "Markdown month row");
+  has(md, "| October 2026 (from Oct 31) | 0.05 in | 1 | 0.05 in | 1 / 31 (1 incomplete) |", "Markdown partial first month");
+  has(md, "| 2026 (from Oct 31, so far) | 1.45 in | 3 | 4 / 310 (1 incomplete) |", "Markdown partial current year");
   has(md, "- Last 7 days: 1.45 in (incomplete)\n", "Markdown 7-day total");
   has(md, "- Wed, Nov 4: — (no readings)\n", "Markdown day with no readings");
   const xml = await (await h.get("/sitemap.xml")).text();
@@ -175,6 +179,44 @@ eq(await h.env.DB.prepare("SELECT at, day FROM rain_readings WHERE at IN ('2026-
   eq(e.structuredContent.recentDays, [], "no days before any reading");
   eq(e.structuredContent.latestReading, null, "no latest reading before any reading");
   ok(e.content[0].text.startsWith("No rain readings have been recorded yet"), "empty record says so");
+}
+
+// --- a first year the record covers only partly, and is over ---
+{
+  const y = await createHarness();
+  await R.recordRain(y.env, RAIN.RAIN_STATION, [
+    { at: "2024-10-30T18:00:00.000Z", inches: 0.2, approval: "Approved" },
+    { at: "2026-11-06T18:30:00.000Z", inches: 0, approval: "Provisional" },
+  ]);
+  const main = await (await y.get("/rain", { headers: { accept: "text/html" } })).text();
+  has(main, "<tr><td>2024 (from Oct 30)</td>", "a past year the record starts in is labelled by its span");
+  has(main, "<tr><td>2026 so far</td>", "a fully covered current year is just 'so far'");
+  has(main, "<tr><td>October 2024 (from Oct 30)</td>", "the first month says where it starts");
+  has(await (await y.get("/es/rain", { headers: { accept: "text/html" } })).text(), "<tr><td>2024 (desde el 30 de octubre)</td>", "Spanish past partial year");
+  has(await (await y.get("/rain?format=md")).text(), "| 2024 (from Oct 30) | 0.20 in | 1 | 1 / 366 (1 incomplete) |", "Markdown past partial year");
+}
+
+// --- the window queries read a range of the primary key, never the table ---
+// D1 read all ~73,000 rows for `day = ?` on every /rain request; `at > ? AND
+// at <= ?` is served by PRIMARY KEY (station, at). Every SUM window query's
+// plan must be bounded on `at`.
+{
+  const p = await createHarness();
+  await R.recordRain(p.env, RAIN.RAIN_STATION, seed.map((r) => ({ ...r, approval: "Provisional" })));
+  const seen = [];
+  const prep = p.env.DB.prepare;
+  p.env.DB.prepare = (sql) => {
+    const st = prep(sql);
+    const bind = st.bind;
+    return { ...st, bind: (...a) => { seen.push({ sql, args: a }); return bind(...a); } };
+  };
+  await RAIN.loadRain(p.env);
+  const windows = seen.filter((q) => q.sql.includes("SUM(inches) AS s"));
+  eq(windows.length, 3, "three window queries: last hour, last 24 hours, today");
+  for (const q of windows) {
+    const plan = p.env.DB.raw.prepare(`EXPLAIN QUERY PLAN ${q.sql}`).all(...q.args).map((r) => r.detail).join("; ");
+    ok(/PRIMARY KEY \(station=\? AND at>\? AND at<\?\)/.test(plan), `window query is bounded on at: ${plan}`);
+  }
 }
 
 if (failures.length) {

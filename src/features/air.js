@@ -11,7 +11,7 @@ import { LAT, LON, TZ } from "../config.js";
 import { T, canonicalFor, hreflangTags } from "../i18n.js";
 import { esc, fullTime, dateStamp } from "../lib/format.js";
 import { BASE_CSS } from "../assets/base-css.js";
-import { topbar, footer } from "../chrome.js";
+import { topbar, footer, scrollBox } from "../chrome.js";
 import { JSONLD_SITE, sharedHead } from "../seo.js";
 
 // UV index — the EPA's hourly UV forecast for Crosby's ZIP (Envirofacts, no
@@ -524,7 +524,7 @@ ${JSONLD_SITE}
   .aqi-hero { display:flex; align-items:center; gap:1.1rem; border-radius:16px; padding:1.2rem 1.4rem; margin-top:1rem; color:#fff; }
   .aqi-num { font-size:3rem; font-weight:800; line-height:1; flex:none; }
   .aqi-cat { margin:0; font-size:1.4rem; font-weight:800; line-height:1.15; }
-  .aqi-sub { margin:0.3rem 0 0; font-size:0.95rem; opacity:0.95; }
+  .aqi-sub { margin:0.3rem 0 0; font-size:0.95rem; }
   .a-good { background:linear-gradient(135deg,#15693a,#1e8649); --pg:#1f8b4c; }
   .a-mod { background:linear-gradient(135deg,#846600,#90710f); --pg:#b58900; }
   .a-usg { background:linear-gradient(135deg,#c2410c,#cc490f); --pg:#d9480f; }
@@ -537,7 +537,7 @@ ${JSONLD_SITE}
   .dom { color:var(--muted); font-weight:600; font-size:0.8rem; }
   .pcat { margin:0.2rem 0 0; font-size:1.7rem; font-weight:800; line-height:1; }
   .pcount { margin:0.15rem 0 0; font-size:0.9rem; color:var(--muted); }
-  .psite { font-size:0.78rem; opacity:0.85; }
+  .psite { font-size:0.78rem; }
   .health { margin-top:1rem; background:var(--card); border-radius:12px; padding:0.9rem 1.1rem; box-shadow:0 1px 3px rgba(0,0,0,0.07); }
   .health h2 { margin:0 0 0.3rem; font-size:1.05rem; }
   .guide { margin-top:1.6rem; }
@@ -555,7 +555,7 @@ ${JSONLD_SITE}
   .nearby-card { max-width:230px; }
   .nearby-card h3 { margin:0; font-size:0.95rem; }
   .infox { font-weight:400; }
-  .infox > summary { list-style:none; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; width:1.15rem; height:1.15rem; border:1px solid var(--muted); border-radius:50%; font-size:0.72rem; font-style:italic; font-weight:700; line-height:1; color:var(--muted); }
+  .infox > summary { list-style:none; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; width:1.15rem; height:1.15rem; border:1px solid var(--muted); border-radius:50%; font-size:0.75rem; font-style:italic; font-weight:700; line-height:1; color:var(--muted); }
   .infox > summary::-webkit-details-marker { display:none; }
   .infox[open] > summary { color:inherit; border-color:currentColor; }
   .infox > p { margin:0.5rem 0 0; font-size:0.85rem; font-weight:400; color:var(--muted); line-height:1.5; max-width:56ch; }
@@ -590,7 +590,7 @@ ${topbar("/air", lang)}
   }
   <section class="guide">
     <h2>${T(lang, "How to read the AQI", "Cómo leer el AQI")}</h2>
-    <div class="scale-wrap"><table class="scale">
+    ${scrollBox(T(lang, "How to read the AQI", "Cómo leer el AQI"), "scale-wrap")}<table class="scale">
       <tr><th>${T(lang, "AQI", "AQI")}</th><th>${T(lang, "Level", "Nivel")}</th><th>${T(lang, "What to do", "Qué hacer")}</th></tr>
       <tr><td><span class="sw" style="background:#1f8b4c"></span>0&ndash;50</td><td>${T(lang, "Good", "Buena")}</td><td>${T(lang, "The air is clean. No precautions.", "El aire está limpio. Sin precauciones.")}</td></tr>
       <tr><td><span class="sw" style="background:#b58900"></span>51&ndash;100</td><td>${T(lang, "Moderate", "Moderada")}</td><td>${T(lang, "Unusually sensitive people: ease up on hard outdoor exertion.", "Personas muy sensibles: bajen el ritmo del esfuerzo intenso al aire libre.")}</td></tr>

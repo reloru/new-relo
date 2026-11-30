@@ -49,7 +49,7 @@ Static, from the `PRIVACY` object. Sections cover:
   the page with the code, in both languages
 
 The push section must stay accurate against the actual storage: one KV entry per
-subscription under the `push:` prefix, value `{endpoint, keys, added}`, keyed by
+subscription under the `push:` prefix, value `{endpoint, added}` (the browser's keys are not kept since 2026-11-30; the page says "only that address and the date"), keyed by
 a hash of the endpoint. The wake-up the cron sends is **payload-less** — the
 service worker composes the notification locally from `/api/weather` — so no
 message content is transmitted, which is exactly what the policy claims.
@@ -67,7 +67,7 @@ message content is transmitted, which is exactly what the policy claims.
 - Description from `PRIVACY.description`
 - OG title/description/type/url
 - JSON-LD: `JSONLD_SITE` + `jsonldPrivacy(lang)` (`WebPage`)
-- `sharedHead(lang)` (`src/seo.js`): viewport, `theme-color` `#0b3d61`, `og:site_name`, absolute `og:image` (`/og-image.png`, 512×512 PNG with type/width/height/alt), `twitter:card`, PNG tab icons, inline 180px PNG `apple-touch-icon`, `<link rel="manifest">`
+- `sharedHead(lang)` (`src/seo.js`): viewport, `theme-color` `#0b3d61`, `og:site_name`, `og:locale` (`en_US` or `es_MX`, the other as `og:locale:alternate`), absolute `og:image` (`/og-image.png`, 512×512 PNG with type/width/height/alt), `twitter:card`, PNG tab icons, inline 180px PNG `apple-touch-icon`, `<link rel="manifest">`
 
 ## CSP
 

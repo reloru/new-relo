@@ -710,7 +710,7 @@ export function burnbanHtml(data, lang, weather) {
 <html lang="${T(lang, "en", "es-MX")}">
 <head>
 <meta charset="utf-8">
-<title>${esc(title)} &mdash; Crosby, TX &mdash; crosbynews.com</title>
+<title>${T(lang, `${esc(title)} &mdash; Crosby, TX`, "Prohibición de quemas del condado de Harris")} &mdash; crosbynews.com</title>
 <meta name="description" content="${esc(desc)}">
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(desc)}">
@@ -724,7 +724,7 @@ ${JSONLD_SITE}
   .status { display:flex; align-items:center; gap:1rem; border-radius:16px; padding:1.2rem 1.4rem; margin-top:0.8rem; color:#fff; }
   .status-icon { font-size:2.4rem; line-height:1; flex:none; }
   .status-title { margin:0; font-size:1.5rem; font-weight:800; line-height:1.1; }
-  .status-sub { margin:0.35rem 0 0; font-size:0.98rem; opacity:0.95; }
+  .status-sub { margin:0.35rem 0 0; font-size:0.98rem; }
   .status-ok { background:linear-gradient(135deg,#15693a,#1e8649); }
   .status-ban { background:linear-gradient(135deg,#b3400d,#c15416); }
   .status-unknown { background:linear-gradient(135deg,#5b6470,#6b7585); }

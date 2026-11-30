@@ -10,7 +10,7 @@
 import { T, canonicalFor, hreflangTags, esPath } from "../i18n.js";
 import { esc, fmt, timeTag } from "../lib/format.js";
 import { BASE_CSS } from "../assets/base-css.js";
-import { topbar, footer } from "../chrome.js";
+import { topbar, footer, scrollBox } from "../chrome.js";
 import { JSONLD_SITE, sharedHead } from "../seo.js";
 import { SITE } from "../config.js";
 import { pageFor, gaugePagePath } from "../registry.js";
@@ -261,7 +261,7 @@ export function historyHtml(d, lang) {
   const tor = pointBy(d, "TO.W");
   const dmg = tagged(d);
 
-  const groupTable = (list) => `<div class="tbl-wrap"><table class="tbl">
+  const groupTable = (list, label) => `${scrollBox(label)}<table class="tbl">
       <thead><tr><th>${T(lang, "Product", "Producto")}</th><th>${T(lang, "Count", "Total")}</th><th>${T(lang, "First", "Primero")}</th><th>${T(lang, "Latest", "Más reciente")}</th></tr></thead>
       <tbody>
 ${list.map((g) => `        <tr><td>${esc(eventName(g, lang))}</td><td class="num">${esc(n(g.n, lang))}</td><td>${timeTag(g.first, dateText(g.first, lang))}</td><td>${timeTag(g.last, dateText(g.last, lang))}</td></tr>`).join("\n")}
@@ -270,7 +270,7 @@ ${list.map((g) => `        <tr><td>${esc(eventName(g, lang))}</td><td class="num
 
   const zoneSections = SIG_ORDER.map((sig) => {
     const list = d.zone.filter((z) => z.significance === sig);
-    return list.length ? `<h3>${sigHeading(sig, lang)}</h3>\n    ${groupTable(list)}` : "";
+    return list.length ? `<h3>${sigHeading(sig, lang)}</h3>\n    ${groupTable(list, sigHeading(sig, lang))}` : "";
   }).join("\n    ");
 
   const eventList = (list) => `<ul class="events">
@@ -317,7 +317,7 @@ ${lede(d, lang).map((p) => `    <p>${esc(p)}</p>`).join("\n")}
 
   <h2>${T(lang, "Warnings drawn around Crosby, by year", "Avisos trazados alrededor de Crosby, por año")}</h2>
   <p class="intro">${T(lang, `Warnings whose polygon contained Crosby. A zero is a year with none; ${POLYGONS_OFFICIAL_FROM.slice(0, 4)} counts from ${dayOnly(POLYGONS_OFFICIAL_FROM, lang)}.`, `Avisos cuyo polígono contenía a Crosby. Un cero es un año sin avisos; ${POLYGONS_OFFICIAL_FROM.slice(0, 4)} cuenta desde el ${dayOnly(POLYGONS_OFFICIAL_FROM, lang)}.`)}</p>
-  <div class="tbl-wrap"><table class="tbl">
+  ${scrollBox(T(lang, "Warnings drawn around Crosby, by year", "Avisos trazados alrededor de Crosby, por año"))}<table class="tbl">
     <thead><tr><th>${T(lang, "Year", "Año")}</th>${POINT_COLUMNS.map((c) => `<th>${columnName(c, lang)}</th>`).join("")}</tr></thead>
     <tbody>
 ${years.map(([y, c]) => `      <tr><td>${y}</td>${POINT_COLUMNS.map((k) => `<td class="num">${c[k]}</td>`).join("")}</tr>`).join("\n")}
@@ -341,12 +341,12 @@ ${years.map(([y, c]) => `      <tr><td>${y}</td>${POINT_COLUMNS.map((k) => `<td 
   ${d.zone.length ? zoneSections : `<p class="none">${T(lang, "None in the record.", "Ninguno en el registro.")}</p>`}
 
   <h2>${T(lang, "Harris County watches", "Vigilancias del condado de Harris")}</h2>
-  ${d.county.length ? groupTable(d.county) : `<p class="none">${T(lang, "None in the record.", "Ninguna en el registro.")}</p>`}
+  ${d.county.length ? groupTable(d.county, T(lang, "Harris County watches", "Vigilancias del condado de Harris")) : `<p class="none">${T(lang, "None in the record.", "Ninguna en el registro.")}</p>`}
 
   <h2>${T(lang, "River flood warnings for nearby gauges", "Avisos de inundación fluvial para medidores cercanos")}</h2>
   ${
     d.gauges.length
-      ? `<div class="tbl-wrap"><table class="tbl">
+      ? `${scrollBox(T(lang, "River flood warnings for nearby gauges", "Avisos de inundación fluvial para medidores cercanos"))}<table class="tbl">
       <thead><tr><th>${T(lang, "Gauge", "Medidor")}</th><th>${T(lang, "Count", "Total")}</th><th>${T(lang, "First", "Primero")}</th><th>${T(lang, "Latest", "Más reciente")}</th></tr></thead>
       <tbody>
 ${d.gauges.map((g) => { const p = gaugePagePath(g.nwsli); return `        <tr><td>${p ? `<a href="${href(p)}">${esc(gaugeName(g.nwsli, lang))}</a>` : esc(gaugeName(g.nwsli, lang))}</td><td class="num">${esc(n(g.n, lang))}</td><td>${timeTag(g.first, dateText(g.first, lang))}</td><td>${timeTag(g.last, dateText(g.last, lang))}</td></tr>`; }).join("\n")}

@@ -18,7 +18,7 @@
 // README.md. mcpTools() is the only generated list.
 
 import { SITE } from "../config.js";
-import { T, canonicalFor, hreflangTags } from "../i18n.js";
+import { T, canonicalFor, hreflangTags, inEnglish } from "../i18n.js";
 import { esc, fullTime, clockTime, hourLabel } from "../lib/format.js";
 import { BASE_CSS } from "../assets/base-css.js";
 import { topbar, footer, linkRow } from "../chrome.js";
@@ -807,7 +807,7 @@ export const MCP_EXAMPLE_PROMPTS = [
 // readers back at the English /mcp endpoint (never /es/mcp) to actually connect.
 export function mcpInfoHtml(lang) {
   const tools = mcpTools()
-    .map((t) => `<li><code>${esc(t.name)}</code> &mdash; ${esc(t.description)}</li>`)
+    .map((t) => `<li><code>${esc(t.name)}</code> &mdash; ${inEnglish(lang, esc(t.description))}</li>`)
     .join("\n      ");
   // Hoisted so the <title>/<meta description> and the Open Graph pair are one
   // string each rather than two copies that can drift.
@@ -1401,7 +1401,7 @@ async function runTool(name, args, env) {
 
 const MCP_CAPABILITIES = { tools: { listChanged: false }, prompts: { listChanged: false }, resources: { listChanged: false } };
 const MCP_INSTRUCTIONS =
-  "Live Crosby, Texas data: weather from the U.S. National Weather Service, a measured air-quality index (EPA/AirNow), the daily pollen and mold count, the Atlantic tropical outlook, river/bayou flood levels, USGS water conditions for nearby fishing waters, road incidents and lane closures, a radar image, measured rain at the Lake Houston dam station, local news headlines, the Crosby ISD school calendar, and an emergency-contacts directory.";
+  "Live Crosby, Texas data: weather and active alerts from the U.S. National Weather Service, a measured air-quality index (EPA/AirNow), the daily pollen and mold count, the Atlantic tropical outlook, river/bayou flood levels, USGS water conditions for nearby fishing waters, road incidents and lane closures, the Harris County burn-ban status, a radar image, measured rain at the Lake Houston dam station, local news headlines, the Crosby ISD school calendar, and an emergency-contacts directory. Also the record: each nearby river gauge's highest flood crests and river flood warnings, and how many NWS warnings, watches and advisories have covered Crosby, by type and year.";
 
 // --- modern era (2026-07-28) ---------------------------------------------------
 

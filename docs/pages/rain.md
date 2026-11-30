@@ -37,6 +37,11 @@ data, one station 5 miles off, incomplete marks).
   has no readings (the tool lists only days with readings).
 - **Month and year so far:** from the 1st of the month or January 1 to the
   latest reading. The year is incomplete while the record starts inside it.
+- **A year or month the record starts inside** is labelled by its span:
+  "2024 (from Oct 30)", "October 2024 (from Oct 30)", "2026 (from Oct 31, so
+  far)" when it is also the current year; in Spanish "2024 (desde el 30 de
+  octubre)". Before 2026-11-30 the 2024 row read "2024 — 7.21 in" for 63 days
+  of record, which reads as a drought year (audit DATA-3).
 - **The day in progress:** expected to hold one reading per 15 minutes from
   Central midnight (`ctMidnight()`) to the latest reading. On track it reads
   "(so far)" and does not count as incomplete in the month, year or 31-day
@@ -57,6 +62,14 @@ data, one station 5 miles off, incomplete marks).
   dropped too.
 - **Stored raw:** D1 `rain_readings` (`migrations/0004_rain.sql`), one row per
   interval as published. Nothing is aggregated at write time.
+- **Queries:** the last hour, the last 24 hours and today are read by instant
+  range (`at > ? AND at <= ?`), which the primary key `(station, at)` serves.
+  Today was `day = ?` until 2026-11-30, and D1's planner answered it by
+  reading every row of the station (about 73,000 per request, 37.7 M rows a
+  week across this and the two `GROUP BY day` scans; audit PERF-1). The two
+  `GROUP BY day` scans, for the month table and the wettest days, are
+  inherent to summing at request time. `test-rain` checks each window query's
+  plan is bounded on `at`.
 - **Day:** `rainDay()` (`src/record.js`) treats each amount as the 15 minutes
   ending at its time stamp, so the reading stamped midnight closes the day
   before. A Central day holds 96 readings, 92 on the spring-forward Sunday and

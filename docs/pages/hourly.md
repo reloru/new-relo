@@ -54,7 +54,7 @@ On throw: `renderError`, 502.
   chance and wind for the next two days
 - OG title/description/type/url
 - JSON-LD: `JSONLD_SITE` only
-- `sharedHead(lang)` (`src/seo.js`): viewport, `theme-color` `#0b3d61`, `og:site_name`, absolute `og:image` (`/og-image.png`, 512×512 PNG with type/width/height/alt), `twitter:card`, PNG tab icons, inline 180px PNG `apple-touch-icon`, `<link rel="manifest">`
+- `sharedHead(lang)` (`src/seo.js`): viewport, `theme-color` `#0b3d61`, `og:site_name`, `og:locale` (`en_US` or `es_MX`, the other as `og:locale:alternate`), absolute `og:image` (`/og-image.png`, 512×512 PNG with type/width/height/alt), `twitter:card`, PNG tab icons, inline 180px PNG `apple-touch-icon`, `<link rel="manifest">`
 
 ## CSP
 
@@ -66,3 +66,9 @@ Conditions via `ES_SHORT`; hour labels, weekday names and AM/PM via the
 locale-aware `fmt` helpers with `lang`. Column headers translated inline through
 `T()`. In the topbar this link is `m-only` — it appears in the mobile hamburger
 under Weather, not on the flat desktop bar.
+
+## Accessibility
+
+Each row's condition icon has `alt=""`: the translated condition is printed
+beside it, and an `alt` repeating it was read twice (axe
+`image-redundant-alt`, 96 nodes, 2026-11-30 audit UI-6).

@@ -17,6 +17,10 @@ paths:
   directions, pollen categories, NHC classes, school titles and NWS product
   names go through hand-written dictionaries with English fallback. NWS
   forecast prose, alert text and NOAA impact statements stay in English.
+- On a Spanish page that English is marked `lang="en"` in HTML
+  (`inEnglish()` in `src/i18n.js`, `eventTitleHtml()` for school titles), so
+  a screen reader does not read it with Spanish pronunciation. `test-display`
+  pins it.
 - Never render `hourly[0]` as "now": `currentHourly(data)` picks the period
   covering the clock.
 - JSON-LD stays honest: no forecast schema, no fake ratings or FAQ.
@@ -51,15 +55,26 @@ flatten the site again without asking.
   white text and does not flip between themes. White text on any fill must
   clear 4.5:1 at every gradient stop; badge bases use `#5b6470`.
   `test-contrast` measures the real rules.
+- Don't fade text with `opacity` or an `rgba()` colour: the stops are tuned
+  for solid white and fade below AA. `test-contrast` fails any fade not
+  listed in its `FADES` table, which measures each text fade against its
+  surface (only the navy nav passes) and names why the rest are exempt.
 - Flood-category colours are `WATER_STATE_CSS` in `src/features/water.js`,
   shared by `/water` and the gauge pages.
 - A symbol or emoji is decoration only and sits in a
   `<span aria-hidden="true">` (the status panels' `.status-icon`, the menu
   button, the banner titles). The words beside it carry the meaning.
   `test-wording` refuses a symbol anywhere else in a page's text.
+- A box that scrolls sideways (a wide table, the hourly strip) opens with
+  `scrollBox(label)` from `src/chrome.js`: focusable, a region, named, so a
+  keyboard can scroll it. `test-layout` fails one that scrolls at 320 px
+  without taking focus.
 - Desktop nav depends on
   `.nav-menu::details-content { content-visibility: visible }`; removing it
-  hides the desktop links.
+  hides the desktop links. Above 920 px the same box also needs
+  `display:contents`, or the nav's gap never reaches the links and they sit a
+  word space apart. `test-layout` (Playwright) measures 16 px at 1280 px and
+  no sideways scroll at 320 px on every page.
 
 ## Wording
 

@@ -60,6 +60,11 @@ export function linkRow(lang, items, label) {
   return `<nav class="link-row" aria-label="${esc(label ?? T(lang, "Related pages", "Páginas relacionadas"))}">${list.map((i) => `<a class="link-btn" href="${esc(href(i))}">${esc(i.label)}</a>`).join("")}</nav>`;
 }
 
+// The opening tag of a box that scrolls sideways (a wide table, the hourly
+// strip). A keyboard user can only scroll a region that takes focus, so it is
+// focusable and named (WCAG 2.1.1); the label says what is inside.
+export const scrollBox = (label, cls = "tbl-wrap") => `<div class="${cls}" tabindex="0" role="region" aria-label="${esc(label)}">`;
+
 export const WEATHER_PAGES = new Set(["/", "/weather", "/hourly", "/radar", "/alerts"]);
 
 export function footer({ page, lang = "en", source, data }) {

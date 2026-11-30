@@ -11,7 +11,7 @@
 import { SITE } from "./config.js";
 import { contentSecurityPolicy } from "./discovery.js";
 import { routeRequest } from "./router.js";
-import { PAGE_PATHS } from "./registry.js";
+import { PAGE_PATHS, ENDPOINTS } from "./registry.js";
 import { recordHit } from "./metrics.js";
 import { scheduled } from "./cron.js";
 
@@ -28,6 +28,40 @@ export { PAGE_PATHS };
 // languages. Everything else in PAGE_PATHS is a document — see below.
 const MCP_PATHS = new Set(["/mcp", "/es/mcp"]);
 
+// Every other known route serves a document, a feed or JSON, and answers any
+// method but GET and HEAD with 405 (OPTIONS too on /api/*, whose CORS
+// preflight the router answers). Until 2026-11-30 only the content pages did:
+// DELETE /api/health or POST /llms.txt got a 200 and the normal body, while
+// /icons/* and the discovery documents already said 405. These routes handle
+// their own methods and are left out: POST /mcp and /es/mcp (above), the two
+// discovery documents with their own CORS preflight, and the four POST
+// endpoints. Unknown paths still 404 whatever the method.
+const OWN_METHODS = new Set([
+  ...MCP_PATHS,
+  "/mcp/server-card",
+  "/.well-known/ai-catalog.json",
+  "/api/push/subscribe",
+  "/api/push/unsubscribe",
+  "/api/news/delete",
+  "/api/news/restore",
+]);
+export const READ_ONLY_PATHS = new Set(
+  [
+    ...PAGE_PATHS,
+    ...ENDPOINTS.map((e) => e.path),
+    "/robots.txt",
+    "/manifest.json",
+    "/sw.js",
+    "/radar-image",
+    "/api/push/vapid-key",
+    "/api/site-usage",
+    "/api/mcp-usage",
+    "/.well-known/mcp/server-card.json",
+    "/.well-known/agent-skills/index.json",
+    "/.well-known/agent-skills/crosby-weather/SKILL.md",
+  ].filter((p) => !OWN_METHODS.has(p))
+);
+
 export default {
   async fetch(request, env, ctx) {
     const { pathname } = new URL(request.url);
@@ -36,11 +70,12 @@ export default {
     // with a 200 and the full page, while /icons/* already 405ed — same site,
     // two answers. Nothing was at risk (no page mutates state, and Cloudflare
     // does not cache a non-GET), so this is about saying so honestly.
-    const readOnly = request.method === "GET" || request.method === "HEAD";
-    const resp = PAGE_PATHS.has(pathname) && !MCP_PATHS.has(pathname) && !readOnly
+    const api = pathname.startsWith("/api/");
+    const allowed = request.method === "GET" || request.method === "HEAD" || (api && request.method === "OPTIONS");
+    const resp = READ_ONLY_PATHS.has(pathname) && !allowed
       ? new Response("Method Not Allowed", {
           status: 405,
-          headers: { allow: "GET, HEAD", "content-type": "text/plain; charset=utf-8" },
+          headers: { allow: api ? "GET, HEAD, OPTIONS" : "GET, HEAD", "content-type": "text/plain; charset=utf-8" },
         })
       : await routeRequest(request, env, ctx);
     const r = new Response(resp.body, resp);

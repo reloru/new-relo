@@ -159,38 +159,36 @@ them by *bytes*, never by reading the toggles. Email obfuscation in particular
 would corrupt the `"email"` field in the homepage JSON-LD, so re-check it if
 structured data ever looks wrong.
 
-### Speed Brain is ON, and adds a header this repo does not set
+### Off since 2026-11-30: three rewriters, Speed Brain and Network Error Logging
 
-Every response carries a header the Worker never wrote:
+The 2026-11-30 audit (`docs/audit/2026-11-30-full-site-audit.md`, SEC-1, SEC-2,
+DOC-2) found five zone settings on at Cloudflare's defaults, never chosen. All
+five were turned off on 2026-11-30 with `PATCH /zones/{zone}/settings/<id>`
+and the zone token (`CLOUDFLARE_ZONE_API_TOKEN` can edit settings):
 
+| Setting (`id`) | What it did here | Why off |
+|---|---|---|
+| `email_obfuscation` | Nothing visible: the bytes were identical for a browser and the bot | A standing permission to rewrite the HTML and inject a script the CSP hashes do not cover |
+| `automatic_https_rewrites` | Nothing: every link is already `https` | Same: an HTML rewriter with nothing to do |
+| `replace_insecure_js` | Nothing: the site loads no third-party JavaScript | Same |
+| `speed_brain` | Added `speculation-rules: "/cdn-cgi/speculation"` to every response. Chromium then prefetched a pressed link, and Cloudflare refused every prefetch itself (`503`, `cf-speculation-refused: prefetch refused: disabled for worker requests`) because every page is a Worker request. The Worker never saw those requests, so page counts were never inflated. | A header and a refused request per link press, for no speed benefit |
+| `nel` | Added `nel` and `report-to` headers: browsers kept a policy for 7 days and reported failed requests (URL, referrer, method, status, timing) to `a.nel.cloudflare.com` | `/privacy` says Cloudflare's request logs are not something this site adds to the browser; NEL was exactly that |
+
+Until 2026-11-30 this file said Speed Brain made browsers prefetch pages and
+that the origin would see GETs nobody opened. That was wrong, as the table
+says.
+
+Check all five, and that none of their headers is served:
+
+```bash
+for s in nel email_obfuscation automatic_https_rewrites replace_insecure_js speed_brain; do
+  curl -s -H "Authorization: Bearer $CLOUDFLARE_ZONE_API_TOKEN" \
+    "https://api.cloudflare.com/client/v4/zones/$CLOUDFLARE_ZONE_ID/settings/$s" | jq -c '.result | {id, value}'; done
+curl -s -A "$UA" -D - -o /dev/null https://crosbynews.com/ | grep -i -E '^(nel|report-to|speculation-rules):'   # expect nothing
 ```
-speculation-rules: "/cdn-cgi/speculation"
-```
 
-`/cdn-cgi/speculation` is served by the edge, not by `routeRequest`, and returns
-a prefetch ruleset that makes visitors' browsers speculatively prefetch
-same-origin links:
-
-```json
-{"tag":"cf-speed-brain","prefetch":[{"eagerness":"conservative","source":"document",
- "where":{"and":[{"href_matches":"/*","relative_to":"document"}]}}]}
-```
-
-Found by the 2026-08-26 audit; it had never been recorded here. What it is and
-is not:
-
-- **It does not contradict `/privacy`.** Nothing third-party is loaded, no script
-  is injected, and the HTML body is byte-identical between a real browser UA and
-  a plain `curl` (checked both ways, 26104 bytes each). The
-  no-third-party-analytics claim on `/privacy` and `/about` still holds.
-- **It does mean page views are not visits.** `conservative` eagerness fires on
-  hover/pointerdown, so the origin sees GETs for pages nobody opened. Nothing
-  reads those today, but any future traffic counting must account for it.
-- **CSP does not block it.** The ruleset is same-origin, which `script-src 'self'`
-  allows. Tightening `script-src` away from `'self'` would break it.
-
-Turning it off is a zone-dashboard action (Speed → Optimization), not something a
-session can do.
+Turning any of them back on changes what a browser receives, so `/privacy`
+and this table change with it.
 
 ## HSTS is on; the preload list is deliberately not
 
@@ -396,14 +394,14 @@ withdrawals. **Auto-placed DCV tokens do not bump the zone serial**, which is
 further evidence they are not zone records — consistent with the
 `_acme-challenge` section above.
 
-## Rate limiting: one rule on `/mcp`, with an Anthropic skip
+## Rate limiting: one rule on `/mcp` and Web Push subscribe, with an Anthropic skip
 
 Created 2026-11-18 through `CLOUDFLARE_ZONE_API_TOKEN` (Free plan). Two zone
 rules, both API-managed (no Worker code):
 
 | Phase | Rule |
 |---|---|
-| `http_ratelimit` | `http.request.uri.path eq "/mcp"` → block, 100 requests per 10 s, characteristics `ip.src` + `cf.colo.id`, 10 s timeout, custom 429 JSON-RPC body (`-32000`) |
+| `http_ratelimit` | `http.request.uri.path in {"/mcp" "/api/push/subscribe"}` → block, 100 requests per 10 s, characteristics `ip.src` + `cf.colo.id`, 10 s timeout, custom 429 JSON-RPC body (`-32000`) |
 | `http_request_firewall_custom` | `ip.src in {160.79.104.0/21}` → skip phase `http_ratelimit` |
 
 - **Why the skip is a separate rule.** The Free plan refuses `ip.src` inside a
@@ -418,4 +416,10 @@ rules, both API-managed (no Worker code):
   threshold blocked 6 of 60 requests), then restore both with `PUT`
   `/zones/{id}/rulesets/phases/{phase}/entrypoint`. Counting is approximate,
   not instant.
-- `/api/*` and the pages have no limit; `llms.txt` and the developer page say so.
+- **`/api/push/subscribe` shares the rule** (2026-11-30, audit SEC-4). It is
+  the only public route that writes to KV; the Free plan allows one
+  rate-limit rule, so the path was added to its expression rather than given
+  a rule of its own. A blocked subscribe gets the same 429 with a JSON-RPC
+  body, which the push client treats as any other failure.
+- The data API (`/api/weather` and the rest) and the pages have no limit;
+  `llms.txt` and the developer page say so.

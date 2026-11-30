@@ -95,3 +95,10 @@ dated source for both ends. A news-sourced end is read from the note's
 "Lift date ... as reported by Outlet (url)", a start from "Start as reported
 by Outlet (url)". Tested by
 `scripts/test-burnban-bans.mjs` ("Check burn-ban history table" in CI).
+
+## Title
+
+"Past Harris County Burn Bans — crosbynews.com"; in Spanish the `<title>` is
+"Prohibiciones de quemas anteriores, condado de Harris — crosbynews.com" (70
+characters, the most `test-routes` allows), while the heading keeps "…en el
+condado de Harris".

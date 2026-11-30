@@ -117,7 +117,7 @@ if (pages < 50) fail(`only ${pages} pages rendered; the registry or the harness 
 const home = await (await h.get("/")).text();
 for (const [needle, why] of [
   ['<a class="brand" href="/">crosbynews.com</a>', "the masthead"],
-  ['<section class="hub-hero">', "current conditions sit in the coloured panel"],
+  ['<div class="hub-hero">', "current conditions sit in the coloured panel"],
   ['<section class="hub-card"', "each section is a card"],
   ["<summary>What these numbers mean</summary>", "one explainer, not five"],
   [">Seven-day forecast</a>", "the button says where it goes"],
@@ -132,6 +132,13 @@ for (const dir of ["features", "pages"]) {
     const hit = /temporarily unavailable|temporalmente/i.exec(src);
     if (hit) fail(`src/${dir}/${f}: "${hit[0]}" (say "not available right now")`);
   }
+}
+
+// The desktop nav's links are separate words only while the gap reaches them:
+// Chromium's ::details-content box sits between <details> and the links.
+// scripts/test-layout.mjs measures it in a browser (16 px, not 4).
+if (!home.includes("@media (min-width:921px) {\n    .nav-menu::details-content { display:contents; content-visibility:visible; }\n  }")) {
+  fail("/: the desktop rule giving ::details-content display:contents is gone, so the nav links run together");
 }
 
 if (failures.length) {

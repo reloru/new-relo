@@ -138,7 +138,7 @@ export function methodsHtml(lang) {
     (s) => `  <section class="card" id="${s.id}">
     <h2>${esc(t(s.h, lang))}</h2>
 ${s.p.map((p) => `    <p>${esc(t(p, lang))}</p>`).join("\n")}
-${s.pages ? `    ${linkRow(lang, s.pages.map((p) => ({ path: p, label: pageName(p, lang) })), T(lang, "Pages this section covers", "Páginas que cubre esta sección"))}` : ""}
+${s.pages ? `    ${linkRow(lang, s.pages.map((p) => ({ path: p, label: pageName(p, lang) })), T(lang, `Pages about ${t(s.h, "en")}`, `Páginas sobre ${t(s.h, "es")}`))}` : ""}
   </section>`,
   ).join("\n");
   return `<!DOCTYPE html>

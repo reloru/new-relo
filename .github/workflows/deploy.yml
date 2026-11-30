@@ -189,6 +189,11 @@ jobs:
       # text, at fixed clocks either side of the season. Pure node.
       - name: Check tropical outlook cadence and date
         run: node scripts/test-tropics.mjs
+      # The only public route that writes to KV: push-service hosts only, the
+      # endpoint and a date stored, and the cron waking every subscriber past
+      # the first list() page. Pure node.
+      - name: Check Web Push bounds
+        run: node scripts/test-push.mjs
       # The /mcp usage counters fail silently in three directions, and the live
       # site looks perfectly healthy in all three: mcpHandle returns null for a
       # valid notification AND for a malformed message with no id (so "no
@@ -246,6 +251,21 @@ jobs:
       # office's day, and said on the page. Pure node.
       - name: Check Fire Marshal lift
         run: node scripts/test-burnban-hcfmo.mjs
+
+  # Dates in the source a person renews by hand (security.txt's Expires).
+  # Fails from 30 days before one runs out. NOT a required check and not in
+  # the deploy job's `needs`, so a date running out shows red without
+  # blocking an unrelated merge or deploy.
+  renewals:
+    name: Renewal reminders
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - name: Check renewal dates
+        run: node scripts/check-renewals.mjs
 
   # Build gate: parse wrangler.jsonc and bundle the Worker without uploading.
   # Catches config/bundling errors and the compat-date/wrangler-pin coupling

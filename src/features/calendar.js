@@ -60,6 +60,16 @@ export function translateEvent(summary, lang) {
   return summary;
 }
 
+// An event title for HTML. On a Spanish page the English the dictionary does
+// not cover is marked lang="en" (WCAG 3.1.2), and a hand-added Spanish note
+// such as "(no hay clases)" stays outside the mark.
+export function eventTitleHtml(summary, lang) {
+  if (lang !== "es" || !summary) return esc(summary ?? "");
+  if (ES_EVENT[summary.trim().toUpperCase()]) return esc(translateEvent(summary, lang));
+  const t = translateEvent(summary, lang);
+  return `<span lang="en">${esc(summary)}</span>${esc(t.slice(summary.length))}`;
+}
+
 // Minimal RFC 5545 reader: unfold continuation lines, then pull VEVENT fields.
 // The CISD feed has no RRULE, so no recurrence expansion is needed.
 export function parseIcs(text) {
@@ -235,33 +245,33 @@ export const calDayNum = (ms) => new Date(ms).toLocaleDateString("en-US", { time
 export const calTime = (ms, lang) => new Date(ms).toLocaleTimeString(lang === "es" ? "es-MX" : "en-US", { timeZone: "UTC", hour: "numeric", minute: "2-digit" });
 export const calMonth = (ms, lang) => new Date(ms).toLocaleDateString(lang === "es" ? "es-MX" : "en-US", { timeZone: "UTC", month: "long", year: "numeric" });
 
-// schema.org Event JSON-LD for the shown events — honest structured data (Event
-// is a real type, unlike the forecast). Floating local datetimes are emitted
-// without an offset (valid ISO 8601); all-day events as plain dates.
+// schema.org Event JSON-LD for the shown events. Only entries that are events
+// in schema.org's sense, something "happening at a certain time and
+// location": a start time and a venue from the feed. Deadlines, grading
+// periods, test windows and dress-up themes are all-day entries with no venue
+// and are left out. The venue is the feed's own string; nothing defaults to
+// Crosby, because an away game in Cleveland is not in Crosby (2026-11-30
+// audit, SEO-2). Floating local datetimes are emitted without an offset
+// (valid ISO 8601).
 export function jsonldEvents(events, lang) {
-  const nodes = events.slice(0, 25).map((e) => {
-    const startIso = new Date(e.start).toISOString();
-    const node = {
-      "@type": "Event",
-      name: translateEvent(e.summary, lang),
-      startDate: e.allDay ? startIso.slice(0, 10) : startIso.slice(0, 19),
-      eventStatus: "https://schema.org/EventScheduled",
-      organizer: { "@type": "Organization", name: "Crosby Independent School District", url: CISD_SITE },
-    };
-    if (e.end) {
-      const endIso = new Date(e.end).toISOString();
-      node.endDate = e.allDay ? endIso.slice(0, 10) : endIso.slice(0, 19);
-    }
-    // Every Event needs a location (Google requires it). Use the feed's location
-    // when present, else default to the district — these are Crosby ISD dates in
-    // Crosby, TX, so the address is honest even for venue-less all-day events.
-    node.location = {
-      "@type": "Place",
-      name: e.location || "Crosby Independent School District",
-      address: { "@type": "PostalAddress", addressLocality: "Crosby", addressRegion: "TX", addressCountry: "US" },
-    };
-    return node;
-  });
+  const nodes = events
+    .filter((e) => !e.allDay && typeof e.start === "number" && String(e.location ?? "").trim())
+    .slice(0, 25)
+    .map((e) => {
+      const where = String(e.location).trim();
+      const node = {
+        "@type": "Event",
+        name: translateEvent(e.summary, lang),
+        startDate: new Date(e.start).toISOString().slice(0, 19),
+        eventStatus: "https://schema.org/EventScheduled",
+        organizer: { "@type": "Organization", name: "Crosby Independent School District", url: CISD_SITE },
+        // schema.org accepts an address as text; the feed's string is all
+        // that is known, so it is given whole rather than parsed.
+        location: where.includes(",") ? { "@type": "Place", name: where.split(",")[0].trim(), address: where } : { "@type": "Place", name: where },
+      };
+      if (e.end) node.endDate = new Date(e.end).toISOString().slice(0, 19);
+      return node;
+    });
   if (!nodes.length) return "";
   return `<script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", "@graph": nodes })}</script>`;
 }
@@ -324,7 +334,7 @@ export function calendarHtml(data, lang) {
       if (e.location) meta.push(esc(e.location));
       body += `<li class="cal-item">
         <div class="cal-date"><span class="cal-dow">${esc(calDow(e.start, lang))}</span><span class="cal-day">${esc(calDayNum(e.start))}</span></div>
-        <div class="cal-body"><p class="cal-title">${esc(translateEvent(e.summary, lang))}</p><p class="cal-meta">${meta.join(" &middot; ")}</p></div>
+        <div class="cal-body"><p class="cal-title">${eventTitleHtml(e.summary, lang)}</p><p class="cal-meta">${meta.join(" &middot; ")}</p></div>
       </li>`;
     }
     body += `</ul></section>`;

@@ -16,6 +16,12 @@ export function pop(period) {
   return typeof v === "number" ? Math.round(v) : 0;
 }
 
+// A day or night period's chance, rounded to the nearest 10 as NWS's own
+// forecast text rounds it. The API carries 17 for a period whose text says
+// "Chance of precipitation is 20%"; a page printing both showed two numbers
+// for one forecast. Hourly periods have no text and stay as given.
+export const periodPop = (period) => Math.round(pop(period) / 10) * 10;
+
 // "Feels like" temperature — computed in-Worker from NWS's own published
 // formulas (heat index; NWS wind-chill equation), applied to the
 // temperature/humidity/wind NWS already gives us. Not a separate NWS field,

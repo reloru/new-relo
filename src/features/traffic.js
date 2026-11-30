@@ -325,7 +325,7 @@ ${JSONLD_SITE}
   .status { display:flex; align-items:center; gap:1rem; border-radius:16px; padding:1.2rem 1.4rem; margin-top:0.8rem; color:#fff; }
   .status-icon { font-size:2.4rem; line-height:1; flex:none; }
   .status-title { margin:0; font-size:1.5rem; font-weight:800; line-height:1.1; }
-  .status-sub { margin:0.35rem 0 0; font-size:0.98rem; opacity:0.95; }
+  .status-sub { margin:0.35rem 0 0; font-size:0.98rem; }
   .status-ok { background:linear-gradient(135deg,#15693a,#1e8649); }
   .status-inc { background:linear-gradient(135deg,#8a6400,#956f00); }
   .incs { display:grid; gap:0.7rem; grid-template-columns:repeat(auto-fill,minmax(280px,1fr)); margin-top:1rem; }
@@ -333,7 +333,7 @@ ${JSONLD_SITE}
   .inc-water { border-left-color:#d44230; }
   .inc-head { display:flex; justify-content:space-between; align-items:flex-start; gap:0.5rem; }
   .inc-head h3 { margin:0; font-size:1rem; }
-  .inc-badge { flex:none; font-size:0.72rem; font-weight:700; text-transform:uppercase; letter-spacing:0.03em; padding:0.15rem 0.5rem; border-radius:999px; color:#fff; background:#8f6800; white-space:nowrap; }
+  .inc-badge { flex:none; font-size:0.75rem; font-weight:700; text-transform:uppercase; letter-spacing:0.03em; padding:0.15rem 0.5rem; border-radius:999px; color:#fff; background:#8f6800; white-space:nowrap; }
   .inc-water .inc-badge { background:#b5301f; }
   .inc-meta { margin:0.45rem 0 0; font-size:0.85rem; color:var(--muted); }
   .closures { list-style:none; margin:0.6rem 0 0; padding:0; }

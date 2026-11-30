@@ -11,6 +11,7 @@ import { createHarness } from "./lib/harness.mjs";
 import { parseTrafficClosure, uniqueClosures } from "../src/features/traffic.js";
 import { aqiObservedIso } from "../src/features/air.js";
 import { fishingNote } from "../src/features/fishing.js";
+import { eventTitleHtml } from "../src/features/calendar.js";
 
 const failures = [];
 const eq = (got, want, what) => {
@@ -92,10 +93,10 @@ has(weatherMd, "- [Air quality](https://crosbynews.com/air): Moderate (60)\n", "
 lacks(weatherMd, "modeled", "/weather as Markdown: a measured reading called modeled");
 // The evening: today's daytime period is gone, so the high is tomorrow's.
 has(weatherMd, "**63°F**, Chance Showers And Thunderstorms. Feels like 63°. Low 60°, high tomorrow 77°.", "/weather as Markdown: now, feels like, then tonight's low and tomorrow's high");
-// Monday is 16% but NWS words it as a rain chance; Veterans Day (11%, patchy fog) is not.
+// Monday is 16% in the API (shown as 20%, the nearest 10, as NWS words it) and NWS words it as a rain chance; Veterans Day (11%, patchy fog) is not.
 has(
   weatherMd,
-  "## Rain in the forecast\n- Tonight: 66%, Showers And Thunderstorms Likely\n- Saturday Night: 22%, Slight Chance Rain Showers\n- Sunday: 38%, Chance Rain Showers\n- Sunday Night: 30%, Chance Showers And Thunderstorms then Slight Chance Showers And Thunderstorms\n- Monday: 16%, Slight Chance Rain Showers\n\n",
+  "## Rain in the forecast\n- Tonight: 70%, Showers And Thunderstorms Likely\n- Saturday Night: 20%, Slight Chance Rain Showers\n- Sunday: 40%, Chance Rain Showers\n- Sunday Night: 30%, Chance Showers And Thunderstorms then Slight Chance Showers And Thunderstorms\n- Monday: 20%, Slight Chance Rain Showers\n\n",
   "/weather as Markdown: every period NWS words as rain, and nothing else",
 );
 // hourly[0] starts at 9 PM; the hour covering the clock is 10 PM.
@@ -175,6 +176,60 @@ weather.uv = null;
 h.kv.store.set("weather", JSON.stringify(weather));
 has(await page("/uv"), "The EPA's UV forecast is not available right now.", "/uv: no UV data, said so");
 lacks(await page("/uv"), '<div class="uv-hero', "/uv: no panel without data");
+
+// --- English on Spanish pages is marked lang="en" (WCAG 3.1.2). ---
+
+has(await page("/es/weather"), '<p class="detail"><span lang="en">Showers and thunderstorms likely. Mostly cloudy, with a low around 60.', "/es/weather: NWS forecast prose is marked English");
+has(await page("/es/news"), '<span lang="en">Garage fire next to home sending heavy smoke in Crosby-area neighborho', "/es/news: an English headline is marked");
+has(await page("/es/calendar"), '<p class="cal-title"><span lang="en">NES Robotics Club</span></p>', "/es/calendar: an untranslated school title is marked");
+has(await page("/es/mcp"), '<code>get_forecast</code> &mdash; <span lang="en">NWS forecast for Crosby, TX: the 7-day day/night forecast', "/es/mcp: tool descriptions are marked English");
+eq(eventTitleHtml("Student Holiday - No School", "es"), '<span lang="en">Student Holiday - No School</span> (no hay clases)', "a hand-added Spanish note stays outside the English mark");
+eq(eventTitleHtml("Last Day of School", "es"), "Último día de clases", "a title the dictionary translates is not marked");
+eq(eventTitleHtml("Band & Choir", "en"), "Band &amp; Choir", "English pages: escaped, unmarked");
+for (const p of ["/weather", "/news", "/calendar", "/mcp", "/"]) lacks(await page(p), '<span lang="en">', `${p}: an English page marks nothing`);
+
+// --- A period's rain chance is rounded as NWS's own text rounds it. ---
+
+{
+  const fresh = await createHarness();
+  const html = await (await fresh.get("/weather", { headers: { accept: "text/html" } })).text();
+  has(html, "<p class=\"meta\">70% chance of rain, wind", "/weather: Tonight's 66% shows as 70%, as its forecast text says");
+  lacks(html, "66% chance of rain", "/weather: the raw 66% is not printed");
+  const api = await (await fresh.get("/api/weather")).json();
+  eq(api.forecast?.[0]?.probabilityOfPrecipitation?.value, 66, "/api/weather keeps NWS's raw 66 for Tonight");
+}
+
+// --- Small accessibility items (2026-11-30 audit, UI-6). ---
+
+has(await page("/hourly"), '<img src="/icons/', "/hourly: condition icons present");
+lacks((await page("/hourly")).replace(/<img [^>]*alt=""[^>]*>/g, ""), "<img ", "/hourly: every icon beside its words has alt=\"\"");
+has(await page("/es/pollen"), '<tr><th><span class="sr">Tipo</span></th><th>Bajo</th>', "/es/pollen: the scale's corner header has a hidden label");
+{
+  const m = await page("/methods");
+  const labels = [...m.matchAll(/<nav class="link-row" aria-label="([^"]*)"/g)].map((x) => x[1]);
+  eq(labels.length > 1 && new Set(labels).size === labels.length, true, `/methods: every link row has its own name (${labels.join(" | ")})`);
+}
+for (const p of ["/", "/es"]) {
+  const home = await page(p);
+  has(home, '<div class="hub-hero">', `${p}: the hero is a div`);
+  lacks(home, '<section class="hub-hero"', `${p}: no heading-less section`);
+}
+
+// --- Scroll boxes take focus and say what they hold (WCAG 2.1.1). ---
+
+has(await page("/weather"), '<div class="hourly" tabindex="0" role="region" aria-label="Next 12 hours">', "/weather: the hourly strip takes focus");
+has(await page("/es/weather"), '<div class="hourly" tabindex="0" role="region" aria-label="Próximas 12 horas">', "/es/weather: the hourly strip takes focus");
+has(await page("/air"), '<div class="scale-wrap" tabindex="0" role="region" aria-label="How to read the AQI">', "/air: the AQI scale takes focus");
+has(await page("/es/uv"), '<div class="scale-wrap" tabindex="0" role="region" aria-label="Cómo leer el índice UV">', "/es/uv: the UV scale takes focus");
+has(await page("/history"), '<div class="tbl-wrap" tabindex="0" role="region" aria-label="Warnings drawn around Crosby, by year">', "/history: the year table takes focus");
+
+// --- RSS: each feed names its own address (atom:link rel="self"). ---
+
+for (const feed of ["news.xml", "alerts.xml"]) {
+  const xml = await page(`/${feed}`, "application/rss+xml");
+  has(xml, '<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">', `/${feed}: declares the Atom namespace`);
+  has(xml, `<atom:link href="https://crosbynews.com/${feed}" rel="self" type="application/rss+xml"/>`, `/${feed}: self link`);
+}
 
 if (failures.length) {
   console.error(`Display checks failed (${failures.length}):\n  ${failures.join("\n  ")}`);

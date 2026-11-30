@@ -217,10 +217,13 @@ Tested by `scripts/test-burnban-hcfmo.mjs` against the homepage as served on
 
 ## Meta
 
-- Per-language title and description built in `burnbanHtml`
+- Per-language title and description built in `burnbanHtml`. The `<title>`
+  is "Harris County Burn Ban Status — Crosby, TX — crosbynews.com" and, in
+  Spanish, the shorter "Prohibición de quemas del condado de Harris —
+  crosbynews.com", which keeps it under the 70 characters `test-routes` allows
 - OG title/description/type/url
 - JSON-LD: `JSONLD_SITE` only
-- `sharedHead(lang)` (`src/seo.js`): viewport, `theme-color` `#0b3d61`, `og:site_name`, absolute `og:image` (`/og-image.png`, 512×512 PNG with type/width/height/alt), `twitter:card`, PNG tab icons, inline 180px PNG `apple-touch-icon`, `<link rel="manifest">`
+- `sharedHead(lang)` (`src/seo.js`): viewport, `theme-color` `#0b3d61`, `og:site_name`, `og:locale` (`en_US` or `es_MX`, the other as `og:locale:alternate`), absolute `og:image` (`/og-image.png`, 512×512 PNG with type/width/height/alt), `twitter:card`, PNG tab icons, inline 180px PNG `apple-touch-icon`, `<link rel="manifest">`
 
 ## CSP
 
@@ -271,8 +274,8 @@ no neighbors.
 Harris alone decides the page. A neighbor whose row is missing or whose
 `BurnBan` is not "Yes"/"No" is dropped from the strip, and the fetch still
 succeeds; only a missing or unrecognized Harris row throws. An entry cached
-before the strip shipped has no `neighbors` field, and the cron refreshes it on
-its next tick instead of waiting out the 4-hour gate. Tested by
+before the strip shipped had no `neighbors` field; the cron refreshes the
+entry every tick, so such an entry lasted at most 15 minutes. Tested by
 `scripts/test-burnban-neighbors.mjs` ("Check burn-ban neighbors" in CI).
 
 ## Past burn bans

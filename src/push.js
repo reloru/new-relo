@@ -3,8 +3,11 @@
 // Design: the Worker sends an EMPTY VAPID-authenticated wake-up — no encrypted
 // payload, which sidesteps the ECDH/HKDF/AES-GCM payload encryption entirely —
 // and the service worker composes the notification locally from /api/weather.
-// Only an anonymous endpoint + its keys are stored, one KV entry per
-// subscription under the `push:` prefix; dead ones are pruned on 404/410.
+// Only an anonymous endpoint and the time it was added are stored, one KV
+// entry per subscription under the `push:` prefix; dead ones are pruned on
+// 404/410. The browser's encryption keys are not kept: an empty wake-up never
+// uses them, and storing them as sent was an unbounded write on a public route
+// (2026-11-30 audit, SEC-4).
 //
 // SEVERE_PUSH_EVENTS is kept in sync BY HAND with PUSH_EVENTS in SW_SCRIPT.
 // Changing one means changing both.
@@ -29,12 +32,14 @@ export const SEVERE_PUSH_EVENTS = new Set([
 // only ever accept real browser push-service hosts. Without this, a crafted
 // subscribe body could turn our cron into an SSRF vector.
 export const PUSH_HOST_ALLOW = [
-  /\.googleapis\.com$/, // FCM (Chrome/Edge/Android)
+  /^fcm\.googleapis\.com$/, // FCM (Chrome/Edge/Android); not any googleapis.com host
   /\.push\.apple\.com$/, // Safari/iOS
   /\.notify\.windows\.com$/, // legacy Edge/Windows
   /\.push\.services\.mozilla\.com$/, // Firefox
 ];
+export const PUSH_ENDPOINT_MAX = 2048;
 export function pushEndpointAllowed(endpoint) {
+  if (typeof endpoint !== "string" || endpoint.length > PUSH_ENDPOINT_MAX) return false;
   try {
     const u = new URL(endpoint);
     return u.protocol === "https:" && PUSH_HOST_ALLOW.some((re) => re.test(u.hostname));
@@ -115,17 +120,23 @@ export async function pushSevereAlerts(env, alerts) {
   }
   if (!fresh.length) return; // nothing new to announce
 
-  const list = await env.WEATHER.list({ prefix: PUSH_PREFIX });
-  for (const k of list.keys) {
-    let sub = null;
-    try {
-      sub = await env.WEATHER.get(k.name, "json");
-    } catch {}
-    if (!sub || !sub.endpoint) {
-      await env.WEATHER.delete(k.name);
-      continue;
+  // Every subscription, page by page: one list() returns at most 1,000 keys,
+  // and the rest would never be woken.
+  let cursor;
+  do {
+    const page = await env.WEATHER.list({ prefix: PUSH_PREFIX, cursor });
+    for (const k of page.keys) {
+      let sub = null;
+      try {
+        sub = await env.WEATHER.get(k.name, "json");
+      } catch {}
+      if (!sub || !sub.endpoint || !pushEndpointAllowed(sub.endpoint)) {
+        await env.WEATHER.delete(k.name);
+        continue;
+      }
+      const status = await sendPush(sub, env);
+      if (status === 404 || status === 410) await env.WEATHER.delete(k.name); // gone — prune
     }
-    const status = await sendPush(sub, env);
-    if (status === 404 || status === 410) await env.WEATHER.delete(k.name); // gone — prune
-  }
+    cursor = page.list_complete ? undefined : page.cursor;
+  } while (cursor);
 }

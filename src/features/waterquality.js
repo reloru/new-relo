@@ -16,6 +16,7 @@
 
 import { T } from "../i18n.js";
 import { esc } from "../lib/format.js";
+import { scrollBox } from "../chrome.js";
 import { SITE } from "../config.js";
 
 // `lid` is the river gauge whose page shows the station; null shows it on
@@ -232,7 +233,7 @@ function stationHtml(s, lang, { years = false, recent = RECENT } = {}) {
     years && s.years.length
       ? `
     <details class="years"><summary>${T(lang, "Every year on record", "Cada año del registro")}</summary>
-    <div class="tbl-wrap"><table class="tbl">
+    ${scrollBox(T(lang, `${name}: every year on record`, `${name}: cada año del registro`))}<table class="tbl">
       <thead><tr>${h.years.map((x) => `<th>${esc(x)}</th>`).join("")}</tr></thead>
       <tbody>
 ${s.years.map((y) => `        <tr><td>${esc(y.year)}</td>${yearCells(y, lang).map((c) => `<td class="num">${esc(c)}</td>`).join("")}</tr>`).join("\n")}
@@ -241,7 +242,7 @@ ${s.years.map((y) => `        <tr><td>${esc(y.year)}</td>${yearCells(y, lang).ma
       : "";
   return `<h3><a href="${wqStationUrl(s.id)}">${esc(name)}</a></h3>
     <p class="note">${esc(span1(s, lang))}</p>
-    <div class="tbl-wrap"><table class="tbl">
+    ${scrollBox(T(lang, `${name}: latest samples`, `${name}: muestras más recientes`))}<table class="tbl">
       <thead><tr>${h.recent.map((x) => `<th>${esc(x)}</th>`).join("")}</tr></thead>
       <tbody>
 ${s.recent.slice(0, recent).map((r) => `        <tr><td><time datetime="${esc(r.day)}">${esc(dayText(r.day, lang))}</time></td>${recentCells(r, lang).map((c) => `<td class="num">${esc(c)}</td>`).join("")}</tr>`).join("\n")}

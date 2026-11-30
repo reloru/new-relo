@@ -132,6 +132,22 @@ curl -s "$BASE$p" | wc -c    # content pages are >2KB; a bare error page is far 
 - `vary: Accept`
 - `link:` (advertises the markdown alternate, sitemap, api-catalog, ai-catalog, openapi)
 
+And confirm the edge adds nothing the Worker did not send. Since 2026-11-30
+the zone has Network Error Logging, Speed Brain and the three HTML rewriters
+off (`docs/ops/cloudflare-zone.md`), so these must print nothing:
+
+```bash
+curl -s -A "$UA" -D - -o /dev/null "$BASE/" | tr -d '\r' | grep -i -E '^(nel|report-to|speculation-rules):'
+```
+
+After any zone change, also compare one page's bytes for a browser and for
+the bot (this one request counts as a browser visit):
+
+```bash
+BUA='Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1'
+cmp <(curl -s -A "$UA" -H 'Accept: text/html' "$BASE/contact") <(curl -s -A "$BUA" -H 'Accept: text/html' "$BASE/contact") && echo identical
+```
+
 ## 3. Canonicalization — ONE hop each
 Without following redirects (`curl -sI`), each variant must `301` straight to the
 apex `https://crosbynews.com/...` (query string preserved) in a single hop. Read
@@ -170,12 +186,16 @@ line at all.
 
 ## 5. Unknown path 404s
 ```bash
-curl -s -o /dev/null -w "%{http_code}\n" "$BASE/this-path-does-not-exist"   # expect 404
+curl -s -o /dev/null -w "%{http_code}\n" "$BASE/this-path-does-not-exist"   # expect 404 (plain text)
+curl -s -A "$UA" -H 'Accept: text/html' "$BASE/es/nope" | grep -c 'Página no encontrada'   # 1: the HTML 404
 ```
 
-## 6. Content pages are GET/HEAD only — and the two `/mcp` paths are not
+## 6. Pages and GET-only routes are GET/HEAD only — and the `/mcp` paths are not
 
-Content pages answer any other method with **405** and `Allow: GET, HEAD`. The
+Content pages and every other GET-only route (`READ_ONLY_PATHS` in
+`src/index.js`: the API, feeds, discovery files, `/robots.txt`, `/sw.js`…)
+answer any other method with **405**: `Allow: GET, HEAD`, or
+`GET, HEAD, OPTIONS` under `/api/`, whose CORS preflight still answers 204. The
 exemptions matter more than the rule: `POST /mcp` is the JSON-RPC protocol and
 must keep working, and `POST /es/mcp` must keep answering **404**, which
 `/developers` documents in both languages. A guard that swallowed either would
@@ -186,6 +206,9 @@ fine.
 curl -s -o /dev/null -w "%{http_code} PUT /weather\n"    -X PUT    "$BASE/weather"    # 405
 curl -s -o /dev/null -w "%{http_code} DELETE /es\n"      -X DELETE "$BASE/es"         # 405
 curl -s -o /dev/null -w "%{http_code} POST /unknown\n"   -X POST   "$BASE/nope"       # 404, NOT 405
+for p in /api/health /llms.txt /robots.txt /openapi.json /alerts.xml /sw.js /sitemap.xml; do
+  curl -s -o /dev/null -w "%{http_code} DELETE $p\n" -X DELETE "$BASE$p"; done              # 405 each
+curl -s -o /dev/null -w "%{http_code} OPTIONS /api/weather\n" -X OPTIONS "$BASE/api/weather"  # 204
 curl -sI -X PUT "$BASE/weather" | tr -d '\r' | grep -i '^allow:'                      # allow: GET, HEAD
 # the exemptions
 curl -s -X POST "$BASE/mcp" -H 'content-type: application/json' \
