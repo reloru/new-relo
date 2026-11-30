@@ -1132,6 +1132,8 @@ Times are UTC, with Central in brackets where it matters.
   label). `${{ }}` in `run:` blocks: CI-5 (`news-fallback.yml` interpolates
   only the dispatch boolean `inputs.force`, which needs write access to
   set). Supply chain: SEC-3.
+- **08:31–08:36** Summary, index, proposed PR batches, the checked and
+  not-checked lists, and re-run commands.
 
 ## Re-run commands
 
