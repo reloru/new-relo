@@ -88,6 +88,8 @@ export function sharedHead(lang, { manifest = true } = {}) {
   return `<meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0b3d61">
 <meta property="og:site_name" content="crosbynews.com">
+<meta property="og:locale" content="${lang === "es" ? "es_MX" : "en_US"}">
+<meta property="og:locale:alternate" content="${lang === "es" ? "en_US" : "es_MX"}">
 <meta property="og:image" content="${SITE}${OG_IMAGE.path}">
 <meta property="og:image:type" content="${OG_IMAGE.type}">
 <meta property="og:image:width" content="${OG_IMAGE.width}">

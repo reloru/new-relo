@@ -150,6 +150,10 @@ for (const { label, html, manifest } of docs) {
   if (count(/name="viewport"/) !== 1) fail(`${label}: ${count(/name="viewport"/)} viewport tags`);
   if (count(/name="theme-color"/) !== 1) fail(`${label}: ${count(/name="theme-color"/)} theme-color tags`);
   if (count(/property="og:site_name"/) !== 1) fail(`${label}: og:site_name not exactly once`);
+  // Link previews read the language from og:locale, not <html lang>.
+  const [loc, alt] = label.startsWith("/es") ? ["es_MX", "en_US"] : ["en_US", "es_MX"];
+  if (metas.filter((m) => m === `<meta property="og:locale" content="${loc}">`).length !== 1) fail(`${label}: og:locale is not exactly one ${loc}`);
+  if (metas.filter((m) => m === `<meta property="og:locale:alternate" content="${alt}">`).length !== 1) fail(`${label}: og:locale:alternate is not exactly one ${alt}`);
 
   const touchLinks = [...rels("apple-touch-icon"), ...rels("apple-touch-icon-precomposed")];
   if (touchLinks.length !== 1) fail(`${label}: ${touchLinks.length} apple-touch-icon links, want 1`);
