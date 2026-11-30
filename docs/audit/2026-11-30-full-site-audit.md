@@ -255,7 +255,7 @@ CODE (bugs found by reading).
   `docs/pages/` mentions NEL, so it was never a decision. `.claude/rules/privacy.md`
   ("No browser analytics script") is not broken in letter, but the page's
   claim is.
-- **Zone state (08:24 UTC).** `GET /zones/{zone}/settings/nel` returns
+- **Zone state (about 08:23 UTC).** `GET /zones/{zone}/settings/nel` returns
   `{"enabled": true}`, `editable: true`, `modified_on`
   `0001-01-01T00:00:00Z`: Cloudflare's default, never chosen. Cloudflare's
   NEL page (developers.cloudflare.com/network-error-logging, updated
@@ -397,7 +397,7 @@ CODE (bugs found by reading).
 
 ### UI-1 (Medium): the desktop nav still reads as one run of words (2026-08-27 b.1, never fixed)
 
-- **Evidence (Playwright, 1280 px, 08:20 UTC).** Gap between consecutive
+- **Evidence (Playwright, 1280 px, about 08:16 UTC).** Gap between consecutive
   desktop nav links: 4.1 px on every pair, on `/` and `/es`. A word space in
   the same font: 4.0 px. So "Home Weather Radar Alerts Water Levels News
   School Calendar About" (and "Inicio Clima Radar Alertas Niveles de agua
@@ -576,7 +576,7 @@ CODE (bugs found by reading).
 
 ### SEC-2 (Low): Email Obfuscation and two other HTML-rewriting features are on at the zone
 
-- **Evidence.** Zone settings (08:24 UTC): `email_obfuscation` on,
+- **Evidence.** Zone settings (about 08:20 UTC): `email_obfuscation` on,
   `automatic_https_rewrites` on, `replace_insecure_js` on, each with
   `modified_on: null` (never changed from Cloudflare's default). Today they change nothing: `/contact` fetched
   back to back with an iPhone Safari User-Agent and with the bot
@@ -608,7 +608,7 @@ CODE (bugs found by reading).
 ### PERF-1 (Low): `/rain` reads the whole rain table three times per request, once by mistake
 
 - **Evidence.** Cloudflare's D1 analytics for Nov 23–29 (GraphQL
-  `d1QueriesAdaptiveGroups`, read 08:31 UTC): of 47.7 M rows read that week,
+  `d1QueriesAdaptiveGroups`, read about 08:25 UTC): of 47.7 M rows read that week,
   37.7 M came from three `rain_readings` statements, each reading about
   73,000 rows per run (the whole table): the single-day total (198 runs),
   the month rollup (165) and the wettest-days list (152). The single-day
@@ -987,7 +987,7 @@ Times are UTC, with Central in brackets where it matters.
   `mcp_metrics`, `river_products`, the orphaned `indexnow_state`, four
   `push:` subscriptions, no `push_notified`), plus 25 `mcpm:` shards, all in
   the two newest 10-minute buckets, so the fold is keeping up.
-- **08:07–08:12 Phase 4, contracts.**
+- **08:07–08:10 Phase 4, contracts.**
   - Every `/api/*` body saved at 07:53 validates against its 200 schema in
     the live `/openapi.json` (OpenAPI 3.1.0, info version 1.7.0, 11 paths),
     with Ajv 2020 and formats; no undocumented top-level fields.
@@ -1012,7 +1012,7 @@ Times are UTC, with Central in brackets where it matters.
     endpoints, each with `service-desc`, `service-doc` and `status`.
   - RSS: API-2. The MCP tropical text says "no areas under watch for
     development — all clear" with no outlook date (added to DATA-1).
-- **08:09–08:24 Phase 5, browser** (Playwright Chromium, bot User-Agent,
+- **08:10–08:18 Phase 5, browser** (Playwright Chromium, bot User-Agent,
   service workers blocked; `tools/browse.cjs`). Each of the 60 pages loaded
   once at 390×844, then resized to 320 and 1280, with axe-core 4 run at 320
   in light and in dark mode.
@@ -1036,15 +1036,15 @@ Times are UTC, with Central in brackets where it matters.
     and showing both agencies unmerged is the documented rule
     (`.claude/rules/data.md`). Noted under "Not checked" as a question for
     the owner, not a finding.
-- **08:15–08:18** Lighthouse 12 (phone emulation, bot User-Agent) on `/`,
+- **08:18–08:21** Lighthouse 12 (phone emulation, bot User-Agent) on `/`,
   `/weather`, `/water/cedar-bayou-crosby`, `/calendar`, `/es/rain`: 100 in
   performance, accessibility, best practices and SEO on all five; LCP
   0.8–0.9 s, CLS 0, TBT 0–50 ms. The only sub-audits under 0.9: a proxied
   NWS icon cached one day and served as PNG (9 KiB), and DOM size on the
   gauge page. Not findings.
-- **08:18** Open Graph on all 60 pages: complete except `og:locale`
+- **08:21** Open Graph on all 60 pages: complete except `og:locale`
   (SEO-3).
-- **08:19–08:27 Phase 7, zone, DNS and TLS** (Cloudflare API, GET only,
+- **08:20–08:24 Phase 7, zone, DNS and TLS** (Cloudflare API, GET only,
   with the zone token).
   - Settings: SSL `strict`, minimum TLS 1.2 (so TLS 1.0 and 1.1 are
     refused, which settles the question the 2026-11-10 triage left open),
@@ -1080,7 +1080,7 @@ Times are UTC, with Central in brackets where it matters.
     `openssl` from the container would see the session proxy's
     certificate, so the API is the source here.
   - Speed Brain and page counting: DATA-4.
-- **08:28–08:33 Phase 8, cost** (Cloudflare GraphQL analytics, read only,
+- **08:24–08:26 Phase 8, cost** (Cloudflare GraphQL analytics, read only,
   Nov 23–29; allowances from developers.cloudflare.com/workers/platform/pricing,
   updated Oct 30, 2026). The account runs other Workers; only this site's
   figures are recorded here.
@@ -1101,7 +1101,7 @@ Times are UTC, with Central in brackets where it matters.
   usage shards (the cron writes roughly 670 a day); KV writes are the first
   line that would reach its allowance if MCP traffic grew about ninefold.
   The D1 reads led to PERF-1.
-- **08:34–08:40 Phase 9, code review**, targeted at what the earlier phases
+- **08:26–08:31 Phases 9 to 11. Code review**, targeted at what the earlier phases
   pointed to and at the standing risks:
   - SQL: every statement uses `prepare().bind()`; the only interpolated
     fragments are constants (`DAILY` in `rain.js`, a fixed county list sent
@@ -1118,12 +1118,12 @@ Times are UTC, with Central in brackets where it matters.
     4xx to 404; `/radar-image` fetches two fixed files. Neither is an open
     proxy.
   - Push: SEC-4. ETags: API-3.
-- **08:40–08:44 Phase 10, docs.** Every public route has a doc under
+- **Docs (phase 10).** Every public route has a doc under
   `docs/endpoints/` (including the hidden `.well-known/` folder). The `/kv`
   skill's key list matches production. Stale: DOC-1, and `CLAUDE.md`'s
   "pure Node" line (CI-1). The other docs a fix must touch are named in each
   finding.
-- **08:44–08:50 Phase 11, repository and CI.** The last 100 workflow runs
+- **Repository and CI (phase 11).** The last 100 workflow runs
   all succeeded (CI/Deploy 26, News fallback 21, Pollen watch 8, Claude 2,
   CodeQL and AI scanning on each PR). Open code-scanning alerts: 0; open
   Dependabot alerts: 0. Run timing: CI-4. `claude.yml` matches
