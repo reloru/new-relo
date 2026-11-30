@@ -184,6 +184,37 @@ try {
       check(`initialize asked ${v} answers 2025-11-25`, r?.result?.protocolVersion === "2025-11-25", String(r?.result?.protocolVersion));
     }
 
+    // 11a. `instructions` is the server summary a client hands the model before
+    //      it picks a tool, so every tool's subject is named in it. Until
+    //      2026-11-30 it left out the burn ban, the flood record and the warning
+    //      history. A new tool fails here until it has a phrase.
+    {
+      const r = await mcpHandle({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "t", version: "0" } } }, stubEnv());
+      const ins = r?.result?.instructions ?? "";
+      const SUBJECT = {
+        get_current_conditions: "weather and active alerts from the U.S. National Weather Service",
+        get_forecast: "weather and active alerts from the U.S. National Weather Service",
+        get_alerts: "weather and active alerts from the U.S. National Weather Service",
+        get_air_quality: "a measured air-quality index (EPA/AirNow)",
+        get_pollen: "the daily pollen and mold count",
+        get_tropical_outlook: "the Atlantic tropical outlook",
+        get_river_levels: "river/bayou flood levels",
+        get_fishing: "USGS water conditions for nearby fishing waters",
+        get_traffic: "road incidents and lane closures",
+        get_burn_ban: "the Harris County burn-ban status",
+        get_radar: "a radar image",
+        get_rainfall: "measured rain at the Lake Houston dam station",
+        get_crosby_news: "local news headlines",
+        get_school_events: "the Crosby ISD school calendar",
+        get_emergency_contacts: "an emergency-contacts directory",
+        get_flood_history: "each nearby river gauge's highest flood crests and river flood warnings",
+        get_warning_history: "how many NWS warnings, watches and advisories have covered Crosby, by type and year",
+      };
+      for (const t of tools) {
+        check(`instructions name ${t.name}'s subject`, typeof SUBJECT[t.name] === "string" && ins.includes(SUBJECT[t.name]), ins);
+      }
+    }
+
     // 11b. The SEP-2127 Server Card agrees with server.json and the registry.
     const v1 = mcpServerCardV1();
     check("Server Card $schema is the v1 URL", v1.$schema === "https://static.modelcontextprotocol.io/schemas/v1/server-card.schema.json", String(v1.$schema));

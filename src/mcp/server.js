@@ -1401,7 +1401,7 @@ async function runTool(name, args, env) {
 
 const MCP_CAPABILITIES = { tools: { listChanged: false }, prompts: { listChanged: false }, resources: { listChanged: false } };
 const MCP_INSTRUCTIONS =
-  "Live Crosby, Texas data: weather from the U.S. National Weather Service, a measured air-quality index (EPA/AirNow), the daily pollen and mold count, the Atlantic tropical outlook, river/bayou flood levels, USGS water conditions for nearby fishing waters, road incidents and lane closures, a radar image, measured rain at the Lake Houston dam station, local news headlines, the Crosby ISD school calendar, and an emergency-contacts directory.";
+  "Live Crosby, Texas data: weather and active alerts from the U.S. National Weather Service, a measured air-quality index (EPA/AirNow), the daily pollen and mold count, the Atlantic tropical outlook, river/bayou flood levels, USGS water conditions for nearby fishing waters, road incidents and lane closures, the Harris County burn-ban status, a radar image, measured rain at the Lake Houston dam station, local news headlines, the Crosby ISD school calendar, and an emergency-contacts directory. Also the record: each nearby river gauge's highest flood crests and river flood warnings, and how many NWS warnings, watches and advisories have covered Crosby, by type and year.";
 
 // --- modern era (2026-07-28) ---------------------------------------------------
 
