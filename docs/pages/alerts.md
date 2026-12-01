@@ -61,7 +61,11 @@ Turning alerts on also sends one notification: `/api/push/subscribe` stores an
 endpoint only after its push service accepts a wake-up, and the service
 worker answers that wake-up with "Crosby, TX weather alerts are on"
 (2026-12-01 audit, SEC-5). The `data-off` text says so in both languages, and
-`/privacy` lists it among the times the site wakes a device.
+`/privacy` lists it among the times the site wakes a device. When the site refuses
+a subscription (the push service did not accept the wake-up, or 800 are
+stored), the script unsubscribes the browser's copy as well, so a later visit
+does not read it as alerts being on. `test-push` runs the real inline script
+and the real `/sw.js` text against stubs to pin both.
 
 ## Data
 
