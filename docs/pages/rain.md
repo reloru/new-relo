@@ -20,6 +20,7 @@ data, one station 5 miles off, incomplete marks).
 
 | Block | Snippet |
 |---|---|
+| Tab row (`weatherTabs()` in `src/chrome.js`), first in `<main>`: Weather, Hourly, Radar, Rain, UV, Alerts, with this page marked current. Not in the Markdown version | static |
 | Rain totals: last 24 hours, last 7 days, the month so far, the year so far, each marked "(incomplete)" when short of readings; under them the last hour and the latest reading's time | `data-nosnippet` |
 | The last 7 days: today and the six days before, one bar each, today "(so far)", a day with no readings "—" and "(no readings)" | `data-nosnippet` |
 | Rain by year: total, rain days, days recorded / days in the year so far, incomplete days | quotable |

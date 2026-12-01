@@ -16,6 +16,7 @@ bare "no alerts" page is thin content).
 
 | Block | Source |
 |---|---|
+| Tab row (`weatherTabs()` in `src/chrome.js`), first in `<main>`: Weather, Hourly, Radar, Rain, UV, Alerts, with this page marked current. Not in the Markdown version | static |
 | Status panel — active count, or an all-clear | `weather` KV `alerts` |
 | Emergency-resources row, directly under the status panel | static, links `/emergency` |
 | Full alert products — event, headline, description, instruction, effective/expires | `weather` KV `alerts`, verbatim NWS |

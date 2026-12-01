@@ -60,6 +60,27 @@ export function linkRow(lang, items, label) {
   return `<nav class="link-row" aria-label="${esc(label ?? T(lang, "Related pages", "Páginas relacionadas"))}">${list.map((i) => `<a class="link-btn" href="${esc(href(i))}">${esc(i.label)}</a>`).join("")}</nav>`;
 }
 
+// The tab row across the weather views, the Today / Hourly / 10 Day row that
+// Weather.com and Weather Underground use, so a phone visitor moves between
+// them without opening the menu. It is the first thing in <main> on each of
+// these pages, and the page itself is marked aria-current. When the six do
+// not fit (narrower than about 390 px), the row scrolls sideways; its links
+// take focus, so a keyboard reaches the ones past the edge.
+export const WEATHER_TABS = [
+  { path: "/weather", en: "Weather", es: "Clima" },
+  { path: "/hourly", en: "Hourly", es: "Por hora" },
+  { path: "/radar", en: "Radar", es: "Radar" },
+  { path: "/rain", en: "Rain", es: "Lluvia" },
+  { path: "/uv", en: "UV", es: "UV" },
+  { path: "/alerts", en: "Alerts", es: "Alertas" },
+];
+
+export function weatherTabs(current, lang) {
+  const es = lang === "es";
+  const tab = (t) => `<a class="tab" href="${es ? esPath(t.path) : t.path}"${t.path === current ? ' aria-current="page"' : ""}>${es ? t.es : t.en}</a>`;
+  return `<nav class="tab-row" aria-label="${T(lang, "Weather pages", "Páginas del clima")}">${WEATHER_TABS.map(tab).join("")}</nav>`;
+}
+
 // The opening tag of a box that scrolls sideways (a wide table, the hourly
 // strip). A keyboard user can only scroll a region that takes focus, so it is
 // focusable and named (WCAG 2.1.1); the label says what is inside.

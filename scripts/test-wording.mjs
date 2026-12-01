@@ -124,6 +124,22 @@ for (const [needle, why] of [
 ]) if (!home.includes(needle)) fail(`/: missing ${needle} (${why})`);
 for (const gone of ["at a Glance", "Full forecast", "Details", "Fast, ad-free"]) if (home.includes(gone)) fail(`/: "${gone}" is back`);
 
+// The tab row across the weather pages (weatherTabs() in chrome.js), written
+// out by hand: six tabs in this order, the page itself marked current, the
+// Spanish row linking only /es pages, and no row on a page outside the set.
+const TABS_EN = '<nav class="tab-row" aria-label="Weather pages"><a class="tab" href="/weather">Weather</a><a class="tab" href="/hourly">Hourly</a><a class="tab" href="/radar">Radar</a><a class="tab" href="/rain">Rain</a><a class="tab" href="/uv">UV</a><a class="tab" href="/alerts">Alerts</a></nav>';
+const TABS_ES = '<nav class="tab-row" aria-label="Páginas del clima"><a class="tab" href="/es/weather">Clima</a><a class="tab" href="/es/hourly">Por hora</a><a class="tab" href="/es/radar">Radar</a><a class="tab" href="/es/rain">Lluvia</a><a class="tab" href="/es/uv">UV</a><a class="tab" href="/es/alerts">Alertas</a></nav>';
+for (const path of ["/weather", "/hourly", "/radar", "/rain", "/uv", "/alerts"]) {
+  for (const [prefix, row] of [["", TABS_EN], ["/es", TABS_ES]]) {
+    const html = await (await h.get(prefix + path, { headers: { accept: "text/html" } })).text();
+    const want = row.replace(`href="${prefix}${path}">`, `href="${prefix}${path}" aria-current="page">`);
+    if (!html.includes(`<main id="main">\n  ${want}`)) fail(`${prefix}${path}: the weather tab row is missing, out of order, or not first in <main> with this page marked current`);
+  }
+}
+for (const path of ["/", "/water", "/air", "/history"]) {
+  if ((await (await h.get(path, { headers: { accept: "text/html" } })).text()).includes('class="tab-row"')) fail(`${path}: has the weather tab row, which belongs only to the six weather pages`);
+}
+
 // An outage branch is not rendered by the fixtures, so its wording is checked
 // in the source: "not available right now", never "temporarily unavailable".
 for (const dir of ["features", "pages"]) {

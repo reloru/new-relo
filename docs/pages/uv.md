@@ -16,6 +16,7 @@ guidance for each band. Linked from the `/weather` "Sun, air and pollen" UV row.
 
 | Block | Snippet |
 |---|---|
+| Tab row (`weatherTabs()` in `src/chrome.js`), first in `<main>`: Weather, Hourly, Radar, Rain, UV, Alerts, with this page marked current. Not in the Markdown version | static |
 | Panel: the peak, its category (`uvCategory`), "Peak today" or "Peak tomorrow" with the day, and "Right now" when the day is today and EPA has the current hour. Coloured by category with `/air`'s band fills (`.u-*`, checked by `test-contrast`) | `data-nosnippet` |
 | What to do: the EPA band text for the peak (`uvBand`) | `data-nosnippet` |
 | Hour by hour: one bar per EPA hourly row for the day, scaled to the day's highest, coloured by category (`.b-*`, bar fill only) | `data-nosnippet` |
