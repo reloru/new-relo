@@ -20,7 +20,7 @@ import { topbar, footer, linkRow } from "../chrome.js";
 import { JSONLD_SITE, sharedHead } from "../seo.js";
 import { uvPeakOn, uvCategory, aqiCategory } from "./air.js";
 import { waterCatLabel, waterCatClass, WATER_FLOOD_CATS, WATER_CAT_ORDER } from "./water.js";
-import { tropicsStormLine, tropicsDisturbanceLine, tropicsWatchPeak, tropicsWatchAreas } from "./tropics.js";
+import { tropicsStormLine, tropicsDisturbanceLine, tropicsDisturbanceLineHtml, tropicsWatchPeak, tropicsWatchAreas } from "./tropics.js";
 import { alertsBanner, ALERT_BANNER_CSS, alertRank, alertSummaryLine } from "./alerts.js";
 import { newsList } from "./news.js";
 import { upcomingEvents, translateEvent, eventTitleHtml } from "./calendar.js";
@@ -89,7 +89,7 @@ export function hubTropicsBanner(tropics, lang) {
   const peak = tropicsWatchPeak(watching);
   return `<a class="tropics-banner tropics-watch" href="${tUrl}">
     <p class="tb-title"><span aria-hidden="true">&#128064;</span> ${watching.length === 1 ? T(lang, "Forecasters are watching one area of the Atlantic", "Los meteorólogos vigilan una zona del Atlántico") : T(lang, `Forecasters are watching ${watching.length} areas of the Atlantic`, `Los meteorólogos vigilan ${watching.length} zonas del Atlántico`)}</p>
-    <p class="tb-detail">${esc(watching.map((d) => tropicsDisturbanceLine(d, lang)).join(" · "))}</p>
+    <p class="tb-detail">${watching.map((d) => tropicsDisturbanceLineHtml(d, lang)).join(" · ")}</p>
     <p class="tb-link">${T(lang, `No named storm yet${peak != null ? `. Up to ${peak}% chance one forms.` : "."}`, `Aún sin tormenta con nombre${peak != null ? `. Hasta ${peak}% de probabilidad de que se forme una.` : "."}`)}</p>
   </a>`;
 }

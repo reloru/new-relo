@@ -95,6 +95,40 @@ for (const [path, accept, wants] of [
   eq(C.jsonldEvents([{ summary: "End of Grading Period", location: "", start: at("2026-12-18T00:00:00Z"), end: null, allDay: true }], "en"), "", "Event markup: none when nothing qualifies");
 }
 
+// --- upcoming list: compared in the feed's Central clock (2026-12-01 audit, DATA-5) ---
+// Floating times are stored as if UTC: "Nov 30 3:00 PM" is Date.UTC(2026, 10, 30, 15).
+{
+  const timed = (summary, startIso, endIso) => ({ summary, location: "", start: Date.parse(`${startIso}Z`), allDay: false, end: endIso ? Date.parse(`${endIso}Z`) : null });
+  const list = [
+    allDay("2026-11-30", "All-day Nov 30"),
+    allDay("2026-12-01", "All-day Dec 1"),
+    allDay("2026-11-28", "Three days Nov 28-30", "2026-12-01"),
+    allDay("2026-11-29", "Three days Nov 29-Dec 1", "2026-12-02"),
+    timed("Timed Nov 30 3:00-3:30 PM", "2026-11-30T15:00:00", "2026-11-30T15:30:00"),
+    timed("Timed Nov 30 5:30 PM, no end", "2026-11-30T17:30:00"),
+    timed("Timed Dec 1 7:00 AM, no end", "2026-12-01T07:00:00"),
+  ];
+  const at = (instant) => C.upcomingEvents(list, Date.parse(instant)).map((e) => e.summary);
+  eq(at("2026-11-30T21:30:00Z"), ["Three days Nov 28-30", "Three days Nov 29-Dec 1", "All-day Nov 30", "Timed Nov 30 5:30 PM, no end", "All-day Dec 1", "Timed Dec 1 7:00 AM, no end"], "upcoming at 3:30 PM CST Nov 30: the 3:00-3:30 PM entry has just ended");
+  eq(at("2026-11-30T21:29:00Z"), ["Three days Nov 28-30", "Three days Nov 29-Dec 1", "All-day Nov 30", "Timed Nov 30 3:00-3:30 PM", "Timed Nov 30 5:30 PM, no end", "All-day Dec 1", "Timed Dec 1 7:00 AM, no end"], "upcoming at 3:29 PM CST Nov 30: the 3:00-3:30 PM entry is on");
+  eq(at("2026-11-30T21:31:00Z").includes("Timed Nov 30 3:00-3:30 PM"), false, "upcoming at 3:31 PM CST Nov 30: the 3:00-3:30 PM entry is gone");
+  eq(at("2026-12-01T00:29:00Z").includes("Timed Nov 30 5:30 PM, no end"), true, "a timed entry with no end stays an hour: 6:29 PM CST");
+  eq(at("2026-12-01T00:31:00Z").includes("Timed Nov 30 5:30 PM, no end"), false, "a timed entry with no end stays an hour: gone at 6:31 PM CST");
+  eq(at("2026-12-01T08:13:00Z"), ["Three days Nov 29-Dec 1", "All-day Dec 1", "Timed Dec 1 7:00 AM, no end"], "upcoming at 2:13 AM CST Dec 1: nothing that ended on Nov 30");
+  eq(at("2026-12-01T18:01:00Z"), ["Three days Nov 29-Dec 1", "All-day Dec 1"], "upcoming at 12:01 PM CST Dec 1: today's all-day entries stay past noon");
+  eq(at("2026-12-02T05:59:00Z"), ["Three days Nov 29-Dec 1", "All-day Dec 1"], "upcoming at 11:59 PM CST Dec 1: today's all-day entries stay to the end of the day");
+  eq(at("2026-12-02T06:01:00Z"), [], "upcoming at 12:01 AM CST Dec 2: Dec 1's entries are gone");
+  // Daylight time (CDT, UTC-5): all-day May 4 lasts until midnight CDT, 05:00 UTC May 5.
+  const may = [allDay("2027-05-04", "All-day May 4"), timed("Timed May 4 6:00-7:00 PM", "2027-05-04T18:00:00", "2027-05-04T19:00:00")];
+  const inMay = (instant) => C.upcomingEvents(may, Date.parse(instant)).map((e) => e.summary);
+  eq(inMay("2027-05-04T23:59:00Z"), ["All-day May 4", "Timed May 4 6:00-7:00 PM"], "CDT: 6:59 PM May 4, the 6-7 PM entry is on");
+  eq(inMay("2027-05-05T00:01:00Z"), ["All-day May 4"], "CDT: 7:01 PM May 4, the 6-7 PM entry is gone, the all-day one stays");
+  eq(inMay("2027-05-05T04:59:00Z"), ["All-day May 4"], "CDT: 11:59 PM May 4, the all-day entry stays");
+  eq(inMay("2027-05-05T05:01:00Z"), [], "CDT: 12:01 AM May 5, the all-day entry is gone");
+  eq(C.centralWallClock(Date.parse("2026-12-01T18:01:00Z")), Date.parse("2026-12-01T12:01:00Z"), "Central wall clock in CST");
+  eq(C.centralWallClock(Date.parse("2027-05-05T05:01:00Z")), Date.parse("2027-05-05T00:01:00Z"), "Central wall clock in CDT, past midnight");
+}
+
 if (failures.length) {
   console.error(`\nCalendar key-date checks failed (${failures.length}):\n  ${failures.join("\n  ")}\n`);
   process.exit(1);

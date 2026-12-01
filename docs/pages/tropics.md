@@ -193,7 +193,10 @@ No inline script.
 
 Classification labels via `tropicsClassLabel(code, lang)`; guide copy via `T()`.
 **Storm names and advisory text stay in NHC's official English** — the same
-policy as NWS text.
+policy as NWS text. A watched area's name ("Western Caribbean Sea") is marked
+`lang="en"` on `/es/tropics` and in the `/es` home banner
+(`tropicsDisturbanceLineHtml()`), pinned in `test-display` (2026-12-01 audit,
+UI-8).
 
 ## Related surface
 

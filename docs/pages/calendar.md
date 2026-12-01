@@ -15,7 +15,7 @@ Upcoming district events grouped by month, plus one-tap subscribe links.
 
 | Block | Source |
 |---|---|
-| Upcoming events grouped by month | `calendar` KV, via `upcomingEvents()` (soonest first, capped 60) |
+| Upcoming events grouped by month | `calendar` KV, via `upcomingEvents()` (soonest first, capped 60; see "What counts as upcoming") |
 | Subscribe row (`calendarSubscribe`) — `webcal://`, Google Calendar, `.ics` for the whole district | `CISD_FEED_ALL_*` constants |
 | Per-campus subscribe links | `CISD_CAMPUSES` → `campusWebcal(id)` |
 | District academic calendar link | `calendar_350.ics` |
@@ -75,6 +75,19 @@ Page chrome via `T()`; month, weekday and time formatting via the `cal*` helpers
 with `lang`. **Event titles stay in the district's official English**, with a
 small `ES_EVENT` dictionary for common recurring titles and an English fallback
 for everything else — the same policy as NWS text.
+
+## What counts as upcoming
+
+`upcomingEvents(events, now)` compares in the feed's own clock: it encodes the
+Central wall-clock time the way the floating times are stored
+(`centralWallClock()`). An all-day entry stays through its last day (the feed
+sends no `DTEND`, so that is its start date; a multi-day `DTEND` is
+exclusive). A timed entry stays until its end, or an hour after its start when
+it has none. Until 2026-12-01 it compared real UTC with the floating times,
+so today's all-day entries left the list at noon Central and the evening
+before's events stayed overnight (audit DATA-5). The same list feeds
+`/api/calendar`, the home card and MCP `get_school_events`.
+`test-calendar-keys` pins it at fixed clocks in standard and daylight time.
 
 ## Key dates
 

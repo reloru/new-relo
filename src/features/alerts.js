@@ -27,13 +27,14 @@ export const ALERT_GUIDE = [
 // official English term (what you'll actually see in a live alert) followed by
 // the Spanish, so a reader learns to recognize both. The explanations are
 // general educational reference — not live warnings — so translating them is
-// both safe and useful.
+// both safe and useful. `en` is the English term at the start of `event`,
+// marked lang="en" in HTML.
 export const ALERT_GUIDE_ES = [
-  { event: "Tornado Warning (Aviso de tornado)", what: "Hay un tornado en curso o es inminente (detectado por radar o avistado).", do: "Refúgiate de inmediato en el piso más bajo, en una habitación interior y lejos de ventanas. No esperes a verlo." },
-  { event: "Severe Thunderstorm Warning (Aviso de tormenta severa)", what: "Vientos dañinos (90+ km/h) o granizo grande en curso o inminentes.", do: "Métete bajo techo, lejos de ventanas. Prepárate por si se emiten avisos de tornado después." },
-  { event: "Flash Flood Warning (Aviso de inundación repentina)", what: "Inundación rápida en curso o inminente, común con los aguaceros fuertes de la zona.", do: "Busca terreno alto. Nunca conduzcas por caminos inundados: da la vuelta, no te arriesgues." },
-  { event: "Hurricane / Tropical Storm Warning (Aviso de huracán / tormenta tropical)", what: "Se esperan condiciones de tormenta tropical o huracán dentro de 36 horas; relevante en la temporada del Golfo (jun–nov).", do: "Sigue a las autoridades locales, termina los preparativos y evacúa si te lo indican." },
-  { event: "Heat Advisory / Excessive Heat Warning (Advertencia de calor)", what: "Calor y humedad peligrosos, frecuentes en el verano de la costa del Golfo.", do: "Hidrátate, limita el esfuerzo al mediodía, revisa a tus vecinos y nunca dejes a nadie en un auto estacionado." },
+  { en: "Tornado Warning", event: "Tornado Warning (Aviso de tornado)", what: "Hay un tornado en curso o es inminente (detectado por radar o avistado).", do: "Refúgiate de inmediato en el piso más bajo, en una habitación interior y lejos de ventanas. No esperes a verlo." },
+  { en: "Severe Thunderstorm Warning", event: "Severe Thunderstorm Warning (Aviso de tormenta severa)", what: "Vientos dañinos (90+ km/h) o granizo grande en curso o inminentes.", do: "Métete bajo techo, lejos de ventanas. Prepárate por si se emiten avisos de tornado después." },
+  { en: "Flash Flood Warning", event: "Flash Flood Warning (Aviso de inundación repentina)", what: "Inundación rápida en curso o inminente, común con los aguaceros fuertes de la zona.", do: "Busca terreno alto. Nunca conduzcas por caminos inundados: da la vuelta, no te arriesgues." },
+  { en: "Hurricane / Tropical Storm Warning", event: "Hurricane / Tropical Storm Warning (Aviso de huracán / tormenta tropical)", what: "Se esperan condiciones de tormenta tropical o huracán dentro de 36 horas; relevante en la temporada del Golfo (jun–nov).", do: "Sigue a las autoridades locales, termina los preparativos y evacúa si te lo indican." },
+  { en: "Heat Advisory / Excessive Heat Warning", event: "Heat Advisory / Excessive Heat Warning (Advertencia de calor)", what: "Calor y humedad peligrosos, frecuentes en el verano de la costa del Golfo.", do: "Hidrátate, limita el esfuerzo al mediodía, revisa a tus vecinos y nunca dejes a nadie en un auto estacionado." },
 ];
 
 // The compact alert banner, and the severity helpers it needs.
@@ -147,7 +148,7 @@ export function alertsHtml(data, lang, burnban) {
   const guide = (lang === "es" ? ALERT_GUIDE_ES : ALERT_GUIDE).map(
     (g) => `
     <article class="ref">
-      <h3>${esc(g.event)}</h3>
+      <h3>${g.en && g.event.startsWith(g.en) ? `${inEnglish(lang, esc(g.en))}${esc(g.event.slice(g.en.length))}` : esc(g.event)}</h3>
       <p class="ref-line"><span class="ref-label">${T(lang, "It means:", "Significa:")}</span> ${esc(g.what)}</p>
       <p class="ref-line"><span class="ref-label">${T(lang, "What to do:", "Qué hacer:")}</span> ${esc(g.do)}</p>
     </article>`

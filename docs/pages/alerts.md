@@ -88,6 +88,9 @@ This is the only page that carries it.
 ## Locale
 
 Page chrome and the severe-weather guide are translated (`ALERT_GUIDE_ES`).
+Each Spanish guide heading starts with the NWS product's English name, kept so
+a reader recognises it on a live alert; that name (the entry's `en` field) is
+marked `lang="en"` in HTML and the Spanish gloss after it is not.
 **Alert text itself stays in NWS's official English**, in both languages. Same
 reasoning as `/weather`: NWS publishes no Spanish alert API, and a mistranslated
 warning is a safety problem, not a copy problem.

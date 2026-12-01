@@ -103,7 +103,11 @@ No inline script.
 
 Incident types via `TRAFFIC_TYPE_ES`, statuses via `trafficStatusLabel`, guide
 copy via `T()`. **Free-form lane and schedule text stays in TranStar's official
-English** — the NWS-text policy.
+English** — the NWS-text policy. On `/es/traffic` that English (an incident's
+location and lanes, a closure's road, schedule and lanes) is marked
+`lang="en"` with `inEnglish()`, and the Spanish "Carriles afectados" label
+stays outside the mark. `test-display` pins it with an incident added to the
+fixture (2026-12-01 audit, UI-8).
 
 ## Related surface
 
