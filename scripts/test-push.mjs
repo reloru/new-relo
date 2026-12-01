@@ -12,6 +12,7 @@ import { createHarness } from "./lib/harness.mjs";
 import { pushEndpointAllowed, pushSevereAlerts, pushKeyFor, countPushSubscriptions, PUSH_PREFIX, PUSH_MAX_SUBSCRIPTIONS } from "../src/push.js";
 import { healthReport, cronRunRecorder, recordCronRun } from "../src/api/health.js";
 import { SW_SCRIPT } from "../src/assets/sw-script.js";
+import { PUSH_CLIENT_SCRIPT } from "../src/assets/client-scripts.js";
 
 const pair = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]);
 const VAPID = { VAPID_PRIVATE_KEY: JSON.stringify(await crypto.subtle.exportKey("jwk", pair.privateKey)), VAPID_PUBLIC_KEY: "test" };
@@ -166,6 +167,38 @@ for (const [url, want] of [
   eq(await notify({ alerts: [{ id: "a", event: "Heat Advisory", headline: "Heat Advisory issued" }] }), [["Crosby, TX weather alerts are on", "No tornado, flash flood or hurricane warning is in effect for Crosby right now. This device will be notified when one is issued."]], "an advisory is not a severe warning");
   eq((await notify({ alerts: [{ id: "t", event: "Tornado Warning", headline: "Tornado Warning issued for Crosby" }] }))[0][1], "Tornado Warning issued for Crosby", "a severe warning shows its headline");
   eq(await notify("offline"), [["Crosby, TX weather alert", "A severe weather alert may be active. Tap for details."]], "the fetch fails: a warning may be active");
+}
+
+// --- the opt-in button, run from the real inline script ---
+// When the site refuses a subscription, the browser's own copy is dropped too,
+// so a later visit cannot read it as alerts being on.
+{
+  const optIn = async (answer) => {
+    const node = () => ({ textContent: "", hidden: false, dataset: {}, setAttribute() {}, addEventListener(type, fn) { this.on = fn; } });
+    const desc = node(), btn = node(), status = node();
+    const el = { dataset: { on: "ON", off: "OFF", sub: "Turn on", unsub: "Turn off", error: "ERROR", blocked: "BLOCKED" }, hidden: true, querySelector: (q) => ({ ".push-desc": desc, ".push-btn": btn, ".push-status": status })[q] };
+    const document = { getElementById: (id) => (id === "push-optin" ? el : null) };
+    let unsubscribed = 0;
+    let stored = null;
+    const sub = { endpoint: "https://fcm.googleapis.com/fcm/send/x", unsubscribe: async () => { unsubscribed++; stored = null; return true; }, toJSON() { return { endpoint: this.endpoint }; } };
+    const reg = { pushManager: { getSubscription: async () => stored, subscribe: async () => { stored = sub; return sub; } } };
+    const navigator = { serviceWorker: { register: async () => {}, ready: Promise.resolve(reg) }, userAgent: "test" };
+    const window = { PushManager: {}, Notification: {} };
+    const Notification = { requestPermission: async () => "granted" };
+    const fetch = async (u) => {
+      if (u === "/api/push/vapid-key") return new Response(JSON.stringify({ key: "AAAA" }));
+      if (answer === "network") throw new TypeError("offline");
+      return new Response(JSON.stringify({}), { status: answer });
+    };
+    new Function("document", "navigator", "window", "Notification", "fetch", "atob", PUSH_CLIENT_SCRIPT)(document, navigator, window, Notification, fetch, atob);
+    for (let i = 0; i < 10; i++) await new Promise((r) => setTimeout(r, 0));
+    await btn.on();
+    return { unsubscribed, browserCopy: stored != null, desc: desc.textContent, status: status.textContent };
+  };
+  eq(await optIn(200), { unsubscribed: 0, browserCopy: true, desc: "ON", status: "" }, "stored: the button says alerts are on");
+  for (const answer of [502, 503, 400, "network"]) {
+    eq(await optIn(answer), { unsubscribed: 1, browserCopy: false, desc: "OFF", status: "ERROR" }, `refused (${answer}): the browser's subscription is dropped and the error shown`);
+  }
 }
 
 if (failures.length) {

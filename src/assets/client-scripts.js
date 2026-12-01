@@ -167,8 +167,15 @@ export const PUSH_CLIENT_SCRIPT = `
         var perm = await Notification.requestPermission();
         if (perm !== "granted") { statusEl.textContent = d.blocked; btn.disabled = false; return; }
         var newSub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: toBytes(vapidKey) });
-        var r = await fetch("/api/push/subscribe", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(newSub) });
-        if (!r.ok) throw new Error("subscribe failed");
+        // The site stores a subscription only once its push service accepts a
+        // wake-up, and not past a cap. When it refuses, drop the browser's copy
+        // too, or the next visit would read it as alerts being on.
+        var r = null;
+        try { r = await fetch("/api/push/subscribe", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(newSub) }); } catch (e) {}
+        if (!r || !r.ok) {
+          try { await newSub.unsubscribe(); } catch (e) {}
+          throw new Error("subscribe failed");
+        }
         setState(true);
       }
     } catch (e) { statusEl.textContent = d.error; }
