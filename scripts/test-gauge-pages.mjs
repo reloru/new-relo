@@ -99,8 +99,8 @@ const get = async (path, accept = "text/html") => {
   {
     const md = (await get("/water/cedar-bayou-crosby", "text/markdown")).body;
     const oldMd = md.slice(md.indexOf("## Crests on an older gauge datum"));
-    has(oldMd, "| Crest | Date |", "old-datum Markdown table: no # column");
-    has(oldMd, "| 28.33 ft |", "old-datum Markdown row: no row number");
+    has(oldMd, "\n| Crest | Date |", "old-datum Markdown table: no # column");
+    has(oldMd, "\n| 28.33 ft |", "old-datum Markdown row: no row number");
     has(md, "| # | Crest | Date |", "ranked Markdown table keeps its # column");
     const esOld = (await get("/es/water/cedar-bayou-crosby")).main;
     has(esOld.slice(esOld.indexOf("Crestas con un datum anterior")), "<thead><tr><th>Cresta</th><th>Fecha</th>", "Spanish old-datum table: no # column");
