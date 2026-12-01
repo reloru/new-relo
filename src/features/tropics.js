@@ -5,7 +5,7 @@
 // documented upstream, and guessing it would put a wrong number on a
 // hurricane page.
 
-import { T, canonicalFor, hreflangTags, translateDir } from "../i18n.js";
+import { T, inEnglish, canonicalFor, hreflangTags, translateDir } from "../i18n.js";
 import { esc, fullTime, dateStamp } from "../lib/format.js";
 import { BASE_CSS } from "../assets/base-css.js";
 import { TZ } from "../config.js";
@@ -450,6 +450,12 @@ export function tropicsDisturbanceLine(d, lang) {
   return `${d?.area ?? ""}${id}${Number.isFinite(pct) ? `: ${pct}% ${window}` : ""}`;
 }
 
+// The same line as HTML, with NHC's English area name marked on a Spanish page.
+export function tropicsDisturbanceLineHtml(d, lang) {
+  const area = d?.area ?? "";
+  return `${area ? inEnglish(lang, esc(area)) : ""}${esc(tropicsDisturbanceLine(d, lang).slice(area.length))}`;
+}
+
 // JSON shape served at /api/tropics — the same NHC data behind /tropics.
 // An empty `storms` array is the normal quiet-basin state, not an error.
 export function apiTropics(data) {
@@ -570,7 +576,7 @@ export function tropicsHtml(data, lang, c = {}) {
       if (Number.isFinite(d.chance48)) rows.push(`<li><span class="pk-label">${T(lang, "Next 48 hours", "Próximas 48 horas")}</span><span class="pk-val">${d.chance48}%${d.category48 ? ` <span class="dz-cat">(${esc(twoCategoryLabel(d.category48, lang))})</span>` : ""}</span></li>`);
       if (Number.isFinite(d.chance7)) rows.push(`<li><span class="pk-label">${T(lang, "Next 7 days", "Próximos 7 días")}</span><span class="pk-val">${d.chance7}%${d.category7 ? ` <span class="dz-cat">(${esc(twoCategoryLabel(d.category7, lang))})</span>` : ""}</span></li>`);
       return `      <article class="dz">
-        <h3>${esc(d.area)}${d.id ? ` <span class="dz-id">${esc(d.id)}</span>` : ""}</h3>
+        <h3>${inEnglish(lang, esc(d.area))}${d.id ? ` <span class="dz-id">${esc(d.id)}</span>` : ""}</h3>
         <ul class="peek">${rows.join("")}</ul>
       </article>`;
     })

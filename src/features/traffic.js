@@ -10,7 +10,7 @@
 // Camera images are never embedded or proxied — TxDOT's terms forbid
 // hotlinking, so we link TranStar's own per-roadway camera pages.
 
-import { T, canonicalFor, hreflangTags } from "../i18n.js";
+import { T, inEnglish, canonicalFor, hreflangTags } from "../i18n.js";
 import { esc, fullTime, dateStamp } from "../lib/format.js";
 import { BASE_CSS } from "../assets/base-css.js";
 import { topbar, footer } from "../chrome.js";
@@ -282,10 +282,10 @@ export function trafficHtml(data, lang) {
     .map(
       (i) => `      <article class="inc ${trafficIsWater(i.type) ? "inc-water" : ""}">
         <div class="inc-head">
-          <h3>${esc(i.location)}</h3>
+          <h3>${inEnglish(lang, esc(i.location))}</h3>
           ${i.type ? `<span class="inc-badge">${esc(trafficTypeLabel(i.type, lang))}</span>` : ""}
         </div>
-        <p class="inc-meta">${[i.status ? esc(trafficStatusLabel(i.status, lang)) : "", i.lanes ? `${T(lang, "Lanes affected", "Carriles afectados")}: ${esc(i.lanes)}` : ""].filter(Boolean).join(" &middot; ")}</p>
+        <p class="inc-meta">${[i.status ? esc(trafficStatusLabel(i.status, lang)) : "", i.lanes ? `${T(lang, "Lanes affected", "Carriles afectados")}: ${inEnglish(lang, esc(i.lanes))}` : ""].filter(Boolean).join(" &middot; ")}</p>
       </article>`
     )
     .join("\n");
@@ -297,7 +297,7 @@ export function trafficHtml(data, lang) {
         ? `<ul class="closures">${closures
             .map(
               (c) =>
-                `<li><strong>${esc(c.location)}</strong><br><span class="cl-meta">${esc(c.schedule)}${c.lanes ? ` &middot; ${T(lang, "Lanes affected", "Carriles afectados")}: ${esc(c.lanes)}` : ""}</span></li>`
+                `<li><strong>${inEnglish(lang, esc(c.location))}</strong><br><span class="cl-meta">${inEnglish(lang, esc(c.schedule))}${c.lanes ? ` &middot; ${T(lang, "Lanes affected", "Carriles afectados")}: ${inEnglish(lang, esc(c.lanes))}` : ""}</span></li>`
             )
             .join("\n")}</ul>`
         : `<p class="none">${T(lang, "No scheduled lane closures on Crosby-area roads right now.", "No hay cierres de carriles programados en los caminos del área de Crosby en este momento.")}</p>`;

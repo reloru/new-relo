@@ -28,7 +28,7 @@
 // the never-burn material list) are the real requirements in 30 TAC 111.219,
 // not general advice. Check the rule before editing any of those numbers.
 
-import { T, canonicalFor, hreflangTags, esPath, translateDir } from "../i18n.js";
+import { T, inEnglish, canonicalFor, hreflangTags, esPath, translateDir } from "../i18n.js";
 import { esc, fmt, fullTime, dateStamp } from "../lib/format.js";
 import { pop, currentHourly } from "../lib/derived.js";
 import { BASE_CSS } from "../assets/base-css.js";
@@ -97,6 +97,7 @@ export function burnbanChecklist(lang) {
       ),
       path: "/alerts",
       label: T(lang, "See all active alerts", "Ver todas las alertas activas"),
+      en: ["Red Flag Warning", "Fire Weather Watch"],
     },
     {
       h: T(lang, "Check the wind and the time of day", "Revisa el viento y la hora del día"),
@@ -694,7 +695,8 @@ export function burnbanHtml(data, lang, weather) {
     .map((c) => {
       const href = c.path ? lk(c.path) : c.url;
       const link = href ? ` <a href="${esc(href)}">${esc(c.label)}</a>` : "";
-      return `      <li><h3>${esc(c.h)}</h3><p>${esc(c.p)}${link}</p></li>`;
+      const p = lang === "es" ? (c.en ?? []).reduce((t, term) => t.replace(`(${esc(term)})`, `(${inEnglish(lang, esc(term))})`), esc(c.p)) : esc(c.p);
+      return `      <li><h3>${esc(c.h)}</h3><p>${p}${link}</p></li>`;
     })
     .join("\n");
 

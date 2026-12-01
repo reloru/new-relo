@@ -198,6 +198,31 @@ eq(eventTitleHtml("Last Day of School", "es"), "Último día de clases", "a titl
 eq(eventTitleHtml("Band & Choir", "en"), "Band &amp; Choir", "English pages: escaped, unmarked");
 for (const p of ["/weather", "/news", "/calendar", "/mcp", "/"]) lacks(await page(p), '<span lang="en">', `${p}: an English page marks nothing`);
 
+// TranStar, NHC and NWS English on Spanish pages (2026-12-01 audit, UI-8).
+{
+  const busy = await createHarness();
+  const traffic = JSON.parse(busy.kv.store.get("traffic"));
+  traffic.incidents = [{ location: "US-90 Eastbound at FM-2100", type: "Stall", status: "Verified", lanes: "Right Shoulder" }];
+  busy.kv.store.set("traffic", JSON.stringify(traffic));
+  const tropics = JSON.parse(busy.kv.store.get("tropics"));
+  tropics.disturbances = [{ area: "Western Caribbean Sea", id: "AL96", chance48: 20, category48: "low", chance7: 60, category7: "medium" }];
+  busy.kv.store.set("tropics", JSON.stringify(tropics));
+  const get = async (path) => (await busy.get(path, { headers: { accept: "text/html" } })).text();
+  const esTraffic = await get("/es/traffic");
+  has(esTraffic, '<h3><span lang="en">US-90 Eastbound at FM-2100</span></h3>', "/es/traffic: an incident's location is marked English");
+  has(esTraffic, 'Carriles afectados: <span lang="en">Right Shoulder</span>', "/es/traffic: an incident's lanes are marked English");
+  has(esTraffic, '<li><strong><span lang="en">US-90 Westbound Connector Ramp To Ih 10 East/Ih 610 E Loop</span></strong><br><span class="cl-meta"><span lang="en">Closed nightly 9:00 PM to 5:00 AM through the morning of Saturday, November 14</span> &middot; Carriles afectados: <span lang="en">Total Closure</span></span></li>', "/es/traffic: a closure's road, schedule and lanes are marked English, the Spanish label is not");
+  const esTropics = await get("/es/tropics");
+  has(esTropics, '<h3><span lang="en">Western Caribbean Sea</span> <span class="dz-id">AL96</span></h3>', "/es/tropics: an NHC area name is marked English");
+  has(await get("/es"), '<p class="tb-detail"><span lang="en">Western Caribbean Sea</span> (AL96): 60% en 7 días</p>', "/es: the home banner marks the area name and nothing else");
+  for (const p of ["/traffic", "/tropics", "/"]) lacks(await get(p), '<span lang="en">', `${p} with an incident and a watched area: an English page marks nothing`);
+}
+const esAlerts = await page("/es/alerts");
+has(esAlerts, '<h3><span lang="en">Tornado Warning</span> (Aviso de tornado)</h3>', "/es/alerts: the guide's NWS product name is marked English, its Spanish gloss is not");
+has(esAlerts, '<h3><span lang="en">Heat Advisory / Excessive Heat Warning</span> (Advertencia de calor)</h3>', "/es/alerts: a two-product guide heading is marked English");
+has(await page("/es/burn-ban"), 'alerta de bandera roja (<span lang="en">Red Flag Warning</span>) o una vigilancia de clima de incendios (<span lang="en">Fire Weather Watch</span>)', "/es/burn-ban: NWS product names in the checklist are marked English");
+lacks(await page("/burn-ban"), '<span lang="en">', "/burn-ban: an English page marks nothing");
+
 // --- A period's rain chance is rounded as NWS's own text rounds it. ---
 
 {

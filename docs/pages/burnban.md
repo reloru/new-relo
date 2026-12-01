@@ -249,7 +249,8 @@ there's no "stay in official English" exception here. "Harris County" and
 The Spanish checklist keeps the official English alert names in parentheses
 ("Alerta de Bandera Roja (Red Flag Warning)") — a reader scanning for a
 warning will see the English term on NWS products, so the Spanish page teaches
-both, the same convention `ALERT_GUIDE_ES` uses on `/alerts`.
+both, the same convention `ALERT_GUIDE_ES` uses on `/alerts`. The English
+names (the entry's `en` list) are marked `lang="en"` in HTML.
 
 ## Snippet control
 

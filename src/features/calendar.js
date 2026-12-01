@@ -140,11 +140,31 @@ export async function loadCalendar(env) {
   return data;
 }
 
-// Upcoming only (include today / in-progress), soonest first, capped.
-export function upcomingEvents(events) {
-  const cutoff = Date.now() - 18 * 3600 * 1000;
+// The Central wall-clock at `now`, encoded the way the feed's floating times
+// are stored: its components read as if they were UTC.
+export function centralWallClock(now = Date.now()) {
+  const p = Object.fromEntries(
+    new Intl.DateTimeFormat("en-US", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" })
+      .formatToParts(new Date(now))
+      .map((x) => [x.type, x.value]),
+  );
+  return Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour % 24, +p.minute, +p.second);
+}
+
+// Today's and later events, soonest first, capped. Compared in the feed's own
+// clock: an all-day entry stays through its last day (the feed sends no DTEND,
+// so that is its start date), and a timed one until its end, or an hour after
+// its start when it has none.
+export function upcomingEvents(events, now = Date.now()) {
+  const wall = centralWallClock(now);
+  const today = Math.floor(wall / DAY_MS) * DAY_MS;
+  const stillOn = (e) => {
+    if (e.allDay) return eventDays(e).at(-1) >= today;
+    const end = typeof e.end === "number" && e.end > e.start ? e.end : e.start + 3600000;
+    return end > wall;
+  };
   return (events ?? [])
-    .filter((e) => typeof e.start === "number" && (e.end ?? e.start) >= cutoff)
+    .filter((e) => typeof e.start === "number" && stillOn(e))
     .sort((a, b) => a.start - b.start)
     .slice(0, 60);
 }
