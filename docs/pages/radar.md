@@ -14,6 +14,7 @@ Embeds the NWS KHGX (Houston-Galveston) radar loop, which covers Crosby.
 
 | Block | Source |
 |---|---|
+| Tab row (`weatherTabs()` in `src/chrome.js`), first in `<main>`: Weather, Hourly, Radar, Rain, UV, Alerts, with this page marked current. Not in the Markdown version | static |
 | Radar image — the animated loop | `/radar-image` (proxy; see `docs/endpoints/radar-image.md`) |
 | Still-frame link for readers who prefer no animation | `/radar-image?still=1` → `KHGX_0.gif` |
 | Explanatory copy + link back to the forecast | static |

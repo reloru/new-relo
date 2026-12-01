@@ -9,7 +9,7 @@ import { T, canonicalFor, hreflangTags, esPath } from "../i18n.js";
 import { esc, dateStamp } from "../lib/format.js";
 import { TZ } from "../config.js";
 import { BASE_CSS } from "../assets/base-css.js";
-import { topbar, footer, linkRow, scrollBox } from "../chrome.js";
+import { topbar, footer, weatherTabs, linkRow, scrollBox } from "../chrome.js";
 import { JSONLD_SITE, sharedHead } from "../seo.js";
 import { uvCurrent, uvPeakOn, uvCategory, uvFocusDate, ctDateStr, UV_ZIP } from "./air.js";
 
@@ -136,6 +136,7 @@ ${JSONLD_SITE}
 <body>
 ${topbar(PATH, lang)}
 <main id="main">
+  ${weatherTabs(PATH, lang)}
   <h1>${esc(title)}</h1>
   <p class="intro">${esc(intro(lang))}</p>
   ${

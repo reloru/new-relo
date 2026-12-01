@@ -6,7 +6,7 @@ import { SITE } from "../config.js";
 import { T, canonicalFor, hreflangTags } from "../i18n.js";
 import { esc } from "../lib/format.js";
 import { BASE_CSS } from "../assets/base-css.js";
-import { topbar, footer, linkRow } from "../chrome.js";
+import { topbar, footer, weatherTabs, linkRow } from "../chrome.js";
 import { JSONLD_SITE, sharedHead } from "../seo.js";
 
 // Embeds the NOAA/NWS Houston-Galveston (KHGX) radar loop, which covers Crosby.
@@ -39,6 +39,7 @@ ${JSONLD_SITE}
 <body>
 ${topbar("/radar", lang)}
 <main id="main">
+  ${weatherTabs("/radar", lang)}
   <h1>${esc(title)}</h1>
   <p class="intro">${T(lang, "Live radar for the Crosby / northeast Houston area from the U.S. National Weather Service KHGX (Houston-Galveston) radar. The loop animates the most recent reflectivity scans, showing showers and thunderstorms moving across the region.", "Radar en vivo para Crosby y el noreste de Houston, del radar KHGX (Houston-Galveston) del Servicio Meteorológico Nacional de EE. UU. La animación reproduce los escaneos de reflectividad más recientes, mostrando chubascos y tormentas que se desplazan por la región.")}</p>
   <div class="radar-wrap">

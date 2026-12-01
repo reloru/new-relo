@@ -101,6 +101,9 @@ now" over "temporarily unavailable"; the rest is by hand.
   dots ("Hour by hour, radar, rain totals" reads as one phrase whose later
   items rank lower), and no brackets typed around a link; `test-wording`
   refuses both. Links that each need a description go in a bulleted list.
+- The six weather pages (Weather, Hourly, Radar, Rain, UV, Alerts) open
+  `<main>` with the tab row from `weatherTabs()` (`src/chrome.js`), the
+  current page marked `aria-current`. `test-wording` pins the row by hand.
 - A note that only matters to Spanish readers ("shown in English, as the
   agency publishes it") is gated on `lang === "es"`.
 - The site is run by one person: write "this site", not "we".

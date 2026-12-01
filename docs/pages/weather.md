@@ -23,6 +23,7 @@ temperature is quotable).
 
 | Block | Source |
 |---|---|
+| Tab row (`weatherTabs()` in `src/chrome.js`), first in `<main>`: Weather, Hourly, Radar, Rain, UV, Alerts, with this page marked current. Not in the Markdown version | static |
 | Active alerts, compact `alertsBanner()` linking to `/alerts` | `weather.alerts` |
 | Top panel (`renderHero`): the `<h1>`, "Updated" clock stamp (`clockStamp`, a `<time>`), icon, temperature, condition, "Feels like" (`feelsLikeRawF`, shown whenever it computes), next high and low (`highLow`) | `currentHourly(data)`, `weather.periods` |
 | NWS's own sentence for the first period | `periods[0].detailedForecast` |

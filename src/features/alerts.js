@@ -8,7 +8,7 @@ import { SITE } from "../config.js";
 import { T, canonicalFor, hreflangTags, inEnglish } from "../i18n.js";
 import { esc, fullTime, nl2br, rssDate, timeTag } from "../lib/format.js";
 import { BASE_CSS } from "../assets/base-css.js";
-import { topbar, footer, linkRow } from "../chrome.js";
+import { topbar, footer, weatherTabs, linkRow } from "../chrome.js";
 import { JSONLD_SITE, sharedHead } from "../seo.js";
 import { PUSH_CLIENT_SCRIPT } from "../assets/client-scripts.js";
 
@@ -209,6 +209,7 @@ ${JSONLD_SITE}
 <body>
 ${topbar("/alerts", lang)}
 <main id="main">
+  ${weatherTabs("/alerts", lang)}
   <h1>${T(lang, "Crosby, TX Weather Alerts", "Alertas meteorológicas de Crosby, TX")}</h1>
   <div data-nosnippet>${status}</div>
   <p><strong>${T(lang, "In an emergency, call 911.", "En una emergencia, llama al 911.")}</strong> ${T(lang, `The official source for these alerts is <a href="https://www.weather.gov/hgx/">NWS Houston/Galveston</a>.`, `La fuente oficial de estas alertas es <a href="https://www.weather.gov/hgx/">NWS Houston/Galveston</a>.`)}</p>

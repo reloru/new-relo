@@ -11,7 +11,7 @@
 import { T, canonicalFor, hreflangTags, esPath } from "../i18n.js";
 import { esc, fmt, dateStamp } from "../lib/format.js";
 import { BASE_CSS } from "../assets/base-css.js";
-import { topbar, footer, linkRow, scrollBox } from "../chrome.js";
+import { topbar, footer, weatherTabs, linkRow, scrollBox } from "../chrome.js";
 import { JSONLD_SITE, sharedHead } from "../seo.js";
 import { SITE, TZ } from "../config.js";
 import { pageFor } from "../registry.js";
@@ -282,6 +282,7 @@ ${JSONLD_SITE}
 <body>
 ${topbar(PATH, lang)}
 <main id="main">
+  ${weatherTabs(PATH, lang)}
   <h1>${esc(title)}</h1>
   <p class="lede">${esc(intro(lang))}</p>
 

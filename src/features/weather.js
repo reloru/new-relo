@@ -15,7 +15,7 @@ import { pop, feelsLikeRawF, feelsLikeF, currentHourly, nextHours, sunTimesForCt
 import { BASE_CSS } from "../assets/base-css.js";
 import { alertsBanner, ALERT_BANNER_CSS } from "./alerts.js";
 import { HOME_SCRIPT } from "../assets/client-scripts.js";
-import { topbar, footer, linkRow, scrollBox } from "../chrome.js";
+import { topbar, footer, weatherTabs, linkRow, scrollBox } from "../chrome.js";
 import { JSONLD_SITE, sharedHead } from "../seo.js";
 import { fetchUv, uvCurrent, uvPeakToday, uvPeakOn, uvFocusDate, uvCategory, ctDateStr, fetchAqi, fetchNearbyOzone,
          aqiCategory, aqiApiObject } from "./air.js";
@@ -348,6 +348,7 @@ ${JSONLD_SITE}
 <body>
 ${topbar("/weather", lang)}
 <main id="main">
+  ${weatherTabs("/weather", lang)}
   <div data-nosnippet>
   ${alertsBanner(data.alerts ?? [], lang)}
   ${renderHero(data, lang)}
