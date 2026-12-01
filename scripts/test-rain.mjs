@@ -93,7 +93,9 @@ eq(await h.env.DB.prepare("SELECT at, day FROM rain_readings WHERE at IN ('2026-
   has(main, "<time datetime=\"2026-11-06\">Fri, Nov 6, 2026</time> <span class=\"inc\">(so far)</span>", "the day in progress is marked so far");
   has(main, "<time datetime=\"2026-11-01\">Sun, Nov 1, 2026</time></td>", "the fall-back Sunday's 100 readings make it complete");
   ok(main.indexOf('<section class="now" data-nosnippet>') > 0, "the live block is not quotable");
-  ok(r.headers.get("last-modified") === "Fri, 06 Nov 2026 18:30:00 GMT", `Last-Modified is the latest reading (got ${r.headers.get("last-modified")})`);
+  ok(r.headers.get("last-modified") === null, "no Last-Modified header (2026-12-01 audit, LIVE-4)");
+  const sitemapDate = (await (await h.get("/sitemap.xml")).text()).match(/<loc>[^<]*\/rain<\/loc>\s*<lastmod>([^<]+)/)?.[1];
+  ok(sitemapDate === "2026-11-06T18:30:00.000Z", `the sitemap dates /rain by the latest reading (got ${sitemapDate})`);
 }
 {
   const es = await (await h.get("/es/rain", { headers: { accept: "text/html" } })).text();

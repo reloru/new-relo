@@ -90,6 +90,21 @@ const get = async (path, accept = "text/html") => {
   has(main, "USGS flow is the annual peak flow USGS publishes", "the USGS column is explained");
   const oldTable = main.slice(main.indexOf("Crests on an older gauge datum"), main.indexOf("River flood warnings"));
   lacks(oldTable, "USGS flow (cfs)", "no USGS column on a table with no USGS peaks");
+  // The older-datum table is in date order, so it carries no "#" rank column;
+  // the ranked table above it does (2026-12-01 audit, UI-10).
+  has(oldTable, "<thead><tr><th>Crest</th><th>Date</th>", "old-datum table: no # column");
+  has(oldTable, '<tr><td class="num">28.33 ft</td>', "old-datum row: no row number");
+  has(ranked, "<thead><tr><th>#</th><th>Crest</th>", "ranked table keeps its # column");
+  has(ranked, '<tr><td>1</td><td class="num">58.99 ft</td>', "ranked table: Harvey is #1");
+  {
+    const md = (await get("/water/cedar-bayou-crosby", "text/markdown")).body;
+    const oldMd = md.slice(md.indexOf("## Crests on an older gauge datum"));
+    has(oldMd, "| Crest | Date |", "old-datum Markdown table: no # column");
+    has(oldMd, "| 28.33 ft |", "old-datum Markdown row: no row number");
+    has(md, "| # | Crest | Date |", "ranked Markdown table keeps its # column");
+    const esOld = (await get("/es/water/cedar-bayou-crosby")).main;
+    has(esOld.slice(esOld.indexOf("Crestas con un datum anterior")), "<thead><tr><th>Cresta</th><th>Fecha</th>", "Spanish old-datum table: no # column");
+  }
   // The site's own daily record, newest first, with a flood day labelled.
   ok(main.indexOf("Nov 10, 2026") < main.indexOf("Nov 9, 2026"), "daily rows newest first");
   has(main, "Minor flooding", "a daily max_rank of 2 reads as minor flooding");
@@ -170,13 +185,13 @@ const get = async (path, accept = "text/html") => {
   h.env.DB = real;
 }
 
-// --- Last-Modified follows the newest crest when it is newer than the reading ---
+// --- The sitemap date follows the newest crest when it is newer than the reading ---
 {
   db.exec(`INSERT INTO gauge_crests VALUES ('NCET2', '2026-11-11T09:00:00.000Z', 70.1, NULL, 'P', 0)`);
   const { r } = await get("/water/east-fork-new-caney");
-  ok(r.headers.get("last-modified") === "Wed, 11 Nov 2026 09:00:00 GMT", `a newer crest dates the page (got ${r.headers.get("last-modified")})`);
+  ok(r.headers.get("last-modified") === null, "no Last-Modified header (2026-12-01 audit, LIVE-4)");
   const xml = await (await h.get("/sitemap.xml")).text();
-  has(xml, `<loc>${SITE}/water/east-fork-new-caney</loc>\n    <lastmod>2026-11-11T09:00:00.000Z</lastmod>`, "sitemap carries the same date");
+  has(xml, `<loc>${SITE}/water/east-fork-new-caney</loc>\n    <lastmod>2026-11-11T09:00:00.000Z</lastmod>`, "a newer crest dates the page in the sitemap");
 }
 
 // --- the MCP tool reads the same record ---

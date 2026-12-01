@@ -104,7 +104,7 @@ Report anything off:
   (every tick, so expect ≤0.25) means that feed stopped being attempted.
   `air` and `uv` are attempted with `weather` and stored inside its entry, but
   report their own `ok` and content changes.
-  `calendar` (~24h), `tropics` (~1h), `pollen`
+  `calendar` (~3h), `tropics` (~1h), `pollen`
   (weekday mornings only) are throttled, so lagging is
   normal for them; `news` is `null` by design (written out-of-band).
 - **`hoursSinceChange` >> `hoursSinceAttempt`** — the important one. Refreshes

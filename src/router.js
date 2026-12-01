@@ -16,7 +16,7 @@
 import { ICON_ASSET_PATHS, ICON_ALIASES, MANIFEST } from "./assets/icons.js";
 import { SW_SCRIPT } from "./assets/sw-script.js";
 import { SITE } from "./config.js";
-import { linkHeader, conditional } from "./lib/http.js";
+import { linkHeader } from "./lib/http.js";
 import { centralStamp } from "./lib/format.js";
 import { airHtml, airMarkdown, apiAir } from "./features/air.js";
 import { uvHtml, uvMarkdown } from "./features/uv.js";
@@ -51,7 +51,7 @@ import { apiCatalog, openApiSpec } from "./api/openapi.js";
 import { healthReport, CRON_STATUS_KV_KEY } from "./api/health.js";
 import { notFoundHtml } from "./pages/notfound.js";
 import { llmsTxt, robotsTxt, securityTxt, sitemapXml, CROSBY_WEATHER_SKILL, agentSkillsIndex } from "./discovery.js";
-import { pushEndpointAllowed, pushKeyFor } from "./push.js";
+import { pushKeyFor, subscribePush } from "./push.js";
 import { PAGES, pageFor } from "./registry.js";
 import { siteUsageReport, siteUsageText } from "./metrics.js";
 
@@ -92,7 +92,7 @@ export async function routeRequest(request, env, ctx) {
     if (path === "/alerts.xml") {
       try {
         const { data } = await loadWeather(env);
-        return conditional(request, data.updated ?? "none", () => alertsRss(data), {
+        return await revalidated(request, alertsRss(data), {
           "content-type": "application/rss+xml; charset=utf-8",
           "cache-control": "public, max-age=300",
         });
@@ -103,7 +103,7 @@ export async function routeRequest(request, env, ctx) {
     if (path === "/news.xml") {
       try {
         const data = await loadNews(env);
-        return conditional(request, data.updated ?? "none", () => newsRss(data), {
+        return await revalidated(request, newsRss(data), {
           "content-type": "application/rss+xml; charset=utf-8",
           "cache-control": "public, max-age=900",
         });
@@ -431,22 +431,20 @@ export async function routeRequest(request, env, ctx) {
       });
     }
     // Store a subscription. Body: a PushSubscription JSON ({endpoint, keys}).
-    // Endpoint is allowlisted to real push hosts (SSRF guard). Idempotent:
-    // keyed by a hash of the endpoint.
+    // Endpoint is allowlisted to real push hosts (SSRF guard), checked with a
+    // wake-up, and capped (subscribePush(), src/push.js). Idempotent: keyed by
+    // a hash of the endpoint.
     if (path === "/api/push/subscribe" && request.method === "POST") {
-      if (!env.VAPID_PRIVATE_KEY) return new Response(JSON.stringify({ error: "push_unavailable" }), { status: 503, headers: { "content-type": "application/json", "access-control-allow-origin": "*" } });
+      const json = (obj, status) => new Response(JSON.stringify(obj), { status, headers: { "content-type": "application/json", "access-control-allow-origin": "*" } });
+      if (!env.VAPID_PRIVATE_KEY) return json({ error: "push_unavailable" }, 503);
       let sub = null;
       try { sub = await request.json(); } catch {}
-      if (!sub || typeof sub.endpoint !== "string" || !pushEndpointAllowed(sub.endpoint)) {
-        return new Response(JSON.stringify({ error: "invalid_subscription" }), { status: 400, headers: { "content-type": "application/json", "access-control-allow-origin": "*" } });
-      }
-      const record = { endpoint: sub.endpoint, added: new Date().toISOString() };
       try {
-        await env.WEATHER.put(await pushKeyFor(sub.endpoint), JSON.stringify(record));
+        const r = await subscribePush(env, sub);
+        return json(r.body, r.status);
       } catch (e) {
-        return new Response(JSON.stringify({ error: "store_failed" }), { status: 500, headers: { "content-type": "application/json", "access-control-allow-origin": "*" } });
+        return json({ error: "store_failed" }, 500);
       }
-      return new Response(JSON.stringify({ ok: true }), { headers: { "content-type": "application/json", "access-control-allow-origin": "*" } });
     }
     // Remove a subscription. Body: {endpoint}.
     if (path === "/api/push/unsubscribe" && request.method === "POST") {
@@ -559,10 +557,12 @@ export async function routeRequest(request, env, ctx) {
     if (!handler) {
       // A browser gets a page with the header and a way back, in the
       // address's language; anything else, and every /api/ path, the bare
-      // plain-text 404 clients already parse.
+      // plain-text 404 clients already parse. The form depends on Accept, and
+      // a 404 is heuristically cacheable (RFC 9111 §4.2.2), so both say so.
       const browser = (request.method === "GET" || request.method === "HEAD") && /text\/html/i.test(request.headers.get("accept") || "") && !path.startsWith("/api/");
-      if (browser) return new Response(notFoundHtml(page, lang), { status: 404, headers: { "content-type": "text/html; charset=utf-8" } });
-      return new Response("Not found", { status: 404, headers: { "content-type": "text/plain; charset=utf-8" } });
+      const nfHeaders = (type) => ({ "content-type": type, vary: "Accept", "cache-control": "no-store" });
+      if (browser) return new Response(notFoundHtml(page, lang), { status: 404, headers: nfHeaders("text/html; charset=utf-8") });
+      return new Response("Not found", { status: 404, headers: nfHeaders("text/plain; charset=utf-8") });
     }
     return servePage(pageFor(page), handler, { request, env, url, lang, md: wantsMarkdown(request, url) });
 }
@@ -765,17 +765,23 @@ async function servePage(page, handler, c) {
   // An admin view is private and never revalidated.
   if (c.admin) return new Response(body, { headers });
 
-  // Conditional GET. The validator is a digest of the bytes about to be sent,
-  // so it is right by construction for every page and both representations —
-  // nothing has to remember which inputs a page depends on. A crawler that
-  // still holds the current copy gets a body-less 304.
-  headers.etag = await bodyEtag(body);
-  // Last-Modified only where a real instant exists: the refresh time of the
-  // data the page shows. A static page sends none rather than a guess.
-  const modified = Date.parse(pageUpdated(data) ?? "");
-  if (Number.isFinite(modified)) headers["last-modified"] = new Date(modified).toUTCString();
+  return revalidated(c.request, body, headers);
+}
 
-  const inm = c.request.headers.get("if-none-match");
+// Conditional GET for every page, /api/* route, feed and discovery document.
+// The validator is a digest of the bytes about to be sent, so it is right by
+// construction: nothing has to remember which inputs a response depends on,
+// and a client that still holds the current copy gets a body-less 304.
+//
+// No Last-Modified is sent. Most bodies depend on the clock (the hour shown
+// as now, the school day, events that have ended) and on the deployed
+// templates as well as on a feed's refresh stamp, so no instant dates the
+// bytes, and answering If-Modified-Since from one would call changed bytes
+// unchanged (2026-12-01 audit, LIVE-4). /sitemap.xml still dates each page
+// through its handler's lastmod().
+async function revalidated(request, body, headers) {
+  headers.etag = await bodyEtag(body);
+  const inm = request.headers.get("if-none-match");
   if (inm && (inm.trim() === "*" || inm.split(",").map((x) => x.trim()).includes(headers.etag))) {
     return new Response(null, { status: 304, headers });
   }
@@ -797,25 +803,12 @@ async function discoveryJson(request, doc, contentType) {
     return new Response("Method Not Allowed", { status: 405, headers: { allow: "GET, HEAD, OPTIONS", ...DISCOVERY_CORS } });
   }
   const body = JSON.stringify(doc, null, 2);
-  const headers = { "content-type": contentType, "cache-control": "public, max-age=3600", etag: await bodyEtag(body), ...DISCOVERY_CORS };
-  const inm = request.headers.get("if-none-match");
-  if (inm && (inm.trim() === "*" || inm.split(",").map((x) => x.trim()).includes(headers.etag))) {
-    return new Response(null, { status: 304, headers });
-  }
-  return new Response(body, { headers });
+  return revalidated(request, body, { "content-type": contentType, "cache-control": "public, max-age=3600", ...DISCOVERY_CORS });
 }
 
 async function bodyEtag(body) {
   const digest = await crypto.subtle.digest("SHA-1", new TextEncoder().encode(body));
   return `W/"${btoa(String.fromCharCode(...new Uint8Array(digest))).replace(/=+$/, "")}"`;
-}
-
-// The newest `updated` stamp among the datasets a handler loaded. Handlers
-// return either one dataset or an object holding several.
-function pageUpdated(data) {
-  if (!data || typeof data !== "object") return null;
-  const stamps = [data.updated, ...Object.values(data).map((v) => v && typeof v === "object" && v.updated)].filter((x) => typeof x === "string");
-  return stamps.length ? stamps.sort().at(-1) : null;
 }
 
 // --- JSON API ---------------------------------------------------------------
@@ -863,15 +856,8 @@ async function serveApi(route, request, env) {
       "cache-control": `public, max-age=${route.maxAge}`,
       link: `<${SITE}/openapi.json>; rel="service-desc"; type="application/json"`,
       ...(route.headers ? route.headers(data) : {}),
-      etag: await bodyEtag(body),
     };
-    const modified = Date.parse(pageUpdated(data) ?? "");
-    if (Number.isFinite(modified)) headers["last-modified"] = new Date(modified).toUTCString();
-    const inm = request.headers.get("if-none-match");
-    if (inm && (inm.trim() === "*" || inm.split(",").map((x) => x.trim()).includes(headers.etag))) {
-      return new Response(null, { status: 304, headers });
-    }
-    return new Response(body, { headers });
+    return await revalidated(request, body, headers);
   } catch (err) {
     return new Response(JSON.stringify({ error: route.error || "unavailable", message: err && err.message }), {
       status: 502,

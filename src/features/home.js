@@ -13,7 +13,7 @@ import { TZ } from "../config.js";
 import { T, esPath, canonicalFor, hreflangTags,
          translateConditions, translatePeriodName, translateWind, translateDir, inEnglish } from "../i18n.js";
 import { esc, iconUrl, clockTime, fullTime, dayLabel, capFirst, dateStamp, clockStamp } from "../lib/format.js";
-import { pop, feelsLikeF, feelsLikeRawF, currentHourly } from "../lib/derived.js";
+import { pop, feelsLikeF, feelsLikeRawF, currentHourly, FEELS_LIKE_GAP } from "../lib/derived.js";
 import { BASE_CSS } from "../assets/base-css.js";
 import { HOME_SCRIPT } from "../assets/client-scripts.js";
 import { topbar, footer, linkRow } from "../chrome.js";
@@ -151,7 +151,9 @@ export function todayGlance(weather, lang) {
   addDay(dayIsToday ? T(lang, "High", "Máx.") : T(lang, "High tomorrow", "Máx. mañana"), dayP ? `${dayP.temperature}°` : null);
   addDay(T(lang, "Low", "Mín."), nightP ? `${nightP.temperature}°` : null);
   const feelsMax = hours.reduce((m, h) => Math.max(m, feelsLikeRawF(h) ?? -Infinity), -Infinity);
-  if (feelsMax > -Infinity && dayP && feelsMax >= dayP.temperature) addDay(T(lang, "Feels like", "Sensación térmica"), `${feelsMax}°`);
+  // Shown only when it adds something: at least FEELS_LIKE_GAP above the high,
+  // the rule feelsLikeF() applies everywhere else.
+  if (feelsMax > -Infinity && dayP && feelsMax >= dayP.temperature + FEELS_LIKE_GAP) addDay(T(lang, "Feels like", "Sensación térmica"), `${feelsMax}°`);
   const popMax = hours.reduce((m, h) => Math.max(m, pop(h)), 0);
   addDay(T(lang, "Rain chance", "Prob. de lluvia"), `${popMax}%`);
   // UV follows the High row: once today's daytime period is gone, today's UV

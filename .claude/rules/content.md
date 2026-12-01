@@ -34,9 +34,11 @@ paths:
   readings, active alerts, live status), never on a guide or the record.
   Descriptions are 50–160 characters with no live value. `test-freshness`
   enforces both.
-- ETags are a digest of the bytes. `Last-Modified` and sitemap `<lastmod>`
-  exist only where a real instant does (registry `feeds`, or a handler's
-  `lastmod(env)`).
+- ETags are a digest of the bytes, and the only validator: no response
+  sends `Last-Modified`, because bodies also move with the clock and the
+  templates, and a date would answer 304 for changed bytes. Sitemap
+  `<lastmod>` exists only where a real instant does (registry `feeds`, or a
+  handler's `lastmod(env)`).
 - The site sends no IndexNow submissions (removed 2026-11-13; the owner links
   it to search engines another way). Don't re-add them without asking.
   `docs/ops/search.md`.

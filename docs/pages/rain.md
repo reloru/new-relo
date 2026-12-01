@@ -94,8 +94,8 @@ redesign) and computes its own `complete` flags.
 
 ## Dates
 
-`Last-Modified` and sitemap `<lastmod>` are the latest reading's time
-(`rainLastmod()`).
+The sitemap `<lastmod>` is the latest reading's time (`rainLastmod()`). No
+`Last-Modified` header is sent (see `docs/ops/search.md`).
 
 ## Meta, CSP
 

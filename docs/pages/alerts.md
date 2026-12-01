@@ -57,6 +57,12 @@ Flood, Hurricane, Hurricane Force Wind, Extreme Wind, Tropical Storm) — never
 watches or advisories, to avoid alert fatigue. Verified live: an active Special
 Weather Statement correctly did not push.
 
+Turning alerts on also sends one notification: `/api/push/subscribe` stores an
+endpoint only after its push service accepts a wake-up, and the service
+worker answers that wake-up with "Crosby, TX weather alerts are on"
+(2026-12-01 audit, SEC-5). The `data-off` text says so in both languages, and
+`/privacy` lists it among the times the site wakes a device.
+
 ## Data
 
 `loadWeather(env)` → `weather` KV `alerts`. On throw: `renderError`, 502.

@@ -16,7 +16,7 @@ data — no extra upstream call.
 | Block | Source |
 |---|---|
 | Per-day heading with sunrise/sunset | `sunTimesForCtDate()`, computed in-Worker |
-| Hourly table, one section per CT calendar day | `weather.hourly` — all 48 periods |
+| Hourly table, one section per CT calendar day | `nextHours(weather, 48)`: the stored periods from the one covering the clock |
 | Mobile note explaining the folded Feels column | static, shown ≤ 600px |
 
 **Table layout is load-bearing.** `table-layout: fixed` with shared `.c-*` width
@@ -35,8 +35,14 @@ prominent single-value spots, which use the gated `feelsLikeF()`.
 ## Data
 
 `loadWeather(env)`. `fetchWeather` keeps 48 hourly periods; the homepage strip,
-the homepage markdown and `/api/weather` each slice to 12, so this is the only
-surface that shows the full supply.
+the homepage markdown and `/api/weather` each show 12, so this is the only
+surface that shows the full supply. Every one of them starts at the hour
+covering the clock (`nextHours()` in `src/lib/derived.js`), never at
+`hourly[0]`, which can be an hour that has ended: NWS regenerates its hourly
+product on its own schedule. Until 2026-12-01 this page, `/api/weather`'s
+`hourly` and MCP `get_forecast {hours}` started at `hourly[0]` (audit API-5).
+`test-display` and `test-mcp-text` pin it with the fixture, whose first period
+is already over.
 
 On throw: `renderError`, 502.
 

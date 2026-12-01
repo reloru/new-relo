@@ -117,8 +117,7 @@ export async function loadHistory(env) {
   };
 }
 
-// For /sitemap.xml: the newest event issued or alert received, the same
-// instant the page's Last-Modified carries.
+// For /sitemap.xml: the newest event issued or alert received.
 export async function historyLastmod(env) {
   if (!env.DB) return null;
   return (await rows(env.DB, "SELECT MAX(x) AS last FROM (SELECT MAX(issued) AS x FROM nws_events UNION ALL SELECT MAX(first_seen) AS x FROM alerts)"))[0]?.last ?? null;

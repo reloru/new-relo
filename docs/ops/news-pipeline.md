@@ -83,6 +83,15 @@ The script holds all the filtering logic (plus the Workers AI layer below):
   crime reports citing a past date, next-year announcements,
   retrospectives, and policy stories that merely mention a date are all
   spared)
+- the headline without the outlet's name or a section label
+  (`headlineOf(title, source)`): Google's trailing " - <source>" when it is
+  the item's source (else the last " - X" with no hyphen in X, as before),
+  then any trailing " - <source>" or " | <source>" and a trailing "| Local",
+  "| News" or "| Local News". Until 2026-12-01 only the last hyphen-free
+  " - X" went, so "Star-Courier News" stayed on its headline and Baytown
+  Sun's "| Local" was printed (audit DATA-4). A bar inside a headline ("'He
+  was just a child' | Family of ...") stays. `test-fetch-news` pins it with
+  the live titles.
 - one item per story (`dedupeStories()`): two headlines are one story when
   their signatures' Jaccard is over 0.35, or, published within three days of
   each other, they share at least two story words making up half of the

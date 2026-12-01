@@ -145,7 +145,7 @@ the Anthropic connector-directory submission packet is
   gauges, fishing-water conditions, road incidents and the burn-ban status on
   every tick — and, on a slower cadence, the tropical outlook (~1h, all year),
   the pollen count (weekday mornings only, once that day's count posts) and the
-  school calendar (~24h). Each tick then files what it saw in D1 and reads the Houston office's
+  school calendar (~3h). Each tick then files what it saw in D1 and reads the Houston office's
   river flood products for warnings at the tracked gauges. Local news is the
   exception: it is written
   out-of-band, because Google News blocks Worker IPs.

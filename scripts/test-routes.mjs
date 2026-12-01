@@ -99,7 +99,13 @@ for (const [label, mutate] of [["quiet", undefined], ["busy", busy]]) {
   // The 404: a page with the way back for a browser, in the address's
   // language; the bare plain text for anything else and for /api/.
   if (label === "quiet") {
-    const nf = async (path, accept) => { requests++; const r = await h.get(path, { headers: { accept } }); return { s: r.status, t: r.headers.get("content-type"), b: await r.text() }; };
+    const nf = async (path, accept) => {
+      requests++;
+      const r = await h.get(path, { headers: { accept } });
+      // Both forms vary on Accept and are not stored (2026-12-01 audit, LIVE-5).
+      if (r.headers.get("vary") !== "Accept" || r.headers.get("cache-control") !== "no-store") fail(`${path} (${accept}) 404: vary ${r.headers.get("vary")}, cache-control ${r.headers.get("cache-control")}; want Accept, no-store`);
+      return { s: r.status, t: r.headers.get("content-type"), b: await r.text() };
+    };
     const en = await nf("/no-such-page", "text/html,application/xhtml+xml");
     if (en.s !== 404 || !/^text\/html/.test(en.t)) fail(`/no-such-page as HTML: ${en.s} ${en.t}`);
     for (const needle of ["<h1>Page not found</h1>", '<meta name="robots" content="noindex">', '<a class="link-btn" href="/">Home</a><a class="link-btn" href="/sitemap">Sitemap</a>', '<a class="brand" href="/">crosbynews.com</a>']) {

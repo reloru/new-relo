@@ -33,10 +33,12 @@ on:
   schedule:
     # 17:23 UTC on weekdays: 12:23 PM CDT / 11:23 AM CST, after HHD's morning
     # post either side of daylight saving. GitHub delays scheduled runs under
-    # load, worst at the top of the hour, and can drop one: at '0 17' the last
-    # ten runs started 5-10 hours late (2026-11-30 audit, CI-4), so the minute
-    # is off the hour and a run can still be hours late. Weekdays only: HHD
-    # publishes Mon-Fri, so a weekend run could only ever be a no-op.
+    # load and can drop one, so the watch really runs some time after 17:23,
+    # often the next morning: at '0 17' the last ten runs started 5-10 hours
+    # late (2026-11-30 audit, CI-4), and the first at '23 17' 14 h 25 min late
+    # (2026-12-01 audit, CI-6). A missed count is caught that evening or the
+    # next morning. Weekdays only: HHD publishes Mon-Fri, so a weekend run
+    # could only ever be a no-op.
     - cron: '23 17 * * 1-5'
   workflow_dispatch:
 

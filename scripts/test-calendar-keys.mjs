@@ -4,7 +4,7 @@
 //
 // Run: node scripts/test-calendar-keys.mjs
 
-import { createHarness } from "./lib/harness.mjs";
+import { createHarness, freezeClock } from "./lib/harness.mjs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 
@@ -127,6 +127,37 @@ for (const [path, accept, wants] of [
   eq(inMay("2027-05-05T05:01:00Z"), [], "CDT: 12:01 AM May 5, the all-day entry is gone");
   eq(C.centralWallClock(Date.parse("2026-12-01T18:01:00Z")), Date.parse("2026-12-01T12:01:00Z"), "Central wall clock in CST");
   eq(C.centralWallClock(Date.parse("2027-05-05T05:01:00Z")), Date.parse("2027-05-05T00:01:00Z"), "Central wall clock in CDT, past midnight");
+}
+
+// --- refresh cadence: about every three hours (2026-12-01 audit, DATA-6) ---
+{
+  const stored = { updated: "2026-12-01T06:00:00.000Z", events: [] };
+  eq(C.calendarDue(stored, Date.parse("2026-12-01T08:59:00Z")), false, "a 2 h 59 min old calendar is not refreshed");
+  eq(C.calendarDue(stored, Date.parse("2026-12-01T09:01:00Z")), true, "a 3 h 01 min old calendar is refreshed");
+  eq(C.calendarDue(null, Date.parse("2026-12-01T09:01:00Z")), true, "a missing calendar is fetched");
+  eq(C.calendarDue({ updated: "2026-12-01T08:00:00.000Z" }, Date.parse("2026-12-01T08:01:00Z")), true, "a calendar with no event list is fetched");
+  eq(C.calendarDue({ events: [] }, Date.parse("2026-12-01T08:01:00Z")), true, "a calendar with no stamp is fetched");
+}
+// The real cron asks Crosby ISD only when the stored copy is over three hours
+// old. Every upstream fails here, so the only observable is which hosts the
+// tick tried.
+{
+  const { scheduled } = await import(pathToFileURL(join(SRC, "cron.js")).href);
+  const ch = await createHarness();
+  const cal = JSON.parse(ch.kv.store.get("calendar"));
+  const tick = async (ageMin) => {
+    const now = Date.parse("2026-12-01T18:00:00Z");
+    freezeClock(now);
+    ch.kv.store.set("calendar", JSON.stringify({ ...cal, updated: new Date(now - ageMin * 60000).toISOString() }));
+    const asked = [];
+    globalThis.fetch = async (u) => { asked.push(typeof u === "string" ? u : u.url); throw new Error("offline"); };
+    const err = console.error;
+    console.error = () => {};
+    try { await scheduled({}, ch.env, ch.ctx); } finally { console.error = err; }
+    return asked.some((u) => new URL(u).hostname === "www.crosbyisd.org");
+  };
+  eq(await tick(181), true, "cron: a calendar 3 h 01 min old is fetched");
+  eq(await tick(179), false, "cron: a calendar 2 h 59 min old is not fetched");
 }
 
 if (failures.length) {

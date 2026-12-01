@@ -26,7 +26,7 @@
 
 import { KV_KEY, TZ } from "./config.js";
 import { fetchWeather } from "./features/weather.js";
-import { fetchCalendar, CALENDAR_KV_KEY } from "./features/calendar.js";
+import { fetchCalendar, calendarDue, CALENDAR_KV_KEY } from "./features/calendar.js";
 import { fetchWaterFull, fetchUsgsPeaks, WATER_KV_KEY, WATER_GAUGES } from "./features/water.js";
 import { fetchRainReadings, RAIN_STATION } from "./features/rain.js";
 import { fetchWaterSamples } from "./features/waterquality.js";
@@ -36,7 +36,7 @@ import { fetchTraffic, TRAFFIC_KV_KEY } from "./features/traffic.js";
 import { fetchPollen, POLLEN_KV_KEY } from "./features/pollen.js";
 import { fetchBurnBan, fetchHcfmoLift, applyHcfmoLift, burnbanHistory, BURNBAN_KV_KEY } from "./features/burnban.js";
 import { ctDateStr, carryUvToday, uvNightlyGap } from "./features/air.js";
-import { pushSevereAlerts } from "./push.js";
+import { pushSevereAlerts, countPushSubscriptions, PUSH_MAX_SUBSCRIPTIONS } from "./push.js";
 import { cronRunRecorder, recordCronRun } from "./api/health.js";
 import { mcpRollUp } from "./mcp/metrics.js";
 import { pruneHits } from "./metrics.js";
@@ -84,16 +84,22 @@ export async function scheduled(event, env, ctx) {
       run.failed("air", e);
       run.failed("uv", e);
     }
-    // Refresh the Crosby ISD school calendar at most ~every 24h — it changes
-    // rarely (a handful of new events a month, not per day) and the Worker CAN
-    // reach crosbyisd.org. This is NOT how same-day closure announcements would
-    // reach users: those aren't published to this calendar feed at all, so
-    // there's nothing here for a tighter cadence to catch sooner. Independent
-    // try/catch so a calendar hiccup never affects the weather refresh above.
+    // Count the stored push subscriptions for /api/health, against the cap
+    // /api/push/subscribe enforces. One KV list a tick; never blocks the rest.
+    try {
+      run.pushCount(await countPushSubscriptions(env.WEATHER, PUSH_MAX_SUBSCRIPTIONS + 1000));
+    } catch (e) {
+      console.error("Cron push count failed:", e && e.stack);
+    }
+    // Refresh the Crosby ISD school calendar about every three hours
+    // (calendarDue(), src/features/calendar.js): the district adds and moves
+    // events daily, and the Worker CAN reach crosbyisd.org. This is NOT how
+    // same-day closure announcements would reach users: those aren't
+    // published to this calendar feed at all. Independent try/catch so a
+    // calendar hiccup never affects the weather refresh above.
     try {
       const cur = await env.WEATHER.get(CALENDAR_KV_KEY, "json");
-      const age = cur?.updated ? Date.now() - new Date(cur.updated).getTime() : Infinity;
-      if (!cur || !Array.isArray(cur.events) || age > 24 * 3600 * 1000) {
+      if (calendarDue(cur)) {
         await env.WEATHER.put(CALENDAR_KV_KEY, JSON.stringify(await fetchCalendar()));
         run.ok("calendar");
       }

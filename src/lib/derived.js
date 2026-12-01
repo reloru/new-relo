@@ -79,13 +79,22 @@ export function currentHourly(data) {
   return started || hours[0] || null;
 }
 
+// The hours from the one covering the clock onward (never from hourly[0],
+// which can lag the clock by an hour or more).
+export function nextHours(data, n = 12) {
+  const hours = data?.hourly ?? [];
+  const i = Math.max(0, hours.indexOf(currentHourly(data)));
+  return hours.slice(i, i + n);
+}
+
 // Gated version for prominent single-value displays (hero, homepage markdown,
 // MCP text): only surfaces when meaningfully different from the air
 // temperature, so a table-free reader doesn't see noisy "88° feels like 89°".
+export const FEELS_LIKE_GAP = 3;
 export function feelsLikeF(period) {
   const t = period?.temperature;
   const fl = feelsLikeRawF(period);
-  return fl != null && typeof t === "number" && Math.abs(fl - t) >= 3 ? fl : null;
+  return fl != null && typeof t === "number" && Math.abs(fl - t) >= FEELS_LIKE_GAP ? fl : null;
 }
 
 // Sunrise/sunset for Crosby — computed astronomically in-Worker (the standard

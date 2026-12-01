@@ -44,8 +44,10 @@ the same rule — one definition, `$ref`'d from the nine conditional endpoints.
 ## Responses
 
 Each data endpoint documents `200`, `304` and `502`. The `304` is real, not
-aspirational: `conditional()` (`src/lib/http.js`) answers a matching
-`If-None-Match` with an empty body on all nine. `/api/health` has neither — it is
+aspirational: `revalidated()` (`src/router.js`) answers a matching
+`If-None-Match` with an empty body on every data endpoint. The `NotModified`
+text says the ETag is a digest of the body; until 2026-12-01 it still said the
+ETag came from the cache's refresh stamp (audit API-4). `/api/health` has neither — it is
 `no-store` and sends no ETag.
 
 ## Authentication

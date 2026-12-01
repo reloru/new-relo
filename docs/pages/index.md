@@ -38,7 +38,10 @@ downstream that CodeQL flagged. Don't reintroduce `esc()` in the summary.
 
 **Aggregate-row mechanics.** Feels like / Rain chance / Wind / Gusts are max or
 range over the **remaining** hours of the CT calendar day — past hours are
-excluded even when the NWS product still carries them. UV is the EPA forecast's
+excluded even when the NWS product still carries them. Feels like shows only
+when that maximum is at least `FEELS_LIKE_GAP` (3°) above the high, the rule
+`feelsLikeF()` applies everywhere else; until 2026-12-01 a value equal to the
+high showed (audit UI-9). UV is the EPA forecast's
 whole-day peak. In the evening, when NWS drops today's daytime period, the High
 row relabels to "High tomorrow" and UV follows it: "UV tomorrow" / "UV mañana"
 with tomorrow's EPA peak, hidden in the gap before EPA publishes tomorrow

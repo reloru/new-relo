@@ -420,6 +420,10 @@ rules, both API-managed (no Worker code):
   the only public route that writes to KV; the Free plan allows one
   rate-limit rule, so the path was added to its expression rather than given
   a rule of its own. A blocked subscribe gets the same 429 with a JSON-RPC
-  body, which the push client treats as any other failure.
+  body, which the push client treats as any other failure. At the MCP
+  threshold the rule does not bound the store, so the Worker does: it stores
+  an endpoint only once its push service accepts a wake-up, and refuses new
+  ones past 800 (2026-12-01 audit, SEC-5;
+  `docs/endpoints/api/push/subscribe.md`).
 - The data API (`/api/weather` and the rest) and the pages have no limit;
   `llms.txt` and the developer page say so.

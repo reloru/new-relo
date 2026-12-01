@@ -71,6 +71,18 @@ not. It is deliberately not a row in `feeds`: the record has no upstream and no
 exists to never say. With Workers Logs off this is the only place a failing
 database shows.
 
+### `push`
+
+Present once the cron has counted the stored Web Push subscriptions (one KV
+`list` a tick):
+
+```json
+"push": { "countedAt": "…", "subscriptions": 4, "max": 800 }
+```
+
+`/api/push/subscribe` refuses a new endpoint once `subscriptions` reaches
+`max` (`docs/endpoints/api/push/subscribe.md`, 2026-12-01 audit SEC-5).
+
 ## Timestamps
 
 Every stamp is **US Central, 12-hour, with the weekday, seconds, and the zone**:
@@ -157,7 +169,7 @@ which would read as "just now".
 
 ## `lastAttempt` is an attempt, not a tick
 
-Three feeds are throttled — `calendar` ~24h, `tropics` ~1h all year, `pollen` skipped on
+Three feeds are throttled — `calendar` ~3h, `tropics` ~1h all year, `pollen` skipped on
 Sat/Sun and otherwise attempted only once the cached count is no longer
 today's — so most cron ticks skip them. A skipped tick is **not** an attempt:
 it records nothing, and `recordCronRun()` carries the previous attempt

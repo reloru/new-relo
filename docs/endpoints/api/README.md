@@ -20,9 +20,10 @@ first and validates against it, as the pages do:
 - **ETag** — weak, `W/"<SHA-1 of the body, base64>"` (`bodyEtag()`). Right by
   construction: anything that changes the bytes, including `current` moving
   with the clock or a deploy that changes the shape, changes the ETag.
-- **Last-Modified** — the cached entry's `updated` instant, where it has one.
-  Informational; only `If-None-Match` is evaluated, since that is what
-  ETag-aware clients send.
+- **No Last-Modified.** Bodies move with the clock (`current`, the upcoming
+  school list) as well as with the cached entry's `updated`, so no instant
+  dates them, and `If-Modified-Since` is not evaluated. Until 2026-12-01 the
+  header was sent and never honoured (audit LIVE-4).
 - A matching `If-None-Match` (or `*`) returns a **body-less 304** carrying the
   same headers.
 

@@ -102,8 +102,14 @@ to a later bare one and parse an unrelated block.
 
 **Every one of these was found by a human noticing a date, not by a check** —
 which is what `.github/workflows/pollen-watch.yml` now exists to end. It runs
-weekdays, scheduled for 17:23 UTC (GitHub starts scheduled runs late under
-load, and at 17:00 the last ten had started 5 to 10 hours late), and compares the date in HHD's human-readable **link text**
+weekdays, scheduled for 17:23 UTC, and in practice runs some time after
+that, often the next morning: GitHub starts scheduled runs late under load,
+the last ten at 17:00 started 5 to 10 hours late, and the first at 17:23
+(Monday 2026-11-30's) started 14 h 25 min late (2026-12-01 audit, CI-6). So
+a missed weekday count is caught that evening or the next morning, not by
+early afternoon. A check inside the Worker cron would report sooner on
+`/api/health`, but the issue that starts the fix would still come from this
+late workflow, so it was not moved. The watch compares the date in HHD's human-readable **link text**
 against the `countDate` in `/api/pollen`, opening a labelled `pollen-watch` issue
 when HHD is ahead. It keys on nothing time-based, so weekends and City of Houston
 holidays cannot trigger it. `.github/scripts/pollen-watch.mjs` deliberately does

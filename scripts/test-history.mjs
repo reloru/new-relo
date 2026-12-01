@@ -66,7 +66,9 @@ const get = async (path, accept = "text/html") => {
   has(main, "Oct 1, 2007", "polygon start date printed");
   has(main, "Inland Harris", "zone redraw printed");
   has(main, "Iowa Environmental Mesonet", "archive credited");
-  ok(r.headers.get("last-modified") === "Thu, 16 May 2024 23:16:00 GMT", `Last-Modified is the newest event (got ${r.headers.get("last-modified")})`);
+  ok(r.headers.get("last-modified") === null, "no Last-Modified header (2026-12-01 audit, LIVE-4)");
+  const sitemapDate = (await (await h.get("/sitemap.xml")).text()).match(/<loc>[^<]*\/history<\/loc>\s*<lastmod>([^<]+)/)?.[1];
+  ok(sitemapDate === "2024-05-16T23:16:00.000Z", `the sitemap dates /history by the newest event (got ${sitemapDate})`);
 }
 {
   const { main } = await get("/es/history");
@@ -89,7 +91,8 @@ const get = async (path, accept = "text/html") => {
   // A received alert newer than every event moves the date: the page shows it.
   h.env.DB.raw.exec("INSERT INTO alerts (id, event, first_seen, last_seen) VALUES ('urn:a', 'Flood Advisory', '2026-11-11T05:00:00.000Z', '2026-11-11T05:00:00.000Z')");
   const r = await h.get("/history", { headers: { accept: "text/html" } });
-  ok(r.headers.get("last-modified") === "Wed, 11 Nov 2026 05:00:00 GMT", `a received alert dates the page (got ${r.headers.get("last-modified")})`);
+  const sitemapDate = (await (await h.get("/sitemap.xml")).text()).match(/<loc>[^<]*\/history<\/loc>\s*<lastmod>([^<]+)/)?.[1];
+  ok(sitemapDate === "2026-11-11T05:00:00.000Z", `a received alert dates the page in the sitemap (got ${sitemapDate})`);
   has(await r.text(), "1 alert messages so far", "the received alert is counted");
 }
 {

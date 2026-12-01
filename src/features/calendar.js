@@ -119,6 +119,19 @@ export async function fetchCalendar() {
   return { updated: new Date().toISOString(), events };
 }
 
+// The cron refreshes the calendar when the stored copy is older than this.
+// The district edits the feed daily (on 2026-12-01 the stored copy, 20 hours
+// old, lacked 18 of the next ten days' entries and had one event on its old
+// date: audit DATA-6), so a day was too long. One ~160 KB fetch and one KV
+// write every three hours is the whole cost.
+export const CALENDAR_MAX_AGE_MS = 3 * 3600 * 1000;
+
+export function calendarDue(cur, now = Date.now()) {
+  if (!cur || !Array.isArray(cur.events)) return true;
+  const t = Date.parse(cur.updated ?? "");
+  return !Number.isFinite(t) || now - t > CALENDAR_MAX_AGE_MS;
+}
+
 // Read the cached calendar, self-healing on a missing/malformed entry (the cron
 // keeps it fresh; this is the cold-cache fallback, mirroring loadWeather).
 export async function loadCalendar(env) {

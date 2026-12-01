@@ -17,7 +17,7 @@ Each topic links the page(s) it describes, and each section has an `id`
 | **Spanish** | `/es/methods` (hand-written, same `SECTIONS` table) |
 | **Registry** | section `about`, footer link "Methods" / "Métodos"; no header nav |
 | **Cache** | `public, max-age=3600` |
-| **Dates** | none: a static page sends no `Last-Modified` and has no sitemap `<lastmod>` |
+| **Dates** | none: no sitemap `<lastmod>` (no page sends `Last-Modified`) |
 
 ## Rule for editing it
 
