@@ -10,7 +10,7 @@
 // No network: fetch and sleep are fakes. Run: node scripts/test-fetch-news.mjs
 
 import { readFileSync } from "node:fs";
-import { fetchFeed, feedGate, parseGnSignature, parseGnBatch, gnBatchBody, resolveGoogleLink, dedupeStories, isCrime, crimeFamily, headlineOf } from "./fetch-news.mjs";
+import { fetchFeed, feedGate, parseGnSignature, parseGnBatch, gnBatchBody, resolveGoogleLink, dedupeStories, isCrime, crimeFamily, headlineOf, storyOf } from "./fetch-news.mjs";
 
 let failures = 0;
 const check = (label, got, want) => {
@@ -179,6 +179,21 @@ check("an apostrophe in the outlet name", headlineOf("Humble Wildcats vs Crosby 
 check("no source: the last \" - X\" is stripped as before", headlineOf("Garage fire next to home in Crosby - ABC13 Houston", ""), "Garage fire next to home in Crosby");
 check("a suffix that differs from the source: the last \" - X\" is stripped as before", headlineOf("Crosby ISD board approves budget - KHOU 11", "KHOU"), "Crosby ISD board approves budget");
 check("a headline that is only a label is left alone", headlineOf("Local - Baytown Sun", "Baytown Sun"), "Local");
+check(
+  "the outlet's own name decides: a hyphen earlier in the headline stays",
+  headlineOf("Q&A - Crosby ISD superintendent on the bond | Baytown Sun", "Baytown Sun"),
+  "Q&A - Crosby ISD superintendent on the bond"
+);
+check(
+  "a hyphenated last word stays whole",
+  headlineOf("Crosby farmers market urges shoppers to Buy-Local - Star-Courier News", "Star-Courier News"),
+  "Crosby farmers market urges shoppers to Buy-Local"
+);
+check(
+  "a stored item carries the cleaned headline",
+  storyOf({ it: { title: "Crosby ISD residents question proposed $208 million bond | Local - Baytown Sun", source: "Baytown Sun", link: "https://example.com/a" }, tier: "core", ts: 1 }),
+  { title: "Crosby ISD residents question proposed $208 million bond", source: "Baytown Sun", link: "https://example.com/a", ts: 1, crime: false, near: false }
+);
 
 if (failures) {
   console.error(`\n${failures} check(s) failed`);
