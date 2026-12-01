@@ -104,8 +104,10 @@ self.addEventListener("fetch", function (e) {
 // Severe-alert push. The Worker sends an EMPTY wake-up (no encrypted payload),
 // so the SW composes the notification here from live data - it fetches the
 // current alerts and shows the active severe warning(s). userVisibleOnly
-// requires we always show something, so an expired-by-now race falls back to a
-// generic prompt rather than a silent (penalized) push.
+// requires we always show something: with no severe warning in effect (the
+// wake-up /api/push/subscribe sends to confirm a new subscription, or a warning
+// that expired before this fetch) it says alerts are on and nothing is in
+// effect; when the fetch fails it says a warning may be active.
 self.addEventListener("push", function (e) {
   e.waitUntil(
     fetch("/api/weather", { cache: "no-store" })
@@ -113,9 +115,11 @@ self.addEventListener("push", function (e) {
       .then(function (data) {
         var alerts = (data && data.alerts) || [];
         var severe = alerts.filter(function (a) { return PUSH_EVENTS.indexOf(a.event) !== -1; });
+        // No severe warning in effect: the wake-up that confirms a new
+        // subscription, or a warning that expired before this fetch.
         if (!severe.length) {
-          return self.registration.showNotification("Crosby, TX weather alert", {
-            body: "A severe weather alert may be active. Tap for details.",
+          return self.registration.showNotification("Crosby, TX weather alerts are on", {
+            body: "No tornado, flash flood or hurricane warning is in effect for Crosby right now. This device will be notified when one is issued.",
             icon: "/icon-192.png", badge: "/notification-badge.png", tag: "crosby-alert", data: { url: "/alerts" },
           });
         }

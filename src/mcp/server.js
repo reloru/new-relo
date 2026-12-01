@@ -38,7 +38,7 @@ import { loadBurnBan, apiBurnBan, burnbanSince } from "../features/burnban.js";
 import { loadNews, newsDate, apiNews } from "../features/news.js";
 import { loadCalendar, upcomingEvents, calTime, apiCalendar } from "../features/calendar.js";
 import { EMERGENCY } from "../pages/emergency.js";
-import { pop, currentHourly, feelsLikeF, feelsLikeRawF, sunTimesForCtDate } from "../lib/derived.js";
+import { pop, currentHourly, nextHours, feelsLikeF, feelsLikeRawF, sunTimesForCtDate } from "../lib/derived.js";
 import { uvCurrent, uvPeakToday, uvCategory,
          aqiCategory, aqiDominantLabel, aqiHealth, apiAir } from "../features/air.js";
 
@@ -1370,8 +1370,9 @@ async function runTool(name, args, env) {
     const hours = args.hours;
     if (hours != null) {
       // The KV cache keeps 48 hourly periods (the /hourly page's supply) —
-      // serve up to all of them so "tomorrow evening" is answerable.
-      const slice = (data.hourly ?? []).slice(0, hours);
+      // serve up to all of them so "tomorrow evening" is answerable. From the
+      // hour covering the clock: hourly[0] can be an hour that has ended.
+      const slice = nextHours(data, hours);
       const text =
         slice
           .map((h) => {

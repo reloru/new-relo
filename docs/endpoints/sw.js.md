@@ -54,9 +54,14 @@ Carries the `push` and `notificationclick` handlers. The Worker sends a
 **payload-less** VAPID wake-up, so this script composes the notification itself:
 it fetches `/api/weather` with `cache: "no-store"`, filters against its own
 `PUSH_EVENTS` list, and shows one notification per active severe warning.
-`userVisibleOnly` requires *something* be shown, so the expired-by-now race and
-the fetch-failure path both fall back to a generic prompt rather than a silent —
-and penalized — push.
+`userVisibleOnly` requires *something* be shown. With no severe warning in
+effect it shows "Crosby, TX weather alerts are on" and says nothing is in
+effect: that is the wake-up `/api/push/subscribe` sends to check a new
+subscription, or a warning that expired before the fetch. Until 2026-12-01
+that case said "A severe weather alert may be active", which a subscribe-time
+wake-up would have turned into a false alarm (audit SEC-5). The
+fetch-failure path keeps the "may be active" prompt rather than a silent,
+penalized push.
 
 `PUSH_EVENTS` here is **kept in sync by hand with `SEVERE_PUSH_EVENTS` in the
 Worker.** Changing one means changing both.

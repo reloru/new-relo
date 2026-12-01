@@ -23,7 +23,7 @@ Shared contract: `docs/endpoints/api/README.md`.
 | `uv` | `{current, currentCategory, peakToday, peakCategory, source}`. EPA-sourced, so it is a separate object rather than folded into `current`. `null` when the EPA fetch failed or the current hour is outside the product's ~6am–8pm window. Raw `0`s are kept for `current`. `peakToday` is the day's highest forecast UV all day, midnight to midnight CT. EPA's product rolls to tomorrow around 7 PM CT and a fresh fetch then carries none of today's daytime hours, so the cron (`carryUvToday()`, `src/features/air.js`) keeps today's rows from the previous `weather` snapshot until CT midnight. `uvPeakOn()` reports a peak only for a date whose rows include hours 12 and 13, so a cache cold-warmed after the rollover (no snapshot to carry from) gives `null`, never 0. |
 | `airQuality` | `aqiApiObject(data.aqi)` — shared with `/api/air`, so the two cannot drift. `null` when both AirNow and Open-Meteo failed. |
 | `current` | `currentHourly(data)` with `feelsLike` added. **Never `hourly[0]`** — see below. |
-| `hourly` | `data.hourly.slice(0, 12)`, each with `feelsLike` |
+| `hourly` | `nextHours(data, 12)`: 12 periods from the one covering the clock (not from `hourly[0]`), each with `feelsLike` |
 | `forecast` | `data.periods` — NWS 7-day, verbatim |
 | `alerts` | `data.alerts` — verbatim NWS products |
 

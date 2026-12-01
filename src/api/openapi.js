@@ -410,13 +410,13 @@ export function openApiSpec() {
           name: "If-None-Match",
           in: "header",
           required: false,
-          description: "A previously returned weak ETag. When it still matches the cached snapshot, the endpoint answers 304 with no body — the cheap way to poll.",
+          description: "A previously returned weak ETag. When it still matches the body the endpoint would send now, the endpoint answers 304 with no body: the cheap way to poll.",
           schema: { type: "string" },
         },
       },
       responses: {
         NotModified: {
-          description: "Not Modified — the caller's If-None-Match matches the current snapshot, so no body is sent. The ETag is derived from the cache's refresh stamp, so it changes exactly when the payload would.",
+          description: "Not Modified: the caller's If-None-Match matches the ETag of the current body, so no body is sent. The ETag is a digest of the response body, so it changes exactly when the bytes would. No Last-Modified is sent and If-Modified-Since is not evaluated.",
         },
       },
       schemas: {
@@ -588,6 +588,15 @@ export function openApiSpec() {
                 hoursSinceAttempt: { type: ["number", "null"], description: "Elapsed hours since that write, to one decimal." },
                 ok: { type: ["boolean", "null"], description: "Whether every table written that tick succeeded. A failure never costs a page its refresh." },
                 error: { type: "string", description: "Present only when a write failed: which table, and the database error." },
+              },
+            },
+            push: {
+              type: "object",
+              description: "Present once the cron has counted the stored Web Push subscriptions (once a tick). `/api/push/subscribe` refuses a new subscription once `subscriptions` reaches `max`.",
+              properties: {
+                countedAt: { type: ["string", "null"], description: "When the cron last counted them." },
+                subscriptions: { type: "integer", description: "Subscriptions stored at that count." },
+                max: { type: "integer", description: "The cap on stored subscriptions." },
               },
             },
             error: { type: "string", description: "Present only when the refresh record itself could not be read, e.g. the KV binding is missing. The response is still 200." },

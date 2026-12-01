@@ -7,12 +7,12 @@ import { esc, fullTime, clockTime, hourLabel, dayLabel, capFirst, iconUrl, dateS
 import { BASE_CSS } from "../assets/base-css.js";
 import { topbar, footer, linkRow } from "../chrome.js";
 import { JSONLD_SITE, sharedHead } from "../seo.js";
-import { pop, feelsLikeRawF, sunTimesForCtDate } from "../lib/derived.js";
+import { pop, feelsLikeRawF, nextHours, sunTimesForCtDate } from "../lib/derived.js";
 
 // Full multi-day hourly forecast (the cache holds 48h; the homepage shows 12).
 // Rows are grouped by day. Reuses the NWS hourly data already in KV.
 export function hourlyHtml(data, lang) {
-  const hours = data.hourly ?? [];
+  const hours = nextHours(data, 48);
   const groups = [];
   for (const h of hours) {
     const day = dayLabel(h.startTime, lang);
@@ -131,7 +131,7 @@ ${footer({ page: "/hourly", lang, source: T(lang, `Data from the U.S. National W
 }
 
 export function hourlyMarkdown(data, lang) {
-  const hours = data.hourly ?? [];
+  const hours = nextHours(data, 48);
   const out = [
     `# ${T(lang, "Crosby, TX Hourly Forecast", "Pronóstico por hora de Crosby, TX")}`,
     "",

@@ -39,6 +39,7 @@ import { TRAFFIC_KV_KEY } from "../features/traffic.js";
 import { POLLEN_KV_KEY } from "../features/pollen.js";
 import { BURNBAN_KV_KEY } from "../features/burnban.js";
 import { NEWS_KV_KEY } from "../features/news.js";
+import { PUSH_MAX_SUBSCRIPTIONS } from "../push.js";
 
 // Written by the cron at the end of every tick (see recordCronRun), read here.
 export const CRON_STATUS_KV_KEY = "cron_status";
@@ -169,6 +170,16 @@ export async function healthReport(env) {
     };
   }
 
+  // Web Push subscriptions stored, against the cap past which
+  // /api/push/subscribe refuses new ones (src/push.js).
+  if (cron?.push) {
+    body.push = {
+      countedAt: centralStamp(cron.push.at),
+      subscriptions: cron.push.subscriptions,
+      max: PUSH_MAX_SUBSCRIPTIONS,
+    };
+  }
+
   return { httpStatus: 200, body };
 }
 
@@ -184,6 +195,8 @@ export function cronRunRecorder() {
   const attempts = {};
   return {
     ok: (name) => { attempts[name] = { at: new Date().toISOString(), ok: true }; },
+    // How many Web Push subscriptions are stored, counted once a tick.
+    pushCount: (n) => { attempts.push = { at: new Date().toISOString(), subscriptions: n }; },
     failed: (name, err) => { attempts[name] = { at: new Date().toISOString(), ok: false, error: (err && err.message) || String(err) }; },
     attempts: () => attempts,
   };
@@ -245,8 +258,9 @@ export async function recordCronRun(env, recorder) {
     // The record (D1) is not a cached feed, so it has no content hash to
     // track — only whether this tick's writes succeeded.
     const record = attempts.record || prevAll?.record || null;
+    const push = attempts.push || prevAll?.push || null;
 
-    const next = { at, feeds, ...(record ? { record } : {}) };
+    const next = { at, feeds, ...(record ? { record } : {}), ...(push ? { push } : {}) };
     await env.WEATHER.put(CRON_STATUS_KV_KEY, JSON.stringify(next));
     return next;
   } catch (e) {

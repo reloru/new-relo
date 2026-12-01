@@ -47,6 +47,17 @@ eq(
   "the modeled fallback says it is an estimate for Crosby and names no monitor",
 );
 
+// get_forecast {hours} starts at the hour covering the clock. The fixture's
+// clock is 10:15 PM CST Nov 10 and its hourly[0] is the 9-10 PM hour, already
+// over (2026-12-01 audit, API-5).
+{
+  const h = await createHarness();
+  const { mcpCallTool } = await import(pathToFileURL(join(SRC, "mcp/server.js")).href);
+  const r = await mcpCallTool("get_forecast", { hours: 3 }, h.env);
+  eq(r.content[0].text.split("\n").map((l) => l.split(":")[0]).join(", "), "10 PM, 11 PM, 12 AM", "get_forecast {hours: 3}: the three hours from the one covering the clock");
+  eq(r.structuredContent.hourly[0].startTime, "2026-11-10T22:00:00-06:00", "get_forecast {hours: 3}: structured content starts at the current hour");
+}
+
 if (failures.length) {
   console.error(`\nMCP text checks failed (${failures.length}):\n  ${failures.join("\n  ")}\n`);
   process.exit(1);

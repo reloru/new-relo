@@ -146,8 +146,8 @@ export async function loadGaugePage(env, lid, { samples = false } = {}) {
   };
 }
 
-// For /sitemap.xml: the same instant the page's Last-Modified carries, read
-// without loading the whole page.
+// For /sitemap.xml: the newer of the latest reading and the newest crest,
+// read without loading the whole page.
 export async function gaugeLastmod(env, lid) {
   const [water, top] = await Promise.all([
     loadWater(env),
@@ -295,15 +295,17 @@ export function gaugeHtml(d, lang) {
   const st = g ? waterState(g, lang) : { cls: "w-unknown", label: T(lang, "Unavailable", "No disponible") };
   const ctx = g ? waterContext(g, lang) : "";
 
-  const crestTable = (list, compare, label) => {
+  // `ranked`: the rows are in height order, so a "#" column numbers them. The
+  // older-datum table is in date order and carries none.
+  const crestTable = (list, compare, label, ranked = true) => {
     const usgs = list.some((c) => c.usgsFlow != null);
     return `${scrollBox(label)}<table class="tbl">
-      <thead><tr><th>#</th><th>${T(lang, "Crest", "Cresta")}</th><th>${T(lang, "Date", "Fecha")}</th>${compare ? `<th>${T(lang, "Against today's flood stages", "Frente a las etapas de hoy")}</th>` : ""}${d.noFlow ? "" : `<th>${T(lang, "NOAA flow (cfs)", "Caudal NOAA (pie³/s)")}</th>`}${usgs ? `<th>${T(lang, "USGS flow (cfs)", "Caudal USGS (pie³/s)")}</th>` : ""}<th>${T(lang, "Status", "Estado")}</th></tr></thead>
+      <thead><tr>${ranked ? "<th>#</th>" : ""}<th>${T(lang, "Crest", "Cresta")}</th><th>${T(lang, "Date", "Fecha")}</th>${compare ? `<th>${T(lang, "Against today's flood stages", "Frente a las etapas de hoy")}</th>` : ""}${d.noFlow ? "" : `<th>${T(lang, "NOAA flow (cfs)", "Caudal NOAA (pie³/s)")}</th>`}${usgs ? `<th>${T(lang, "USGS flow (cfs)", "Caudal USGS (pie³/s)")}</th>` : ""}<th>${T(lang, "Status", "Estado")}</th></tr></thead>
       <tbody>
 ${list
   .map(
     (c, i) =>
-      `        <tr><td>${i + 1}</td><td class="num">${esc(ft(c.stage))} ft</td><td>${crestWhen(c.occurred, lang).html}</td>${compare ? `<td>${esc(crestVsStages(c.stage, f.th, lang) ?? "—")}</td>` : ""}${d.noFlow ? "" : `<td class="num">${esc(cfs(c.flow, lang))}</td>`}${usgs ? `<td class="num">${esc(cfs(c.usgsFlow, lang))}</td>` : ""}<td>${esc(crestStatus(c.quality, lang))}</td></tr>`,
+      `        <tr>${ranked ? `<td>${i + 1}</td>` : ""}<td class="num">${esc(ft(c.stage))} ft</td><td>${crestWhen(c.occurred, lang).html}</td>${compare ? `<td>${esc(crestVsStages(c.stage, f.th, lang) ?? "—")}</td>` : ""}${d.noFlow ? "" : `<td class="num">${esc(cfs(c.flow, lang))}</td>`}${usgs ? `<td class="num">${esc(cfs(c.usgsFlow, lang))}</td>` : ""}<td>${esc(crestStatus(c.quality, lang))}</td></tr>`,
   )
   .join("\n")}
       </tbody>
@@ -320,7 +322,7 @@ ${list
   const oldSection = d.oldCrests.length
     ? `<h2>${T(lang, "Crests on an older gauge datum", "Crestas con un datum anterior")}</h2>
     <p class="intro">${T(lang, "Measured against an older reference level, so not comparable with today's readings or flood stages. Newest first.", "Medidas con un nivel de referencia anterior, así que no se pueden comparar con las lecturas ni las etapas de hoy. De la más reciente a la más antigua.")}</p>
-    ${crestTable(d.oldCrests, false, T(lang, "Crests on an older gauge datum", "Crestas con un datum anterior"))}`
+    ${crestTable(d.oldCrests, false, T(lang, "Crests on an older gauge datum", "Crestas con un datum anterior"), false)}`
     : "";
 
   const impactsSection = d.impacts.length
@@ -467,13 +469,13 @@ export function gaugeMarkdown(d, lang) {
   }
   out.push(`- ${stagesText(d, lang)}`, "");
 
-  const crestRows = (list, compare) => {
+  const crestRows = (list, compare, ranked = true) => {
     const usgs = list.some((c) => c.usgsFlow != null);
-    const head = ["#", T(lang, "Crest", "Cresta"), T(lang, "Date", "Fecha"), ...(compare ? [T(lang, "Against today's flood stages", "Frente a las etapas de hoy")] : []), ...(d.noFlow ? [] : [T(lang, "NOAA flow (cfs)", "Caudal NOAA (pie³/s)")]), ...(usgs ? [T(lang, "USGS flow (cfs)", "Caudal USGS (pie³/s)")] : []), T(lang, "Status", "Estado")];
+    const head = [...(ranked ? ["#"] : []), T(lang, "Crest", "Cresta"), T(lang, "Date", "Fecha"), ...(compare ? [T(lang, "Against today's flood stages", "Frente a las etapas de hoy")] : []), ...(d.noFlow ? [] : [T(lang, "NOAA flow (cfs)", "Caudal NOAA (pie³/s)")]), ...(usgs ? [T(lang, "USGS flow (cfs)", "Caudal USGS (pie³/s)")] : []), T(lang, "Status", "Estado")];
     return [
       `| ${head.join(" | ")} |`,
       `|${head.map(() => "---").join("|")}|`,
-      ...list.map((c, i) => `| ${[i + 1, `${ft(c.stage)} ft`, crestWhen(c.occurred, lang).text, ...(compare ? [crestVsStages(c.stage, f.th, lang) ?? "—"] : []), ...(d.noFlow ? [] : [cfs(c.flow, lang)]), ...(usgs ? [cfs(c.usgsFlow, lang)] : []), crestStatus(c.quality, lang)].join(" | ")} |`),
+      ...list.map((c, i) => `| ${[...(ranked ? [i + 1] : []), `${ft(c.stage)} ft`, crestWhen(c.occurred, lang).text, ...(compare ? [crestVsStages(c.stage, f.th, lang) ?? "—"] : []), ...(d.noFlow ? [] : [cfs(c.flow, lang)]), ...(usgs ? [cfs(c.usgsFlow, lang)] : []), crestStatus(c.quality, lang)].join(" | ")} |`),
     ];
   };
   if (d.crests.length) {
@@ -482,7 +484,7 @@ export function gaugeMarkdown(d, lang) {
     out.push(`## ${T(lang, "Recorded crests", "Crestas registradas")}`, "", T(lang, "NOAA lists no historic crests on the gauge's current datum.", "NOAA no registra crestas históricas con el datum actual del medidor."), "");
   }
   if (d.oldCrests.length) {
-    out.push(`## ${T(lang, "Crests on an older gauge datum", "Crestas con un datum anterior")}`, "", T(lang, "Not comparable with today's readings or flood stages.", "No comparables con las lecturas ni las etapas de hoy."), "", ...crestRows(d.oldCrests, false), "");
+    out.push(`## ${T(lang, "Crests on an older gauge datum", "Crestas con un datum anterior")}`, "", T(lang, "Not comparable with today's readings or flood stages.", "No comparables con las lecturas ni las etapas de hoy."), "", ...crestRows(d.oldCrests, false, false), "");
   }
   if (d.impacts.length) {
     out.push(`## ${T(lang, "What NOAA says happens at each level", "Lo que NOAA indica que ocurre en cada nivel")}`, "");

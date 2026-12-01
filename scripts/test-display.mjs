@@ -198,6 +198,31 @@ eq(eventTitleHtml("Last Day of School", "es"), "Último día de clases", "a titl
 eq(eventTitleHtml("Band & Choir", "en"), "Band &amp; Choir", "English pages: escaped, unmarked");
 for (const p of ["/weather", "/news", "/calendar", "/mcp", "/"]) lacks(await page(p), '<span lang="en">', `${p}: an English page marks nothing`);
 
+// Hourly lists start at the hour covering the clock. The fixture's clock is
+// 10:15 PM CST Nov 10 and its hourly[0] is the 9-10 PM hour, already over
+// (2026-12-01 audit, API-5).
+{
+  const api = JSON.parse(await page("/api/weather", "application/json"));
+  eq([api.hourly[0].startTime, api.hourly.length], ["2026-11-10T22:00:00-06:00", 12], "/api/weather: hourly starts at the current hour, 12 periods");
+  eq((await page("/hourly")).match(/<tbody>\s*<tr>\s*<td>([^<]*)<\/td>/)?.[1], "10 PM", "/hourly: the first row is the current hour");
+  eq((await page("/es/hourly")).match(/<tbody>\s*<tr>\s*<td>([^<]*)<\/td>/)?.[1], "10 p.m.", "/es/hourly: the first row is the current hour");
+  const md = await page("/hourly", "text/markdown");
+  has(md, "(next 47 hours)", "/hourly markdown: counts the hours still to come");
+  eq(md.match(/^\| (\d{1,2} [AP]M) \|/m)?.[1], "10 PM", "/hourly markdown: the first row is the current hour");
+}
+
+// The home "Feels like" row shows only 3° or more above the high, the rule
+// feelsLikeF() applies elsewhere. The fixture's remaining hours today feel
+// like 63° at most (2026-12-01 audit, UI-9).
+for (const [high, shown] of [[63, false], [61, false], [60, true]]) {
+  const hh = await createHarness();
+  const w = JSON.parse(hh.kv.store.get("weather"));
+  w.periods.find((p) => p.isDaytime).temperature = high;
+  hh.kv.store.set("weather", JSON.stringify(w));
+  const html = await (await hh.get("/", { headers: { accept: "text/html" } })).text();
+  eq(html.includes('<span class="pk-label">Feels like</span><span class="pk-val">63°</span>'), shown, `/: high ${high}°, feels like 63°: row ${shown ? "shown" : "hidden"}`);
+}
+
 // TranStar, NHC and NWS English on Spanish pages (2026-12-01 audit, UI-8).
 {
   const busy = await createHarness();

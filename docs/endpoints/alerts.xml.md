@@ -9,7 +9,7 @@ channel: a feed reader gets storm alerts without the site knowing who they are.
 | **Loader** | `loadWeather(env)` → `weather` KV |
 | **Content-type** | `application/rss+xml; charset=utf-8` |
 | **Cache** | `public, max-age=300` |
-| **Conditional GET** | `conditional()`, seed `data.updated` — weak ETag + `Last-Modified` |
+| **Conditional GET** | `revalidated()` (`src/router.js`): weak ETag, a SHA-1 digest of the body; no `Last-Modified`. Until 2026-12-01 the ETag was `W/"<data.updated>"`, so a template change revalidated as 304 until the next data write (audit API-4) |
 | **Language** | English-only, like the API. No `/es` variant. |
 
 ## Feed shape

@@ -22,7 +22,12 @@ sitemap entry and no Markdown form.
 Until 2026-11-30 a browser also got the plain text: no navigation, no
 Spanish, no way back (audit LIVE-2).
 
+Both forms send `Vary: Accept` and `Cache-Control: no-store`: which one a
+request gets depends on `Accept`, and a 404 is heuristically cacheable
+(RFC 9111 §4.2.2), so a cache in between must not hand one client's form to
+another. Until 2026-12-01 neither header was sent (audit LIVE-5).
+
 ## Tested
 
 `scripts/test-routes.mjs`: the English and Spanish pages, and the plain text
-for `*/*`, JSON and an `/api/` path.
+for `*/*`, JSON and an `/api/` path, each with `Vary: Accept` and `no-store`.

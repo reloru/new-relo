@@ -15,6 +15,12 @@
 // pushEndpointAllowed() is an SSRF guard, not a formality: the cron POSTs to
 // whatever endpoint was stored, so an arbitrary URL here would be a
 // server-side request forgery primitive. Do not relax it to 'any https URL'.
+//
+// The store is bounded in the Worker, not by the zone's rate-limit rule, which
+// /api/push/subscribe shares with /mcp at the MCP threshold (2026-12-01 audit,
+// SEC-5): an endpoint is stored only after its push service accepts a wake-up
+// (so an endpoint no push service issued is never stored), and new ones are
+// refused past PUSH_MAX_SUBSCRIPTIONS.
 
 export const PUSH_PREFIX = "push:";
 export const PUSH_NOTIFIED_KEY = "push_notified"; // alert IDs already pushed (dedupe)
@@ -48,6 +54,46 @@ export function pushEndpointAllowed(endpoint) {
   }
 }
 
+// The most subscriptions stored. The cron's dispatch reads each subscription
+// from KV inside one invocation, and Cloudflare documents 1,000 KV operations
+// per invocation (developers.cloudflare.com/kv/platform/limits, read
+// 2026-12-01; its Workers limits page allows 10,000 subrequests). 800 leaves
+// the rest of the tick room under the stricter figure, so a full store never
+// stops a warning's dispatch part-way.
+export const PUSH_MAX_SUBSCRIPTIONS = 800;
+
+// Stored subscriptions, counted page by page, stopping once `stopAt` is reached.
+export async function countPushSubscriptions(kv, stopAt = Infinity) {
+  let n = 0;
+  let cursor;
+  do {
+    const page = await kv.list({ prefix: PUSH_PREFIX, cursor });
+    n += page.keys.length;
+    cursor = page.list_complete ? undefined : page.cursor;
+  } while (cursor && n < stopAt);
+  return n;
+}
+
+// Store a subscription: { status, body } for the route. Refused when the
+// endpoint is not a push service's, when the store is full and this endpoint
+// is new, or when the push service does not accept a wake-up for it. The
+// wake-up is the one the cron sends; the service worker answers it with a
+// notification that alerts are on (no severe warning being active), so the
+// subscriber sees one confirmation.
+export async function subscribePush(env, sub) {
+  if (!sub || typeof sub.endpoint !== "string" || !pushEndpointAllowed(sub.endpoint)) return { status: 400, body: { error: "invalid_subscription" } };
+  const key = await pushKeyFor(sub.endpoint);
+  const known = (await env.WEATHER.get(key)) != null;
+  if (!known && (await countPushSubscriptions(env.WEATHER, PUSH_MAX_SUBSCRIPTIONS)) >= PUSH_MAX_SUBSCRIPTIONS) {
+    return { status: 503, body: { error: "subscriptions_full" } };
+  }
+  const pushed = await sendPush({ endpoint: sub.endpoint }, env);
+  if (pushed === 0 || pushed === 429 || pushed >= 500) return { status: 502, body: { error: "push_service_unavailable" } };
+  if (pushed < 200 || pushed >= 300) return { status: 400, body: { error: "subscription_rejected" } };
+  await env.WEATHER.put(key, JSON.stringify({ endpoint: sub.endpoint, added: new Date().toISOString() }));
+  return { status: 200, body: { ok: true } };
+}
+
 // Only the encode direction is needed: the JWT and the public key are built
 // here, never parsed here. (A decode helper lived alongside this one until the
 // 2026-08-01 audit — it was the leftover of a payload-encryption path this
@@ -79,9 +125,9 @@ export async function vapidAuth(endpoint, env) {
 // Send one empty wake-up. 201/202 = accepted; 404/410 = subscription gone
 // (caller prunes). Returns the HTTP status (or 0 on network error).
 export async function sendPush(subscription, env) {
-  const headers = await vapidAuth(subscription.endpoint, env);
-  if (!headers) return 0;
   try {
+    const headers = await vapidAuth(subscription.endpoint, env);
+    if (!headers) return 0;
     const res = await fetch(subscription.endpoint, {
       method: "POST",
       headers: { ...headers, TTL: "3600", "Content-Length": "0", Urgency: "high" },

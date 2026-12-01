@@ -11,7 +11,7 @@ import { LAT, LON, KV_KEY, NWS_HEADERS, SITE } from "../config.js";
 import { T, esPath, canonicalFor, hreflangTags, translateConditions, translatePeriodName,
          translateWind, translateDir, ES_NWS_NOTE, inEnglish } from "../i18n.js";
 import { esc, iconUrl, fullTime, clockTime, clockStamp, hourLabel } from "../lib/format.js";
-import { pop, feelsLikeRawF, feelsLikeF, currentHourly, sunTimesForCtDate, periodPop } from "../lib/derived.js";
+import { pop, feelsLikeRawF, feelsLikeF, currentHourly, nextHours, sunTimesForCtDate, periodPop } from "../lib/derived.js";
 import { BASE_CSS } from "../assets/base-css.js";
 import { alertsBanner, ALERT_BANNER_CSS } from "./alerts.js";
 import { HOME_SCRIPT } from "../assets/client-scripts.js";
@@ -88,13 +88,6 @@ const WET_WORDS = /rain|shower|thunder|drizzle|sleet|snow|flurr|storm/i;
 export const RAIN_POP_MIN = 20;
 export const rainPeriods = (periods) => (periods ?? []).filter((p) => WET_WORDS.test(p.shortForecast || "") || pop(p) >= RAIN_POP_MIN);
 
-// The hours from the one covering the clock onward (never from hourly[0],
-// which can lag the clock by an hour or more).
-export function nextHours(data, n = 12) {
-  const hours = data.hourly ?? [];
-  const i = Math.max(0, hours.indexOf(currentHourly(data)));
-  return hours.slice(i, i + n);
-}
 
 // The next high and low. In the evening NWS has dropped today's daytime
 // period, so the first daytime period is tomorrow's and is labelled so.
@@ -504,7 +497,7 @@ export function apiWeather(data) {
     // itself), never a Crosby-pinpoint official reading. Null when both failed.
     airQuality: aqiApiObject(data.aqi),
     current: currentHourly(data) ? withFeels(currentHourly(data)) : null,
-    hourly: (data.hourly ?? []).slice(0, 12).map(withFeels),
+    hourly: nextHours(data, 12).map(withFeels),
     forecast: data.periods ?? [],
     alerts: data.alerts ?? [],
   };

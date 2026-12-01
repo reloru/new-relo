@@ -8,7 +8,7 @@ Curated Crosby-area headlines as an RSS 2.0 feed.
 | **Loader** | `loadNews(env)` → `news` KV, blocklist-filtered |
 | **Content-type** | `application/rss+xml; charset=utf-8` |
 | **Cache** | `public, max-age=900` |
-| **Conditional GET** | `conditional()`, seed `data.updated` |
+| **Conditional GET** | `revalidated()` (`src/router.js`): weak ETag, a SHA-1 digest of the body; no `Last-Modified`. Until 2026-12-01 the ETag was `W/"<data.updated>"` (audit API-4) |
 | **Language** | English-only. No `/es` variant. |
 
 ## Feed shape

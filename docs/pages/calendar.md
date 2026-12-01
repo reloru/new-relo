@@ -22,9 +22,13 @@ Upcoming district events grouped by month, plus one-tap subscribe links.
 
 ## Data
 
-Cron + KV, key `calendar`, cron-owned, throttled to ~24h — it changes rarely
-(this is not the mechanism for same-day closure announcements; those aren't
-published to this calendar feed at all), and unlike Google News the Worker
+Cron + KV, key `calendar`, cron-owned, refreshed when the stored copy is
+over three hours old (`calendarDue()`, `CALENDAR_MAX_AGE_MS`). Until
+2026-12-01 it was a day, on the premise that the calendar changes rarely; the
+district edits it daily, and that morning the 20-hour-old copy lacked 18 of
+the next ten days' entries and showed a moved event on its old date (audit
+DATA-6). This is not the mechanism for same-day closure announcements; those
+aren't published to this calendar feed at all. Unlike Google News the Worker
 **can** reach `crosbyisd.org`.
 
 `fetchCalendar()` reads the district's combined "All Calendars" iCal feed

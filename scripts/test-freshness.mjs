@@ -1,5 +1,5 @@
-// What a crawler is told about WHEN: conditional GETs, Last-Modified, the
-// and the sitemap's dates.
+// What a crawler is told about WHEN: conditional GETs, the absence of
+// Last-Modified, and the sitemap's dates.
 //
 // Every one of these is a claim a search engine can check against the page,
 // and stops trusting once it catches a wrong one. So each is tested as a
@@ -22,7 +22,6 @@ const ok = (cond, what) => { if (!cond) failures.push(what); };
 
 const h = await createHarness();
 const status = JSON.parse(h.kv.store.get("cron_status"));
-const fixtureGaugesLM = JSON.parse(h.kv.store.get("water")).gauges;
 
 // --- conditional GET on every page, both representations --------------------
 for (const page of PAGES) {
@@ -44,11 +43,13 @@ for (const page of PAGES) {
       const stale = await h.get(path, { headers: { accept, "if-none-match": 'W/"something-else"' } });
       eq(stale.status, 200, `${where}: a different ETag gets the page`);
 
-      // Last-Modified exactly where the page shows cached data.
-      const lm = first.headers.get("last-modified");
-      if (page.gauge) eq(lm, new Date(fixtureGaugesLM.find((g) => g.lid === page.gauge).validTime).toUTCString(), `${where}: a gauge page is dated by its gauge's latest reading`);
-      else if (page.feeds) ok(lm && !Number.isNaN(Date.parse(lm)), `${where}: a data page sends Last-Modified`);
-      else if (page.path !== "/radar") ok(!lm, `${where}: a static page sends no Last-Modified (got ${lm})`);
+      // No Last-Modified: the bytes depend on the clock and the templates as
+      // well as a feed's stamp, so only the body digest validates them, and
+      // If-Modified-Since alone never earns a 304 (2026-12-01 audit, LIVE-4).
+      eq(first.headers.get("last-modified"), null, `${where}: no Last-Modified`);
+      const byDate = await h.get(path, { headers: { accept, "if-modified-since": new Date(Date.now() + 86400000).toUTCString() } });
+      eq(byDate.status, 200, `${where}: If-Modified-Since alone gets the page`);
+      await byDate.text();
 
       // A relative time is true only at the instant it is rendered.
       const content = accept === "text/html" ? body.slice(body.indexOf('<main id="main"'), body.lastIndexOf("</main>")) : body;
@@ -69,6 +70,7 @@ for (const page of PAGES) {
     const again = await h.get(path, { headers: { "if-none-match": etag } });
     eq(again.status, 304, `${path}: revalidation with the current ETag`);
     eq((await again.text()).length, 0, `${path}: a 304 carries no body`);
+    eq(first.headers.get("last-modified"), null, `${path}: no Last-Modified`);
   }
   const before = await h.get("/api/weather");
   const etag = before.headers.get("etag");
@@ -79,9 +81,37 @@ for (const page of PAGES) {
   const after = await h.get("/api/weather", { headers: { "if-none-match": etag } });
   eq(after.status, 200, "/api/weather: a changed body with the same `updated` is not a 304");
   ok(after.headers.get("etag") !== etag, "/api/weather: a changed body gets a new ETag");
-  eq(after.headers.get("last-modified"), new Date(w.updated).toUTCString(), "/api/weather: Last-Modified is the cache's refresh instant");
+  eq(after.headers.get("last-modified"), null, "/api/weather: no Last-Modified");
   w.periods[0].temperature -= 1;
   h.kv.store.set("weather", JSON.stringify(w));
+}
+
+// --- the RSS feeds: an ETag from the bytes, not from the feed's stamp ------
+// Until 2026-12-01 both feeds' ETag was W/"<updated>", so a template change
+// (#336 added atom:link) revalidated as 304 for the old bytes until the next
+// data write (audit API-4).
+for (const [path, key, edit] of [
+  ["/news.xml", "news", (d) => { d.items[0].title += " (updated)"; }],
+  ["/alerts.xml", "weather", (d) => { d.alerts = [{ id: "urn:test", event: "Flood Advisory", headline: "Flood Advisory issued", severity: "Minor", sent: "2026-11-11T03:00:00-06:00", effective: "2026-11-11T03:00:00-06:00", expires: "2026-11-11T09:00:00-06:00", areaDesc: "Harris", description: "Minor flooding.", instruction: null }]; }],
+]) {
+  const fh = await createHarness();
+  const first = await fh.get(path);
+  const etag = first.headers.get("etag");
+  const stamp = JSON.parse(fh.kv.store.get(key)).updated;
+  await first.text();
+  eq(first.status, 200, `${path}: status`);
+  ok(etag && etag !== `W/"${stamp}"`, `${path}: the ETag is not the feed's stamp (got ${etag})`);
+  eq(first.headers.get("last-modified"), null, `${path}: no Last-Modified`);
+  const again = await fh.get(path, { headers: { "if-none-match": etag } });
+  eq(again.status, 304, `${path}: revalidation with the current ETag`);
+  await again.text();
+  const d = JSON.parse(fh.kv.store.get(key));
+  edit(d); // same `updated`, different body
+  fh.kv.store.set(key, JSON.stringify(d));
+  const after = await fh.get(path, { headers: { "if-none-match": etag } });
+  eq(after.status, 200, `${path}: a changed body with the same \`updated\` is not a 304`);
+  ok(after.headers.get("etag") !== etag, `${path}: a changed body gets a new ETag`);
+  await after.text();
 }
 
 // The two representations of one URL must not share a validator.
@@ -194,5 +224,5 @@ if (failures.length) {
   console.error(`\nFreshness checks failed (${failures.length}):\n  ${[...new Set(failures)].slice(0, 40).join("\n  ")}\n`);
   process.exit(1);
 }
-console.log(`Freshness OK — ${PAGES.filter((p) => !p.custom).length * 4} representations revalidate by content, and dates exist only where an instant does.`);
+console.log(`Freshness OK — ${PAGES.filter((p) => !p.custom).length * 4} page representations, the API and both feeds revalidate by content only, and sitemap dates exist only where an instant does.`);
 process.exit(0);

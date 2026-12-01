@@ -334,6 +334,48 @@ async function loadBlocklist() {
 // --- Google News fetch with retry -------------------------------------------
 const QUERY_GAP_MS = 1500;
 
+// The headline without the outlet's name or a section label. Google News ends
+// every title with " - <source>". The old pattern stripped a last " - X" with
+// no hyphen in X, so an outlet whose name holds one ("Star-Courier News") kept
+// its name, and an outlet's own section label ("| Local") was never touched
+// (2026-12-01 audit, DATA-4). Now: Google's " - <source>" when it is the
+// item's source, else the old pattern; then any trailing " - <source>" or
+// " | <source>" and a trailing "| Local" or "| News" label. A label in the
+// middle of a headline ("'He was just a child' | Family of ...") stays.
+const SECTION_LABELS = ["Local News", "Local", "News"];
+function headlineOf(title, source) {
+  let t = String(title ?? "").trim();
+  const src = String(source ?? "").trim();
+  const ownName = src ? new RegExp(`\\s+[-|]\\s+${reEsc(src)}$`, "i") : null;
+  // Google's suffix names another form of the source, or there is no source:
+  // the last " - X" with no hyphen in X, as before.
+  if (!ownName || !ownName.test(t)) t = t.replace(/\s+-\s+[^-]+$/, "").trim();
+  const tails = [...(ownName ? [ownName] : []), ...SECTION_LABELS.map((s) => new RegExp(`\\s+[-|]\\s+${reEsc(s)}$`, "i"))];
+  for (let again = true; again; ) {
+    again = false;
+    for (const re of tails) {
+      const next = t.replace(re, "").trim();
+      if (next !== t && next) { t = next; again = true; }
+    }
+  }
+  return t;
+}
+
+// One kept item as the snapshot stores it.
+function storyOf({ it, tier, ts, rescued }) {
+  const title = headlineOf(it.title, it.source);
+  const sourceFromTitle = (it.title.match(/\s+-\s+([^-]+)$/) || [])[1];
+  return {
+    title,
+    source: it.source || (sourceFromTitle ? sourceFromTitle.trim() : ""),
+    link: it.link,
+    ts,
+    crime: isCrime(title),
+    near: tier === "near" || tier === "maybeNear",
+    ...(rescued ? { _rescued: true } : {}),
+  };
+}
+
 // gnLink -> publisher link, from the stored snapshot. Empty on any failure.
 async function loadResolvedLinks() {
   try {
@@ -499,7 +541,7 @@ async function main() {
   const tally = { wrongPlace: 0, incidentBar: 0, vetoed: 0, rescued: 0, rescueRejected: 0, noAi: 0, staleAi: 0 };
   const judged = cands.filter((c) => {
     const v = verdicts.get(c.it.title);
-    c.crime = isCrime(c.it.title.replace(/\s+-\s+[^-]+$/, ""));
+    c.crime = isCrime(headlineOf(c.it.title, c.it.source));
     const d = aiDecision(c.tier, v, { crime: c.crime });
     if (!v) tally.noAi++;
     if (d.why === "not-a-story") tally.vetoed++;
@@ -525,21 +567,7 @@ async function main() {
   const live = judged.filter((_, i) => !staleAi.has(i));
 
   // Pass 3: de-dup and shape (dedupeStories()).
-  const out = dedupeStories(
-    live.map(({ it, tier, ts, rescued }) => {
-      const title = it.title.replace(/\s+-\s+[^-]+$/, "").trim();
-      const sourceFromTitle = (it.title.match(/\s+-\s+([^-]+)$/) || [])[1];
-      return {
-        title,
-        source: it.source || (sourceFromTitle ? sourceFromTitle.trim() : ""),
-        link: it.link,
-        ts,
-        crime: isCrime(title),
-        near: tier === "near" || tier === "maybeNear",
-        ...(rescued ? { _rescued: true } : {}),
-      };
-    })
-  );
+  const out = dedupeStories(live.map(storyOf));
   console.log(
     `AI ${aiEnabled() ? "on" : "off (NEWS_AI=0)"}: ${tally.vetoed} vetoed as non-stories, ${tally.wrongPlace} wrong place, ${tally.incidentBar} nearby incidents under the bar, ${tally.rescued} rescued, ${tally.rescueRejected} rescue candidates rejected, ${tally.staleAi} stale events, ${tally.noAi} with no verdict.`
   );
@@ -642,4 +670,4 @@ async function main() {
 // imported, so the pure helpers above can be unit-tested.
 if (import.meta.url === pathToFileURL(process.argv[1] || "").href) main();
 
-export { dedupeStories, sameStory, sigOf, fetchFeed, feedGate, parseGnSignature, parseGnBatch, gnBatchBody, resolveGoogleLink, areaTier, areaCandidate, hasEventCue, isCrime, crimeFamily, parseEventDate, stalePastEvent, decodeEntities };
+export { headlineOf, storyOf, dedupeStories, sameStory, sigOf, fetchFeed, feedGate, parseGnSignature, parseGnBatch, gnBatchBody, resolveGoogleLink, areaTier, areaCandidate, hasEventCue, isCrime, crimeFamily, parseEventDate, stalePastEvent, decodeEntities };

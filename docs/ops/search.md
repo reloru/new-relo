@@ -19,8 +19,8 @@ The site therefore does two things: it keeps a record that does not go stale
 | Signal | Where | Rule |
 |---|---|---|
 | Visible stamps | `dateStamp()` / `clockStamp()` / `timeTag()` (`src/lib/format.js`) | Every "updated" a person can read is wrapped in `<time datetime="ISO">`. Each page has at least one stamp with a full date. **No relative times** ("10 min ago") anywhere in a page: they are true only at the instant of rendering |
-| `ETag` + `304` | `servePage()` (`src/router.js`) | A SHA-1 digest of the exact bytes being sent, per representation. Correct by construction — nothing has to know which inputs a page depends on. `If-None-Match` with the current tag gets a body-less 304 |
-| `Last-Modified` | `servePage()` | The newest `updated` among the datasets the page loaded. A static page sends none rather than a guess |
+| `ETag` + `304` | `revalidated()` (`src/router.js`), for pages, `/api/*`, both feeds and the discovery documents | A SHA-1 digest of the exact bytes being sent, per representation. Correct by construction — nothing has to know which inputs a page depends on. `If-None-Match` with the current tag gets a body-less 304 |
+| `Last-Modified` | none | Not sent. A page's bytes move with the clock (the current hour, the school day) and with deployed templates as well as with its data's refresh instant, so no instant dates them, and answering `If-Modified-Since` from one would 304 changed bytes. Until 2026-12-01 data pages sent it and never honoured it (audit LIVE-4). The sitemap still dates each page |
 | `<lastmod>` | `sitemapXml()` (`src/discovery.js`) | The newest `changedAt` among the page's `feeds` (`src/registry.js`) in the cron's status record — the moment the data's *content* last changed, which a re-fetch of identical data does not move. Static pages carry no `<lastmod>`. No `<changefreq>` or `<priority>`; Google ignores both |
 
 Google states it uses `lastmod` only while it is consistently accurate, and
@@ -70,7 +70,8 @@ IndexNow without asking the owner.
 `scripts/test-freshness.mjs` ("Check freshness signals" in CI): every page in
 both languages and both representations revalidates with its own ETag and not
 with another's; changed data invalidates the old tag; data pages send
-`Last-Modified` and static ones do not; no page contains a relative time;
+no page sends `Last-Modified` and `If-Modified-Since` alone never gets a 304;
+both feeds' ETags follow their bytes; no page contains a relative time;
 sitemap dates equal `changedAt` and do not move on a no-change re-fetch; the
 old IndexNow key file answers 404; and, with every `data-nosnippet` element
 removed, no page leaves a temperature, gauge reading or live status quotable

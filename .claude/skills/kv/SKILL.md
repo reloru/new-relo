@@ -41,7 +41,7 @@ rm -rf .wrangler/state          # next `wrangler dev` starts truly empty
 - **`calendar`** — Crosby ISD school calendar, shape
   `{ updated, events: [{ summary, location, start, allDay, end }] }` (`events`
   is the array `loadCalendar()` checks for freshness). Written by the same cron
-  (throttled to ~24h — Crosby ISD's calendar changes rarely) and warmed by
+  (about every 3 h, `calendarDue()`: Crosby ISD edits the feed daily) and warmed by
   `loadCalendar()` on a cold cache. Like `weather`, a bad/deleted value
   self-heals on the next cron or request. Low risk.
 - **`water`** — river/bayou gauges, shape `{ updated, gauges: [...] }` (`gauges`
@@ -109,7 +109,9 @@ rm -rf .wrangler/state          # next `wrangler dev` starts truly empty
 Also present (Web Push, don't hand-edit): `push_notified` (cron dedupe list of
 already-pushed alert IDs — first created when a severe warning actually pushes,
 so it's absent until then; that's the normal quiet state, not a bug) and one
-entry per subscriber under the `push:` prefix (anonymous push subscriptions).
+entry per subscriber under the `push:` prefix (anonymous push subscriptions,
+stored only after the push service accepts a wake-up, capped at 800; the
+count is `push` in `cron_status` and on `/api/health`).
 Deleting a `push:` entry just unsubscribes that device; deleting
 `push_notified` re-notifies every active severe warning next tick. `list`
 shows these alongside the content keys.
