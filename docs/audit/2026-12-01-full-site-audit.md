@@ -64,7 +64,8 @@ request, cookie, or sideways scroll at 320, 390 or 1280 px.
    those lists at 12:00 PM CST.
 2. **UI-8 (Medium).** TranStar's English on `/es/traffic` is not marked
    `lang="en"` (WCAG 3.1.2); NHC watch-area names on `/es/tropics` will have
-   the same gap.
+   the same gap, and a few English NWS product names on `/es/alerts` and
+   `/es/burn-ban` arguably do.
 
 ### Index
 
@@ -89,9 +90,9 @@ request, cookie, or sideways scroll at 320, 390 or 1280 px.
 |---|---|---|
 | DATA-1 | `/tropics` and `/es/tropics` (HTML, Markdown) and MCP `get_tropical_outlook` print "published Nov 30, 2026, 5:09 PM CT" and the Dec 1 – May 14 sentence; `outlookIssued` `2026-11-30T23:09:57Z` equals NHC's `TWOAT.xml`; tropics attempted about hourly | Yes |
 | SEC-3 | Deploy job of run 46578796387 (04:52 UTC): `npm ci`, then "Using Wrangler 4.169.0" twice, no `npm i wrangler@4`; `check-ci-pins` passes | Yes |
-| SEC-1 | No `nel` or `report-to` header on any of 99 responses; zone `nel` `{"enabled": false}` | Yes |
+| SEC-1 | No `nel`, `report-to` or `speculation-rules` header on any of the 60 pages or 39 other routes; zone `nel` `{"enabled": false}` | Yes |
 | UI-2 | Live CSS: text `opacity` only on the navy nav links (0.85, 0.92), the menu glyph, a disabled button and the admin-only blocked row; one `rgba()` text colour (menu labels, 0.65); white clears 4.54:1 or more at every gradient stop; `test-contrast` passes | Yes |
-| UI-3 | `lang="en"` marks: 16 on `/es/weather`, 14 on `/es/news`, 18 on `/es/mcp`, 61 on `/es/calendar` | Where applied; gap in UI-8 |
+| UI-3 | Elements carrying `lang="en"` (one of them the language link on every page): 16 on `/es/weather`, 14 on `/es/news`, 18 on `/es/mcp`, 61 on `/es/calendar`, 7 and 4 on the two gauge pages with NOAA impact statements | Where applied; gap in UI-8 |
 | UI-4 | axe `scrollable-region-focusable`: 0; no box scrolls at 320 px without focus on any page | Yes |
 | UI-1 | Desktop nav gaps 16 px on every pair, all 60 pages, 1280 px | Yes |
 | SEO-2 | `/calendar` JSON-LD: 7 Events, all timed with the feed's venue; the Cleveland game at Cleveland Middle School | Yes (DATA-5 keeps past games in it) |
@@ -199,6 +200,14 @@ Severity:
   same way. The same gap waits on `/es/tropics`: an NHC watch area's name
   (`d.area`, `src/features/tropics.js:573`, for example "Western Caribbean
   Sea") prints unmarked; no area is watched today, so it was not seen live.
+- **Lower confidence, same class.** A targeted grep of the saved `/es`
+  pages found NWS product names written in English beside a Spanish gloss,
+  unmarked: the `/es/alerts` guide headings ("Tornado Warning (Aviso de
+  tornado)" and four more; `src/features/alerts.js:32` onward, rendered at
+  `:150`) and "(Red Flag Warning)", "(Fire Weather Watch)" on `/es/burn-ban`
+  (`src/features/burnban.js:96`). WCAG 3.1.2 exempts proper names and
+  technical terms, so whether these need the mark is a judgement; marking
+  them costs nothing.
 - **Fix.** Wrap those fields in `inEnglish()` (`src/i18n.js:18`) on Spanish
   renders; extend `test-display` with a busy traffic fixture and a tropics
   fixture with a watch area.
@@ -468,8 +477,10 @@ Any new test goes into `.github/workflows/deploy.yml` (`CLAUDE.md`,
 - The Nu HTML checker: no message of any level on the 60 pages.
 - JSON-LD: 84 blocks parse; types Organization, WebSite, Event, Place,
   BreadcrumbList, WebPage, Dataset and the like; no forecast, rating or FAQ.
-- Unmarked English on Spanish pages: none found by a word-ratio scan of the
-  30 `/es` pages apart from UI-8.
+- Unmarked English on Spanish pages: a word-ratio scan of the 30 `/es`
+  pages found nothing, but it also missed UI-8, so it has low sensitivity;
+  a targeted grep of the saved Markdown for English agency words found only
+  what UI-8 lists.
 - The push event lists in `src/push.js` and `src/assets/sw-script.js` match
   (six events).
 - Zone: NEL, Speed Brain and the three rewriters off as recorded; SSL
