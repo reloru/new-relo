@@ -870,7 +870,7 @@ ${topbar("/mcp", lang)}
       <li><strong>Claude Code</strong> — <code>claude mcp add --transport http crosbynews ${SITE}/mcp</code></li>
       <li><strong>Grok</strong> — <code>grok mcp add --transport http crosbynews ${SITE}/mcp</code>${T(lang, `, or add it as a custom connector in the Grok app.`, `, o agrégalo como conector personalizado en la app de Grok.`)}</li>
       <li><strong>Perplexity</strong> — ${T(lang, `add a custom connector under Settings, paste the URL, and leave authentication set to none.`, `agrega un conector personalizado en Configuración, pega la URL y deja la autenticación en ninguna.`)}</li>
-      <li><strong>ChatGPT</strong> — ${T(lang, `through developer mode, which OpenAI currently limits to Business and Enterprise/Edu workspaces on the web.`, `mediante el modo desarrollador, que OpenAI limita actualmente a espacios de trabajo Business y Enterprise/Edu en la web.`)}</li>
+      <li><strong>ChatGPT</strong> — ${T(lang, `on chatgpt.com, open <strong>Plugins</strong> in the sidebar, choose <strong>Add → Add custom MCP server</strong>, paste the URL, and leave authentication set to <strong>No authentication</strong>. ChatGPT adds custom servers on the web only, not in the mobile app.`, `en chatgpt.com, abre <strong>Plugins</strong> en la barra lateral, elige <strong lang="en">Add → Add custom MCP server</strong>, pega la URL y deja la autenticación en <strong lang="en">No authentication</strong>. ChatGPT solo agrega servidores personalizados en la web, no en la app móvil.`)}</li>
     </ul>
     <p class="intro">${T(lang, "Prefer a webpage?", "¿Prefieres una página web?")}</p>
     ${linkRow(lang, [{ path: "/weather", label: T(lang, "Forecast", "Pronóstico") }, { path: "/hourly", label: T(lang, "Hour by hour", "Hora por hora") }, { path: "/radar", label: "Radar" }])}
@@ -944,7 +944,7 @@ ${SITE}/mcp
 - **Claude Code** — \`claude mcp add --transport http crosbynews ${SITE}/mcp\`
 - **Grok** — \`grok mcp add --transport http crosbynews ${SITE}/mcp\`, o agrégalo como conector personalizado en la app de Grok.
 - **Perplexity** — agrega un conector personalizado en Configuración, pega la URL y deja la autenticación en ninguna.
-- **ChatGPT** — mediante el modo desarrollador, que OpenAI limita actualmente a espacios de trabajo Business y Enterprise/Edu en la web.
+- **ChatGPT** — en chatgpt.com, abre **Plugins** en la barra lateral, elige **Add → Add custom MCP server**, pega la URL y deja la autenticación en **No authentication**. ChatGPT solo agrega servidores personalizados en la web, no en la app móvil.
 
 ¿Prefieres una página web? Mira el [pronóstico en vivo](${SITE}/es/weather),
 [por hora](${SITE}/es/hourly) y [radar](${SITE}/es/radar).
@@ -1001,7 +1001,7 @@ ${SITE}/mcp
 - **Claude Code** — \`claude mcp add --transport http crosbynews ${SITE}/mcp\`
 - **Grok** — \`grok mcp add --transport http crosbynews ${SITE}/mcp\`, or add it as a custom connector in the Grok app.
 - **Perplexity** — add a custom connector under Settings, paste the URL, and leave authentication set to none.
-- **ChatGPT** — through developer mode, which OpenAI currently limits to Business and Enterprise/Edu workspaces on the web.
+- **ChatGPT** — on chatgpt.com, open **Plugins** in the sidebar, choose **Add → Add custom MCP server**, paste the URL, and leave authentication set to **No authentication**. ChatGPT adds custom servers on the web only, not in the mobile app.
 
 Prefer a webpage? See the [live forecast](${SITE}/),
 [hourly](${SITE}/hourly), and [radar](${SITE}/radar).
