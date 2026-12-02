@@ -107,9 +107,12 @@ async function fetchUvIndexApi() {
 // site's own visitors and forbid passing it on ("under no circumstances
 // whatsoever may You transfer ... outside of your application(s)"), so its
 // numbers appear on pages only, never in /api/weather or MCP (uvForExport).
-// Checked 2026-12-02 from the Worker: its Dec 2 forecast matched Dec 1's
-// almost exactly although Dec 2 was forecast overcast, so it does not appear
-// to follow forecast cloud cover. A forecast covers one day, sunrise to
+// Its UV is clear-sky by its own FAQ: computed from the sun's zenith angle and
+// ozone (NASA OMI OMTO3e) with NIWA's model, factored for elevation and
+// sun-earth distance, with cloud correction left to the client. The site does
+// not correct it (the terms forbid modifying the data) and says it is
+// clear-sky wherever it shows. Seen 2026-12-02: its Dec 2 forecast matched
+// Dec 1's although Dec 2 was forecast overcast. A forecast covers one day, sunrise to
 // sunset, stamped a few seconds off the hour; `dt` picks the day.
 //
 // Quota: calls are made only from the cron (never from a request's cold

@@ -259,6 +259,9 @@ for (const path of ["/uv", "/es/uv", "/", "/weather"]) {
   check(`${path}: links OpenUV.io`, html.includes(OU_LINK), true);
 }
 const ouUv = await (await ouH.get("/uv", { headers: { accept: "text/html" } })).text();
+check("/uv: says OpenUV.io's numbers are clear-sky", ouUv.includes("calculates UV for a clear sky and does not account for clouds"), true);
+const ouEs = await (await ouH.get("/es/uv", { headers: { accept: "text/html" } })).text();
+check("/es/uv: says it in Spanish", ouEs.includes("calcula el UV para un cielo despejado y no toma en cuenta las nubes"), true);
 check("/uv: the footer itself credits OpenUV.io", (ouUv.match(/<footer>[\s\S]*<\/footer>/) || [""])[0].includes(OU_LINK), true);
 const ouApi = await (await ouH.get("/api/weather")).json();
 check("/api/weather: values withheld, source says why", { current: ouApi.uv?.current, peak: ouApi.uv?.peakToday, why: /OpenUV\.io/.test(ouApi.uv?.source || "") }, { current: null, peak: null, why: true });

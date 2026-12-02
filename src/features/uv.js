@@ -88,8 +88,8 @@ const altNote = (lang, alt) =>
   alt === "openuv"
     ? T(
         lang,
-        "The EPA's UV forecasts and uvindexapi.com are not available right now, so these numbers are OpenUV.io's forecast. When this site checked, OpenUV.io's forecast did not change with cloud cover.",
-        "Los pronósticos UV de la EPA y uvindexapi.com no están disponibles en este momento, así que estas cifras son el pronóstico de OpenUV.io. Cuando este sitio lo revisó, el pronóstico de OpenUV.io no cambiaba con la nubosidad.",
+        "The EPA's UV forecasts and uvindexapi.com are not available right now, so these numbers are OpenUV.io's forecast. OpenUV.io calculates UV for a clear sky and does not account for clouds, so under clouds the real UV is lower.",
+        "Los pronósticos UV de la EPA y uvindexapi.com no están disponibles en este momento, así que estas cifras son el pronóstico de OpenUV.io. OpenUV.io calcula el UV para un cielo despejado y no toma en cuenta las nubes, así que con nubes el UV real es menor.",
       )
     : T(
         lang,
