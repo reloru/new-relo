@@ -50,7 +50,8 @@ with no framework and no runtime dependencies.
 - **[UV Index](https://crosbynews.com/uv)** — the EPA's UV index forecast for
   Crosby's ZIP code: the day's peak, hour by hour, and the EPA's guidance for
   each level. While EPA's hourly product is down, uvindexapi.com's hourly
-  forecast stands in, linked on every page that shows it.
+  forecast stands in, linked on every page that shows it, then OpenUV.io's
+  (pages only: its terms forbid passing it on through the API or MCP).
 - **[Pollen & Mold](https://crosbynews.com/pollen)** — the Houston Health
   Department's measured daily tree, weed, grass, and mold count for the Crosby
   area, published weekday mornings.
@@ -151,7 +152,7 @@ the Anthropic connector-directory submission packet is
   exception: it is written
   out-of-band, because Google News blocks Worker IPs.
 - Data: U.S. National Weather Service (public domain), NOAA NWPS and NHC,
-  EPA (UV, uvindexapi.com fallback under CC BY-SA 4.0), EPA/AirNow (measured air quality, Open-Meteo modeled fallback),
+  EPA (UV, uvindexapi.com fallback under CC BY-SA 4.0, then OpenUV.io), EPA/AirNow (measured air quality, Open-Meteo modeled fallback),
   the Houston Health Department (pollen & mold), the Texas A&M Forest Service
   (burn-ban status), the U.S. Geological Survey (fishing-water conditions),
   the Texas Commission on Environmental Quality via the Water Quality Portal

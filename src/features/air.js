@@ -102,12 +102,91 @@ async function fetchUvIndexApi() {
   return { hourly };
 }
 
-// EPA's hourly product when it answers. Otherwise uvindexapi.com's hourly
-// forecast, tagged `source: "uvindexapi"`; otherwise EPA's daily peak alone.
-// Both fallbacks carry `degraded` so the cron can say on /api/health that
-// EPA's hourly product is down. With only the daily peak there is no
-// current-hour value, and nothing invents one.
-export async function fetchUv() {
+// OpenUV.io: the last hourly fallback, on the owner's free key (Worker secret
+// OPENUV_API_KEY, 50 requests a day). Its terms allow showing the data to this
+// site's own visitors and forbid passing it on ("under no circumstances
+// whatsoever may You transfer ... outside of your application(s)"), so its
+// numbers appear on pages only, never in /api/weather or MCP (uvForExport).
+// Checked 2026-12-02 from the Worker: its Dec 2 forecast matched Dec 1's
+// almost exactly although Dec 2 was forecast overcast, so it does not appear
+// to follow forecast cloud cover. A forecast covers one day, sunrise to
+// sunset, stamped a few seconds off the hour; `dt` picks the day.
+//
+// Quota: calls are made only from the cron (never from a request's cold
+// warm, where several regions could each miss the throttle), at most one
+// attempt (two calls: today and tomorrow) every OPENUV_EVERY_MS, recorded
+// whether it succeeded or not, in the `openuv` KV key. A 401/403 or fewer than
+// OPENUV_MIN_LEFT requests left stops further calls for OPENUV_BLOCK_MS.
+export const OPENUV_SITE = "https://www.openuv.io";
+export const OPENUV_KV_KEY = "openuv";
+export const OPENUV_EVERY_MS = 2 * 3600 * 1000;
+export const OPENUV_BLOCK_MS = 12 * 3600 * 1000;
+export const OPENUV_MIN_LEFT = 10;
+const ctHourOf = (ms) => Number(new Date(ms).toLocaleString("en-US", { timeZone: TZ, hour: "2-digit", hourCycle: "h23" })) % 24;
+const plusDays = (date, n) => new Date(Date.parse(`${date}T12:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
+export function parseOpenUv(json, date) {
+  const rows = [];
+  for (const r of Array.isArray(json?.result) ? json.result : []) {
+    const ms = Date.parse(r?.uv_time);
+    const value = Number(r?.uv);
+    if (!Number.isFinite(ms) || r?.uv == null || !Number.isFinite(value)) continue;
+    const at = Math.round(ms / 3600000) * 3600000;
+    const hour = ctHourOf(at);
+    if (ctDateStr(at) !== date || hour < UV_DAY_HOURS[0] || hour > UV_DAY_HOURS[1]) continue;
+    rows.push({ date, hour, value: Math.round(value) });
+  }
+  return rows;
+}
+async function openUvDay(key, date) {
+  const res = await fetch(`https://api.openuv.io/api/v1/forecast?lat=${LAT}&lng=${LON}&alt=10&dt=${date}T18:00:00.000Z`, {
+    headers: { "x-access-token": key, "User-Agent": "crosbynews.com", Accept: "application/json" },
+    signal: AbortSignal.timeout(8000),
+  });
+  const left = Number(res.headers.get("x-ratelimit-remaining"));
+  if (!res.ok) return { status: res.status, left, rows: [] };
+  return { status: res.status, left, rows: parseOpenUv(await res.json(), date) };
+}
+// Today's and tomorrow's rows: from the `openuv` cache, refreshed only when
+// `allowFetch` (the cron) and the throttle allows. Null when there are none.
+export async function openUvRows(env, { allowFetch = false } = {}) {
+  const key = env?.OPENUV_API_KEY;
+  if (!key || !env?.WEATHER) return null;
+  const now = Date.now();
+  const today = ctDateStr(now), tomorrow = plusDays(today, 1);
+  const state = (await env.WEATHER.get(OPENUV_KV_KEY, "json").catch(() => null)) || {};
+  const keep = (rows) => (Array.isArray(rows) ? rows.filter((e) => e.date === today || e.date === tomorrow) : []);
+  const cached = keep(state.hourly);
+  const due = allowFetch && now - (Date.parse(state.lastAttemptAt) || 0) >= OPENUV_EVERY_MS && !(Date.parse(state.blockedUntil) > now);
+  if (!due) return cached.length ? cached : null;
+  const next = { ...state, lastAttemptAt: new Date(now).toISOString() };
+  const fresh = [];
+  for (const date of [today, tomorrow]) {
+    const r = await openUvDay(key, date).catch((e) => ({ error: String(e && e.message), rows: [] }));
+    fresh.push(...r.rows);
+    next.lastStatus = r.status ?? r.error;
+    if (Number.isFinite(r.left)) next.left = r.left;
+    if (r.status === 401 || r.status === 403 || (Number.isFinite(r.left) && r.left < OPENUV_MIN_LEFT)) {
+      next.blockedUntil = new Date(now + OPENUV_BLOCK_MS).toISOString();
+      break;
+    }
+  }
+  if (fresh.length) {
+    const have = new Set(fresh.map((e) => e.date));
+    next.hourly = [...fresh, ...cached.filter((e) => !have.has(e.date))];
+    next.fetchedAt = new Date(now).toISOString();
+  } else next.hourly = cached;
+  await env.WEATHER.put(OPENUV_KV_KEY, JSON.stringify(next)).catch((e) => console.error("openuv state write failed:", e && e.message));
+  return next.hourly.length ? next.hourly : null;
+}
+
+// The chain: EPA's hourly product; uvindexapi.com's hourly forecast; EPA's
+// daily peak when it is for today; OpenUV.io's hourly forecast (with `env`;
+// it fetches only when `allowOpenUvFetch`, i.e. from the cron); EPA's daily
+// peak for an earlier date. Every fallback carries `degraded` so the cron can
+// say on /api/health that EPA's hourly product is down, and the hourly
+// fallbacks carry `source`. With only the daily peak there is no current-hour
+// value, and nothing invents one.
+export async function fetchUv({ env, allowOpenUvFetch = false } = {}) {
   try {
     return await fetchUvHourly();
   } catch (hourlyError) {
@@ -118,6 +197,12 @@ export async function fetchUv() {
     });
     if (alt) return { ...alt, source: "uvindexapi", degraded };
     const daily = await fetchUvDaily().catch(() => null);
+    if (daily && daily.date === ctDateStr(Date.now())) return { hourly: [], daily, degraded };
+    const ou = await openUvRows(env, { allowFetch: allowOpenUvFetch }).catch((e) => {
+      console.error("OpenUV fetch failed:", e && e.message);
+      return null;
+    });
+    if (ou) return { hourly: ou, source: "openuv", degraded };
     if (!daily) throw hourlyError;
     return { hourly: [], daily, degraded };
   }
@@ -125,9 +210,17 @@ export async function fetchUv() {
 
 // Which forecast the stored UV numbers came from, for every place that shows
 // or serves them.
-export const uvFromUvIndexApi = (data) => data?.uv?.source === "uvindexapi";
+export const uvAltSource = (data) => data?.uv?.source || null;
+export const uvFromUvIndexApi = (data) => uvAltSource(data) === "uvindexapi";
+// What leaves the site's own pages (/api/weather, MCP): the same data, with
+// OpenUV.io's numbers taken out, since its terms forbid passing them on.
+export const uvForExport = (data) => (uvAltSource(data) === "openuv" ? { ...data, uv: null } : data);
 export function uvSourceInfo(data) {
-  return uvFromUvIndexApi(data)
+  const src = uvAltSource(data);
+  if (src === "openuv") {
+    return { source: "Not included: the only UV forecast available right now is OpenUV.io's, whose terms allow showing it only on crosbynews.com's own pages. The U.S. EPA's hourly UV product and uvindexapi.com are unavailable." };
+  }
+  return src === "uvindexapi"
     ? {
         source: "uvindexapi.com hourly forecast (data it says comes from NOAA), shown while the U.S. EPA's hourly UV product is unavailable",
         attribution: "UV Index Data retrieved from https://uvindexapi.com.",
@@ -135,12 +228,18 @@ export function uvSourceInfo(data) {
       }
     : { source: "U.S. EPA (Envirofacts UV, ZIP 77532)" };
 }
-export const uvAttributionHtml = (lang) =>
-  T(
-    lang,
-    `UV forecast from <a href="${UVINDEX_SITE}">uvindexapi.com</a>, shown while the EPA's hourly forecast is not available.`,
-    `Pronóstico UV de <a href="${UVINDEX_SITE}">uvindexapi.com</a>, mostrado mientras el pronóstico por hora de la EPA no está disponible.`,
-  );
+export const uvAttributionHtml = (lang, src = "uvindexapi") =>
+  src === "openuv"
+    ? T(
+        lang,
+        `UV forecast from <a href="${OPENUV_SITE}">OpenUV.io</a>, shown while the EPA's forecasts and uvindexapi.com are not available.`,
+        `Pronóstico UV de <a href="${OPENUV_SITE}">OpenUV.io</a>, mostrado mientras los pronósticos de la EPA y uvindexapi.com no están disponibles.`,
+      )
+    : T(
+        lang,
+        `UV forecast from <a href="${UVINDEX_SITE}">uvindexapi.com</a>, shown while the EPA's hourly forecast is not available.`,
+        `Pronóstico UV de <a href="${UVINDEX_SITE}">uvindexapi.com</a>, mostrado mientras el pronóstico por hora de la EPA no está disponible.`,
+      );
 
 // EPA's hourly product answers 404 every night from about local midnight until
 // the new forecast day posts, around 3:15 AM Central (seen Nov 13 and Nov 17,

@@ -18,7 +18,7 @@ import { HOME_SCRIPT } from "../assets/client-scripts.js";
 import { topbar, footer, weatherTabs, linkRow, scrollBox } from "../chrome.js";
 import { JSONLD_SITE, sharedHead } from "../seo.js";
 import { fetchUv, uvCurrent, uvPeakToday, uvPeakOn, uvFocusDate, uvCategory, ctDateStr, fetchAqi, fetchNearbyOzone,
-         aqiCategory, aqiApiObject, uvFromUvIndexApi, uvAttributionHtml, uvSourceInfo } from "./air.js";
+         aqiCategory, aqiApiObject, uvAltSource, uvAttributionHtml, uvSourceInfo, uvForExport } from "./air.js";
 import { pollenCatLabel, pollenCatRank } from "./pollen.js";
 
 export async function getJson(url) {
@@ -30,7 +30,8 @@ export async function getJson(url) {
 }
 
 // Pull the daily + hourly forecast and active alerts for Crosby, TX.
-export async function fetchWeather(env) {
+// `cron`: only the cron may spend OpenUV.io's daily quota (fetchUv).
+export async function fetchWeather(env, { cron = false } = {}) {
   // 1. Resolve the point to its forecast endpoints.
   const points = await getJson(`https://api.weather.gov/points/${LAT},${LON}`);
   const { forecast: forecastUrl, forecastHourly: hourlyUrl } = points.properties;
@@ -44,7 +45,7 @@ export async function fetchWeather(env) {
     getJson(forecastUrl),
     getJson(hourlyUrl),
     getJson(`https://api.weather.gov/alerts/active?point=${LAT},${LON}`),
-    fetchUv().catch((e) => {
+    fetchUv({ env, allowOpenUvFetch: cron }).catch((e) => {
       console.error("EPA UV fetch failed:", e && e.message);
       return null;
     }),
@@ -363,7 +364,7 @@ ${topbar("/weather", lang)}
   ${linkRow(lang, [{ path: "/radar", label: "Radar" }, { path: "/rain", label: T(lang, "Rain totals", "Totales de lluvia") }, { path: "/water", label: T(lang, "Water levels", "Niveles de agua") }, { path: "/methods", hash: "#weather", label: T(lang, "How these numbers are made", "Cómo se obtienen estas cifras") }])}
   ${burnban?.status === "Yes" ? `<p class="lead"><span aria-hidden="true">&#128293;</span> ${T(lang, "A burn ban is in effect for Harris County.", "Hay una prohibición de quemas vigente en el condado de Harris.")} <a href="${href("/burn-ban")}">${T(lang, "What the ban covers", "Qué abarca la prohibición")}</a></p>` : ""}
 </main>
-${footer({ page: "/weather", lang, source: T(lang, `Data from the U.S. National Weather Service (<a href="https://weather.gov">weather.gov</a>).`, `Datos del Servicio Meteorológico Nacional de EE. UU. (<a href="https://weather.gov">weather.gov</a>).`) + (uvFromUvIndexApi(data) ? ` ${uvAttributionHtml(lang)}` : ""), data })}
+${footer({ page: "/weather", lang, source: T(lang, `Data from the U.S. National Weather Service (<a href="https://weather.gov">weather.gov</a>).`, `Datos del Servicio Meteorológico Nacional de EE. UU. (<a href="https://weather.gov">weather.gov</a>).`) + (uvAltSource(data) ? ` ${uvAttributionHtml(lang, uvAltSource(data))}` : ""), data })}
 <script>${HOME_SCRIPT}</script>
 </body>
 </html>`;
@@ -487,7 +488,9 @@ export function apiWeather(data) {
     // for uvindexapi.com, the attribution and licence its terms require), not
     // folded into `current`. Null when no UV forecast is stored for today.
     uv: (() => {
-      const cur = uvCurrent(data), peak = uvPeakToday(data);
+      if (uvAltSource(data) === "openuv") return { current: null, currentCategory: null, peakToday: null, peakCategory: null, ...uvSourceInfo(data) };
+      const shown = uvForExport(data);
+      const cur = uvCurrent(shown), peak = uvPeakToday(shown);
       return cur != null || peak != null
         ? { current: cur, currentCategory: uvCategory(cur), peakToday: peak, peakCategory: uvCategory(peak), ...uvSourceInfo(data) }
         : null;

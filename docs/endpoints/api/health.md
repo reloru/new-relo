@@ -195,8 +195,9 @@ because the hourly forecast changes every tick.
 is serving a fallback: uvindexapi.com's hourly forecast ("EPA's hourly UV
 product is unavailable … showing uvindexapi.com's hourly forecast instead"),
 or, when that fails too, EPA's **daily** peak ("… showing EPA's daily peak
-forecast only"). The pages have UV numbers in both states; the row says the
-primary product does not.
+forecast only"), or OpenUV.io's forecast when EPA's daily peak is not for
+today ("… showing OpenUV.io's hourly forecast instead"). The pages have UV
+numbers in each state; the row says the primary product does not.
 
 Except before 4 AM Central: EPA's hourly product answers 404 every night from
 about midnight until the new forecast day posts, around 3:15 AM (observed

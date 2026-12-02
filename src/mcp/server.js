@@ -39,7 +39,7 @@ import { loadNews, newsDate, apiNews } from "../features/news.js";
 import { loadCalendar, upcomingEvents, calTime, apiCalendar } from "../features/calendar.js";
 import { EMERGENCY } from "../pages/emergency.js";
 import { pop, currentHourly, nextHours, feelsLikeF, feelsLikeRawF, sunTimesForCtDate } from "../lib/derived.js";
-import { uvCurrent, uvPeakToday, uvCategory, uvFromUvIndexApi, uvSourceInfo,
+import { uvCurrent, uvPeakToday, uvCategory, uvFromUvIndexApi, uvSourceInfo, uvForExport,
          aqiCategory, aqiDominantLabel, aqiHealth, apiAir } from "../features/air.js";
 
 // A stateless Model Context Protocol server exposing the weather as callable
@@ -128,7 +128,7 @@ export function mcpTools() {
           sun: { type: ["object", "null"], properties: { sunrise: { type: "string" }, sunset: { type: "string" } } },
           uv: {
             type: ["object", "null"],
-            description: "UV index: the EPA's forecast, or uvindexapi.com's while EPA's hourly product is down (then `attribution` and `license` are set and must be kept when the numbers are shown). null when no current-hour value exists.",
+            description: "UV index: the EPA's forecast, or uvindexapi.com's while EPA's hourly product is down (then `attribution` and `license` are set and must be kept when the numbers are shown). null when no current-hour value exists, or when the only forecast available is OpenUV.io's, which may not be passed on.",
             properties: { current: { type: "integer" }, currentCategory: { type: "string" }, peakToday: { type: ["integer", "null"] }, source: { type: "string" }, attribution: { type: "string" }, license: { type: "string" } },
           },
           airQuality: {
@@ -607,7 +607,7 @@ export async function mcpGetPrompt(name, env) {
   const feels = feelsLikeF(now);
   const lines = ["# Live Crosby, TX data (as of " + fullTime(data.updated) + " CT)", ""];
   if (now) lines.push(`Now: ${now.temperature}°${now.temperatureUnit}, ${now.shortForecast}${feels != null ? `, feels like ${feels}°` : ""}${pop(now) ? `, ${pop(now)}% precip` : ""}.`);
-  const uvNow = uvCurrent(data), uvPk = uvPeakToday(data);
+  const uvNow = uvCurrent(uvForExport(data)), uvPk = uvPeakToday(uvForExport(data));
   if (uvNow || uvPk) lines.push(`UV index: ${uvNow ? `${uvNow} (${uvCategory(uvNow)}) now` : ""}${uvNow && uvPk ? ", " : ""}${uvPk ? `${uvPk} peak today` : ""}${uvFromUvIndexApi(data) ? " (uvindexapi.com forecast; EPA's hourly product is unavailable)" : ""}.`);
   if (data.aqi?.usAqi != null) lines.push(`Air quality (${data.aqi.measured ? `measured, EPA/AirNow ${data.aqi.reportingArea || "Houston metro"} area` : "modeled, Open-Meteo fallback"}): US AQI ${data.aqi.usAqi} (${aqiCategory(data.aqi.usAqi)})${data.aqi.dominant ? `, dominant ${aqiDominantLabel(data.aqi.dominant)}` : ""}.`);
   if (lead) lines.push(`${lead.name}: ${lead.detailedForecast}`);
@@ -1336,7 +1336,7 @@ async function runTool(name, args, env) {
     const now = currentHourly(data);
     const feels = feelsLikeF(now);
     const sun = sunTimesForCtDate(Date.now());
-    const uvNow = uvCurrent(data);
+    const uvNow = uvCurrent(uvForExport(data));
     const aqi = data.aqi;
     const text = now
       ? `Crosby, TX: ${now.temperature}°${now.temperatureUnit}, ${now.shortForecast}` +
@@ -1351,7 +1351,7 @@ async function runTool(name, args, env) {
         location: data.place,
         updated: data.updated,
         sun: sun ? { sunrise: new Date(sun.sunrise).toISOString(), sunset: new Date(sun.sunset).toISOString() } : null,
-        uv: uvNow != null ? { current: uvNow, currentCategory: uvCategory(uvNow), peakToday: uvPeakToday(data), ...uvSourceInfo(data) } : null,
+        uv: uvNow != null ? { current: uvNow, currentCategory: uvCategory(uvNow), peakToday: uvPeakToday(uvForExport(data)), ...uvSourceInfo(data) } : null,
         airQuality: aqi?.usAqi != null ? { usAqi: aqi.usAqi, category: aqiCategory(aqi.usAqi), dominantPollutant: aqiDominantLabel(aqi.dominant), measured: !!aqi.measured, reportingArea: aqi.reportingArea ?? null, source: aqi.measured ? "EPA/AirNow measured (Houston metro reporting area)" : "Open-Meteo (modeled fallback)" } : null,
         current: now
           ? {
