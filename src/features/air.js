@@ -65,18 +65,82 @@ async function fetchUvDaily() {
   return daily;
 }
 
-// The hourly product when EPA has it; otherwise the daily peak alone, marked
-// `degraded` so the cron can say so on /api/health. With only the daily peak
-// there is no current-hour value, and nothing invents one.
+// uvindexapi.com: a free hourly UV forecast that says its data comes from
+// NOAA. The operator is not named, there is no uptime promise, and the data is
+// CC BY-SA 4.0, which requires a visible link to uvindexapi.com wherever its
+// numbers are shown (uvAttributionHtml below, and `attribution` in the JSON).
+// Used only while EPA's hourly product is down. Its values are decimals over
+// all 24 hours; they are rounded to whole numbers and kept to the hours EPA's
+// product covers for the forecast day, so every consumer reads the same shape.
+// Worker reachability canary-verified 2026-12-02.
+export const UVINDEX_SITE = "https://uvindexapi.com";
+const UVINDEX_FORECAST = `${UVINDEX_SITE}/api/v1/forecast?latitude=${LAT}&longitude=${LON}&timezone=${TZ}&hourly=true`;
+export const UV_DAY_HOURS = [6, 18];
+export function parseUvIndexApi(json, today) {
+  if (json?.ok !== true || json?.timezone?.id !== TZ || !Array.isArray(json.hourly)) return null;
+  const last = new Date(Date.parse(`${today}T12:00:00Z`) + 2 * 86400000).toISOString().slice(0, 10);
+  const hourly = [];
+  for (const r of json.hourly) {
+    const d = /^\d{4}-\d{2}-\d{2}$/.exec(String(r?.date || ""));
+    const t = /^(\d{2}):00(?::00)?$/.exec(String(r?.time || ""));
+    const value = Number(r?.uv_index);
+    if (!d || !t || r.uv_index == null || !Number.isFinite(value)) continue;
+    const hour = Number(t[1]);
+    if (r.date < today || r.date > last || hour < UV_DAY_HOURS[0] || hour > UV_DAY_HOURS[1]) continue;
+    hourly.push({ date: r.date, hour, value: Math.round(value) });
+  }
+  return hourly.length ? hourly : null;
+}
+async function fetchUvIndexApi() {
+  const res = await fetch(UVINDEX_FORECAST, {
+    headers: { "User-Agent": "crosbynews.com", Accept: "application/json" },
+    signal: AbortSignal.timeout(8000),
+  });
+  if (!res.ok) throw new Error(`uvindexapi.com request failed: ${res.status}`);
+  const hourly = parseUvIndexApi(await res.json(), ctDateStr(Date.now()));
+  if (!hourly) throw new Error("uvindexapi.com: no parseable rows");
+  return { hourly };
+}
+
+// EPA's hourly product when it answers. Otherwise uvindexapi.com's hourly
+// forecast, tagged `source: "uvindexapi"`; otherwise EPA's daily peak alone.
+// Both fallbacks carry `degraded` so the cron can say on /api/health that
+// EPA's hourly product is down. With only the daily peak there is no
+// current-hour value, and nothing invents one.
 export async function fetchUv() {
   try {
     return await fetchUvHourly();
   } catch (hourlyError) {
+    const degraded = (hourlyError && hourlyError.message) || "hourly product unavailable";
+    const alt = await fetchUvIndexApi().catch((e) => {
+      console.error("uvindexapi.com UV fetch failed:", e && e.message);
+      return null;
+    });
+    if (alt) return { ...alt, source: "uvindexapi", degraded };
     const daily = await fetchUvDaily().catch(() => null);
     if (!daily) throw hourlyError;
-    return { hourly: [], daily, degraded: (hourlyError && hourlyError.message) || "hourly product unavailable" };
+    return { hourly: [], daily, degraded };
   }
 }
+
+// Which forecast the stored UV numbers came from, for every place that shows
+// or serves them.
+export const uvFromUvIndexApi = (data) => data?.uv?.source === "uvindexapi";
+export function uvSourceInfo(data) {
+  return uvFromUvIndexApi(data)
+    ? {
+        source: "uvindexapi.com hourly forecast (data it says comes from NOAA), shown while the U.S. EPA's hourly UV product is unavailable",
+        attribution: "UV Index Data retrieved from https://uvindexapi.com.",
+        license: "CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/)",
+      }
+    : { source: "U.S. EPA (Envirofacts UV, ZIP 77532)" };
+}
+export const uvAttributionHtml = (lang) =>
+  T(
+    lang,
+    `UV forecast from <a href="${UVINDEX_SITE}">uvindexapi.com</a>, shown while the EPA's hourly forecast is not available.`,
+    `Pronóstico UV de <a href="${UVINDEX_SITE}">uvindexapi.com</a>, mostrado mientras el pronóstico por hora de la EPA no está disponible.`,
+  );
 
 // EPA's hourly product answers 404 every night from about local midnight until
 // the new forecast day posts, around 3:15 AM Central (seen Nov 13 and Nov 17,
@@ -131,8 +195,12 @@ export function uvFocusDate(data) {
 // Merge today's rows from the previous `uv` snapshot into a fresh fetch, for
 // hours the fresh product no longer carries. Fresh rows win on overlap; rows
 // for any other date are dropped, so the carry ends at CT midnight on its own.
+// Rows are carried only between snapshots from the same forecast, so one day
+// never mixes EPA's numbers with uvindexapi.com's (EPA's hourly product is
+// down every night, so the source switches at least twice a day).
 export function carryUvToday(fresh, prev) {
   if (!Array.isArray(fresh?.hourly) || !Array.isArray(prev?.hourly)) return fresh;
+  if ((fresh.source || "epa") !== (prev.source || "epa")) return fresh;
   const date = ctDateStr(Date.now());
   const have = new Set(fresh.hourly.map((e) => `${e.date} ${e.hour}`));
   const kept = prev.hourly.filter((e) => e.date === date && !have.has(`${e.date} ${e.hour}`));

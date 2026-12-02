@@ -4,6 +4,31 @@ The EPA's UV index forecast for Crosby's ZIP code (77532): the day's peak, the
 current hour when the day is today, the forecast hour by hour, and the EPA's
 guidance for each band. Linked from the `/weather` "Sun, air and pollen" UV row.
 
+While EPA's hourly product is down, the numbers are uvindexapi.com's hourly
+forecast instead (`fetchUv()` in `src/features/air.js`), and the page says so.
+
+## Fallback: uvindexapi.com
+
+- Order: EPA hourly, then uvindexapi.com, then EPA's daily peak. uvindexapi.com
+  is fetched only when EPA's hourly product fails, with an 8-second timeout.
+- What it is: a free API that says its data comes from NOAA. The operator is
+  not named, there is no uptime promise, the data refreshes once a day (about
+  7 PM UTC), and the limit is 1,000 requests a day per IP. Checked
+  2026-12-02: its values fall on overcast days, so they are cloud-adjusted
+  like EPA's, and its Nov 30 peak (3.9) matched EPA's (4).
+- Shape: `parseUvIndexApi()` rounds to whole numbers, keeps 6 AM to 6 PM
+  Central, today to two days ahead, and refuses a response not in
+  `America/Chicago`. The snapshot is tagged `source: "uvindexapi"`, and
+  `carryUvToday()` never mixes the two sources' rows in one day.
+- Licence: CC BY-SA 4.0, with "a visible link to uvindexapi.com on any page
+  where the UV Index data is displayed". While it is the source,
+  `uvAttributionHtml()` adds that link to the footer of `/uv`, `/weather` and
+  the front page, `/uv` names it above the numbers, and `/api/weather` and
+  MCP `get_current_conditions` carry `source`, `attribution` and `license`.
+- Health: the `uv` row stays `ok: false` while EPA's hourly product is down,
+  and names the fallback (`docs/endpoints/api/health.md`).
+- Tested by `scripts/test-uv-fallback.mjs`.
+
 | | |
 |---|---|
 | **Handlers** | `uvHtml(data, lang)` / `uvMarkdown(data, lang)` — `src/features/uv.js` |
@@ -19,6 +44,7 @@ guidance for each band. Linked from the `/weather` "Sun, air and pollen" UV row.
 | Tab row (`weatherTabs()` in `src/chrome.js`), first in `<main>`: Weather, Hourly, Radar, Rain, UV, Alerts, with this page marked current. Not in the Markdown version | static |
 | Panel: the peak, its category (`uvCategory`), "Peak today" or "Peak tomorrow" with the day, and "Right now" when the day is today and EPA has the current hour. Coloured by category with `/air`'s band fills (`.u-*`, checked by `test-contrast`) | `data-nosnippet` |
 | What to do: the EPA band text for the peak (`uvBand`) | `data-nosnippet` |
+| Above the panel, while the numbers are uvindexapi.com's: a line saying the EPA's hourly forecast is not available and linking uvindexapi.com | `data-nosnippet` |
 | Hour by hour: one bar per EPA hourly row for the day, scaled to the day's highest, coloured by category (`.b-*`, bar fill only) | `data-nosnippet` |
 | Without hourly rows (EPA's hourly product down): the daily peak alone, and a line saying the hours are not available right now. Without any UV data: a line saying so, no panel | `data-nosnippet` |
 | "Checked" stamp: the weather cache's refresh | quotable |

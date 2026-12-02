@@ -228,6 +228,12 @@ jobs:
       # "UV tomorrow". Built from a real product snapshot. Pure node.
       - name: Check UV peak rollover
         run: node scripts/test-uv-peak.mjs
+      # While EPA's hourly UV product is down, UV comes from uvindexapi.com.
+      # Pins its rows in EPA's shape (whole numbers, daytime hours), no mixing
+      # of the two sources within a day, and the uvindexapi.com link its
+      # CC BY-SA licence requires on every page and response showing it.
+      - name: Check UV fallback
+        run: node scripts/test-uv-fallback.mjs
       # The app icons decide whether Chrome on Android installs a real WebAPK
       # and whether iOS Add to Home Screen shows the icon or a letter tile, and
       # both fail silently: every page still returns 200 and looks fine on a

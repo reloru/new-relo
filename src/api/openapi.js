@@ -437,13 +437,15 @@ export function openApiSpec() {
             },
             uv: {
               type: ["object", "null"],
-              description: "UV index from the U.S. EPA's UV forecast for Crosby's ZIP (77532) — not an NWS field. null when the EPA fetch failed or the current hour is outside the product's daytime window.",
+              description: "UV index from the U.S. EPA's UV forecast for Crosby's ZIP (77532), not an NWS field. While EPA's hourly product is unavailable it comes from uvindexapi.com's hourly forecast instead (rounded to whole numbers), and `source`, `attribution` and `license` say so. null when no UV forecast for today is stored.",
               properties: {
                 current: { type: ["integer", "null"], description: "UV index for the current hour (Central time)." },
                 currentCategory: { type: ["string", "null"], description: "Low / Moderate / High / Very High / Extreme." },
                 peakToday: { type: ["integer", "null"], description: "Highest forecast UV index for today, held until midnight CT after EPA's product rolls to the next day (about 7 PM CT). Null only when today's midday hours are unavailable." },
                 peakCategory: { type: ["string", "null"] },
-                source: { type: "string" },
+                source: { type: "string", description: "Which forecast the numbers come from: the EPA, or uvindexapi.com while EPA's hourly product is unavailable." },
+                attribution: { type: "string", description: "Present only for uvindexapi.com data: the credit its licence requires when the numbers are shown." },
+                license: { type: "string", description: "Present only for uvindexapi.com data: CC BY-SA 4.0." },
               },
             },
             airQuality: { $ref: "#/components/schemas/AirQuality" },

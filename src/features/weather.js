@@ -18,7 +18,7 @@ import { HOME_SCRIPT } from "../assets/client-scripts.js";
 import { topbar, footer, weatherTabs, linkRow, scrollBox } from "../chrome.js";
 import { JSONLD_SITE, sharedHead } from "../seo.js";
 import { fetchUv, uvCurrent, uvPeakToday, uvPeakOn, uvFocusDate, uvCategory, ctDateStr, fetchAqi, fetchNearbyOzone,
-         aqiCategory, aqiApiObject } from "./air.js";
+         aqiCategory, aqiApiObject, uvFromUvIndexApi, uvAttributionHtml, uvSourceInfo } from "./air.js";
 import { pollenCatLabel, pollenCatRank } from "./pollen.js";
 
 export async function getJson(url) {
@@ -363,7 +363,7 @@ ${topbar("/weather", lang)}
   ${linkRow(lang, [{ path: "/radar", label: "Radar" }, { path: "/rain", label: T(lang, "Rain totals", "Totales de lluvia") }, { path: "/water", label: T(lang, "Water levels", "Niveles de agua") }, { path: "/methods", hash: "#weather", label: T(lang, "How these numbers are made", "Cómo se obtienen estas cifras") }])}
   ${burnban?.status === "Yes" ? `<p class="lead"><span aria-hidden="true">&#128293;</span> ${T(lang, "A burn ban is in effect for Harris County.", "Hay una prohibición de quemas vigente en el condado de Harris.")} <a href="${href("/burn-ban")}">${T(lang, "What the ban covers", "Qué abarca la prohibición")}</a></p>` : ""}
 </main>
-${footer({ page: "/weather", lang, source: T(lang, `Data from the U.S. National Weather Service (<a href="https://weather.gov">weather.gov</a>).`, `Datos del Servicio Meteorológico Nacional de EE. UU. (<a href="https://weather.gov">weather.gov</a>).`), data })}
+${footer({ page: "/weather", lang, source: T(lang, `Data from the U.S. National Weather Service (<a href="https://weather.gov">weather.gov</a>).`, `Datos del Servicio Meteorológico Nacional de EE. UU. (<a href="https://weather.gov">weather.gov</a>).`) + (uvFromUvIndexApi(data) ? ` ${uvAttributionHtml(lang)}` : ""), data })}
 <script>${HOME_SCRIPT}</script>
 </body>
 </html>`;
@@ -482,13 +482,14 @@ export function apiWeather(data) {
     source: "U.S. National Weather Service (api.weather.gov)",
     updated: data.updated ?? null,
     sun: sun ? { sunrise: new Date(sun.sunrise).toISOString(), sunset: new Date(sun.sunset).toISOString() } : null,
-    // UV is EPA-sourced (not NWS), so it's a separate object — clearly labeled,
-    // not folded into `current`. Null when the EPA fetch failed or the current
-    // hour is outside the product's ~6am–8pm window.
+    // UV is EPA-sourced (not NWS), or uvindexapi.com's while EPA's hourly
+    // product is down, so it's a separate object labeled with its source (and,
+    // for uvindexapi.com, the attribution and licence its terms require), not
+    // folded into `current`. Null when no UV forecast is stored for today.
     uv: (() => {
       const cur = uvCurrent(data), peak = uvPeakToday(data);
       return cur != null || peak != null
-        ? { current: cur, currentCategory: uvCategory(cur), peakToday: peak, peakCategory: uvCategory(peak), source: "U.S. EPA (Envirofacts UV, ZIP 77532)" }
+        ? { current: cur, currentCategory: uvCategory(cur), peakToday: peak, peakCategory: uvCategory(peak), ...uvSourceInfo(data) }
         : null;
     })(),
     // Air quality: MEASURED (EPA/AirNow monitors, `measured: true`) for the

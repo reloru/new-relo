@@ -33,7 +33,10 @@ rm -rf .wrangler/state          # next `wrangler dev` starts truly empty
 
 ## The nine content keys (different owners, different risk)
 - **`weather`** — NWS forecast + active alerts, shape
-  `{ updated, place, periods, hourly, alerts }` (`hourly` is the array
+  `{ updated, place, periods, hourly, alerts, uv, aqi }`. `uv` is
+  `{ hourly: [{date, hour, value}], daily?, degraded?, source? }`; `source:
+  "uvindexapi"` marks uvindexapi.com's forecast, stored while EPA's hourly
+  product is down (`hourly` is the array
   `loadWeather()` checks to decide the cache is fresh). Written by the cron
   (`*/15 * * * *`) and warmed by `loadWeather()` on a cold cache. Inspecting is
   safe; a bad or deleted value self-heals within 15 min (or on the next
