@@ -258,6 +258,8 @@ for (const path of ["/uv", "/es/uv", "/", "/weather"]) {
   const html = await (await ouH.get(path, { headers: { accept: "text/html" } })).text();
   check(`${path}: links OpenUV.io`, html.includes(OU_LINK), true);
 }
+const ouUv = await (await ouH.get("/uv", { headers: { accept: "text/html" } })).text();
+check("/uv: the footer itself credits OpenUV.io", (ouUv.match(/<footer>[\s\S]*<\/footer>/) || [""])[0].includes(OU_LINK), true);
 const ouApi = await (await ouH.get("/api/weather")).json();
 check("/api/weather: values withheld, source says why", { current: ouApi.uv?.current, peak: ouApi.uv?.peakToday, why: /OpenUV\.io/.test(ouApi.uv?.source || "") }, { current: null, peak: null, why: true });
 const mcp = async (hh, method, params) => (await (await hh.worker.fetch(new Request("https://crosbynews.com/mcp", { method: "POST", headers: { "content-type": "application/json", accept: "application/json, text/event-stream" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }) }), hh.env, hh.ctx)).json()).result;
