@@ -11,9 +11,14 @@
 // UVAPI_DEC02 is trimmed from the real response served on 2026-12-02 at
 // 03:40 UTC (values verbatim), plus rows chosen to be dropped.
 //
+// OpenUV.io is the last hourly fallback, on a 50-a-day key, and its terms
+// forbid passing the data on: the throttle must hold, and its numbers must
+// never reach /api/weather or MCP. OPENUV_DEC02 is the real forecast the
+// Worker received on 2026-12-02 (values and stamps verbatim).
+//
 // Run: node scripts/test-uv-fallback.mjs
 
-import { parseUvIndexApi, fetchUv, carryUvToday, uvCurrent, uvPeakToday } from "../src/features/air.js";
+import { parseUvIndexApi, fetchUv, carryUvToday, uvCurrent, uvPeakToday, parseOpenUv, openUvRows, OPENUV_KV_KEY } from "../src/features/air.js";
 import { createHarness } from "./lib/harness.mjs";
 
 let failed = 0;
@@ -134,6 +139,139 @@ check("EPA data: /uv credits the EPA", epaHtml.includes('UV forecast from the <a
 check("EPA data: no uvindexapi.com link", epaHtml.includes("uvindexapi.com"), false);
 const epaApi = await (await plain.get("/api/weather")).json();
 check("EPA data: /api/weather source is the EPA, no licence field", { source: epaApi.uv?.source, license: epaApi.uv?.license }, { source: "U.S. EPA (Envirofacts UV, ZIP 77532)", license: undefined });
+
+
+console.log("\nparseOpenUv — stamps rounded to the hour, Central clock, 6 AM to 6 PM, whole numbers:");
+const OPENUV_DEC02 = { result: [
+  ["2026-12-02T13:00:34.741Z", 0], ["2026-12-02T14:00:34.741Z", 0.2365], ["2026-12-02T15:00:34.741Z", 0.977],
+  ["2026-12-02T16:00:34.741Z", 1.9642], ["2026-12-02T17:00:34.741Z", 2.9514], ["2026-12-02T18:00:34.741Z", 3.517],
+  ["2026-12-02T19:00:34.741Z", 3.1366], ["2026-12-02T20:00:34.741Z", 2.2727], ["2026-12-02T21:00:34.741Z", 1.1929],
+  ["2026-12-02T22:00:34.741Z", 0.4319], ["2026-12-02T23:00:34.741Z", 0.0514],
+  ["2026-12-03T01:00:00.000Z", 0], ["2026-12-01T17:59:47.531Z", 3.517], ["2026-12-02T18:30:00.000Z", null],
+].map(([uv_time, uv]) => ({ uv_time, uv })) };
+check("rows for 2026-12-02", parseOpenUv(OPENUV_DEC02, "2026-12-02"), [
+  { date: "2026-12-02", hour: 7, value: 0 }, { date: "2026-12-02", hour: 8, value: 0 }, { date: "2026-12-02", hour: 9, value: 1 },
+  { date: "2026-12-02", hour: 10, value: 2 }, { date: "2026-12-02", hour: 11, value: 3 }, { date: "2026-12-02", hour: 12, value: 4 },
+  { date: "2026-12-02", hour: 13, value: 3 }, { date: "2026-12-02", hour: 14, value: 2 }, { date: "2026-12-02", hour: 15, value: 1 },
+  { date: "2026-12-02", hour: 16, value: 0 }, { date: "2026-12-02", hour: 17, value: 0 },
+]);
+check("a :59:47 stamp rounds up to the hour (Dec 1, 12 PM)", parseOpenUv(OPENUV_DEC02, "2026-12-01"), [{ date: "2026-12-01", hour: 12, value: 4 }]);
+
+console.log("\nopenUvRows — the quota: cron only, one attempt per two hours, failures recorded, stop when low:");
+const memKv = (init = {}) => {
+  const m = new Map(Object.entries(init).map(([k, v]) => [k, JSON.stringify(v)]));
+  return { m, get: async (k, t) => (m.has(k) ? (t === "json" ? JSON.parse(m.get(k)) : m.get(k)) : null), put: async (k, v) => { m.set(k, v); } };
+};
+const openUvStub = ({ status = 200, left = 40, body = OPENUV_DEC02 } = {}) => {
+  const calls = [];
+  globalThis.fetch = async (u, init) => {
+    calls.push({ url: String(u), token: init?.headers?.["x-access-token"] });
+    return new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "x-ratelimit-remaining": String(left) } });
+  };
+  return calls;
+};
+const T0 = Date.parse("2026-12-02T10:00:00-06:00");
+const tick = (ms) => { Date.now = () => ms; };
+try {
+  tick(T0);
+  let env = { OPENUV_API_KEY: "test-key", WEATHER: memKv() };
+  let calls = openUvStub();
+  const rows = await openUvRows(env, { allowFetch: true });
+  check("first cron tick: exactly two calls", calls.length, 2);
+  check("...one per day, each with dt", calls.map((c) => c.url.match(/dt=([^&]+)/)?.[1]), ["2026-12-02T18:00:00.000Z", "2026-12-03T18:00:00.000Z"]);
+  check("...with the key in x-access-token", calls.every((c) => c.token === "test-key"), true);
+  check("...returns today's rows (noon 4)", rows.find((e) => e.date === "2026-12-02" && e.hour === 12)?.value, 4);
+  check("...and records the attempt", JSON.parse(env.WEATHER.m.get(OPENUV_KV_KEY)).lastAttemptAt, new Date(T0).toISOString());
+
+  calls = openUvStub();
+  tick(T0 + 15 * 60000);
+  const again = await openUvRows(env, { allowFetch: true });
+  check("15 minutes later: no call, cached rows", { calls: calls.length, n: again?.length }, { calls: 0, n: 11 });
+  tick(T0 + 2 * 3600000);
+  await openUvRows(env, { allowFetch: true });
+  check("two hours later: two calls again", calls.length, 2);
+
+  calls = openUvStub();
+  tick(T0);
+  check("cold warm (no allowFetch), empty cache: no call, null", { r: await openUvRows({ OPENUV_API_KEY: "k", WEATHER: memKv() }), calls: calls.length }, { r: null, calls: 0 });
+  check("no key: no call, null", { r: await openUvRows({ WEATHER: memKv() }, { allowFetch: true }), calls: calls.length }, { r: null, calls: 0 });
+
+  env = { OPENUV_API_KEY: "k", WEATHER: memKv() };
+  calls = openUvStub({ status: 500 });
+  check("failed attempt → null", await openUvRows(env, { allowFetch: true }), null);
+  tick(T0 + 15 * 60000);
+  await openUvRows(env, { allowFetch: true });
+  check("...and the next tick does not retry", calls.length, 2);
+
+  tick(T0);
+  env = { OPENUV_API_KEY: "k", WEATHER: memKv() };
+  calls = openUvStub({ left: 5 });
+  await openUvRows(env, { allowFetch: true });
+  check("fewer than 10 left: stops after that call", calls.length, 1);
+  tick(T0 + 3 * 3600000);
+  await openUvRows(env, { allowFetch: true });
+  check("...and stays stopped three hours later", calls.length, 1);
+
+  tick(T0);
+  env = { OPENUV_API_KEY: "k", WEATHER: memKv() };
+  calls = openUvStub({ status: 401, body: { error: "Invalid token" } });
+  await openUvRows(env, { allowFetch: true });
+  tick(T0 + 3 * 3600000);
+  await openUvRows(env, { allowFetch: true });
+  check("401: one call, then stopped", calls.length, 1);
+
+  console.log("\nfetchUv — where OpenUV.io sits in the chain:");
+  tick(T0);
+  const chain = ({ daily }) => {
+    const calls = [];
+    globalThis.fetch = async (u) => {
+      const url = String(u); calls.push(url);
+      if (url.includes("UVHOURLY")) return notFound();
+      if (url.includes("uvindexapi.com")) return json({ ok: false }, 503);
+      if (url.includes("UVDAILY")) return json(daily);
+      if (url.includes("openuv.io")) return new Response(JSON.stringify(OPENUV_DEC02), { headers: { "x-ratelimit-remaining": "40" } });
+      throw new Error(url);
+    };
+    return calls;
+  };
+  calls = chain({ daily: EPA_DAILY });
+  const todayDaily = await fetchUv({ env: { OPENUV_API_KEY: "k", WEATHER: memKv() }, allowOpenUvFetch: true });
+  check("EPA daily peak for today wins over OpenUV.io", { daily: todayDaily.daily, source: todayDaily.source, openuv: calls.some((u) => u.includes("openuv.io")) }, { daily: { date: "2026-12-02", peak: 4 }, source: undefined, openuv: false });
+  const STALE = [{ ZIP_CODE: "77532", UV_INDEX: "4", DATE: "Nov/30/2026" }];
+  calls = chain({ daily: STALE });
+  const ou = await fetchUv({ env: { OPENUV_API_KEY: "k", WEATHER: memKv() }, allowOpenUvFetch: true });
+  check("EPA daily stale → OpenUV.io rows", { source: ou.source, noon: ou.hourly.find((e) => e.date === "2026-12-02" && e.hour === 12)?.value }, { source: "openuv", noon: 4 });
+  calls = chain({ daily: STALE });
+  const cold = await fetchUv({ env: { OPENUV_API_KEY: "k", WEATHER: memKv() } });
+  check("cold warm, no OpenUV cache → stale EPA daily, no OpenUV call", { daily: cold.daily?.date, openuv: calls.some((u) => u.includes("openuv.io")) }, { daily: "2026-11-30", openuv: false });
+} finally {
+  globalThis.fetch = realFetch;
+  Date.now = realNow;
+}
+
+console.log("\nOpenUV.io's numbers: named on pages, never in /api/weather or MCP:");
+// Includes an hour-22 row so the fixture clock (10:20 PM CT) has a current value to leak.
+const ouDay = (date) => [...day(date), { date, hour: 22, value: 3 }];
+const ouH = await createHarness({ mutate: (v) => { v.weather.uv = { source: "openuv", degraded: "x", hourly: [...ouDay("2026-11-10"), ...day("2026-11-11")] }; } });
+const OU_LINK = '<a href="https://www.openuv.io">OpenUV.io</a>';
+for (const path of ["/uv", "/es/uv", "/", "/weather"]) {
+  const html = await (await ouH.get(path, { headers: { accept: "text/html" } })).text();
+  check(`${path}: links OpenUV.io`, html.includes(OU_LINK), true);
+}
+const ouApi = await (await ouH.get("/api/weather")).json();
+check("/api/weather: values withheld, source says why", { current: ouApi.uv?.current, peak: ouApi.uv?.peakToday, why: /OpenUV\.io/.test(ouApi.uv?.source || "") }, { current: null, peak: null, why: true });
+const mcp = async (hh, method, params) => (await (await hh.worker.fetch(new Request("https://crosbynews.com/mcp", { method: "POST", headers: { "content-type": "application/json", accept: "application/json, text/event-stream" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }) }), hh.env, hh.ctx)).json()).result;
+const cc = await mcp(ouH, "tools/call", { name: "get_current_conditions", arguments: {} });
+check("MCP get_current_conditions: no uv object", cc?.structuredContent?.uv, null);
+check("MCP get_current_conditions: no UV in the text", /UV index/.test(cc?.content?.[0]?.text || ""), false);
+const ctlH = await createHarness({ mutate: (v) => { v.weather.uv = { source: "uvindexapi", degraded: "x", hourly: [...ouDay("2026-11-10"), ...day("2026-11-11")] }; } });
+const brief = await mcp(ouH, "prompts/get", { name: "crosby_briefing", arguments: {} });
+check("MCP crosby_briefing: the prompt came back", JSON.stringify(brief || "").includes("Live Crosby, TX data"), true);
+check("MCP crosby_briefing: no UV line", /UV index/.test(JSON.stringify(brief || "")), false);
+const ctlBrief = await mcp(ctlH, "prompts/get", { name: "crosby_briefing", arguments: {} });
+check("control: uvindexapi.com rows do reach the briefing", /UV index: 3 \(Moderate\) now/.test(JSON.stringify(ctlBrief || "")), true);
+const ctl = await mcp(ctlH, "tools/call", { name: "get_current_conditions", arguments: {} });
+check("control: the same rows from uvindexapi.com do reach MCP", ctl?.structuredContent?.uv?.current, 3);
 
 console.log(failed ? `\n${failed} check(s) failed` : "\nall UV fallback checks passed");
 process.exit(failed ? 1 : 0);

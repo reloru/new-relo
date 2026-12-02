@@ -6,6 +6,8 @@ guidance for each band. Linked from the `/weather` "Sun, air and pollen" UV row.
 
 While EPA's hourly product is down, the numbers are uvindexapi.com's hourly
 forecast instead (`fetchUv()` in `src/features/air.js`), and the page says so.
+If that is down too, EPA's daily peak when it is for today, then OpenUV.io's
+hourly forecast (below), then EPA's daily peak for an earlier date.
 
 ## Fallback: uvindexapi.com
 
@@ -28,6 +30,28 @@ forecast instead (`fetchUv()` in `src/features/air.js`), and the page says so.
 - Health: the `uv` row stays `ok: false` while EPA's hourly product is down,
   and names the fallback (`docs/endpoints/api/health.md`).
 - Tested by `scripts/test-uv-fallback.mjs`.
+
+## Fallback: OpenUV.io
+
+- On the owner's free key, the Worker secret `OPENUV_API_KEY` (50 requests a
+  day). Never put the key in the repo.
+- Used only after EPA hourly, uvindexapi.com and a today-dated EPA daily peak
+  have all failed. Fetched only by the cron (`fetchWeather(env, { cron: true })`),
+  never on a request's cold warm, at most once every 2 hours: two calls, today
+  and tomorrow, each with `dt` (without it, a call at 04:00 UTC returned the
+  previous day). Every attempt is recorded in the `openuv` KV key, failed or
+  not. A 401/403 or fewer than 10 requests left stops calls for 12 hours.
+- Shape: `parseOpenUv()` rounds `uv_time` (stamped a few seconds off the
+  hour) to the nearest hour, keeps 6 AM to 6 PM Central, rounds values.
+- Terms: display to the site's own visitors is allowed; passing the data on
+  is not ("under no circumstances whatsoever may You transfer ... outside of
+  your application(s)"). So `uvForExport()` removes it from `/api/weather`
+  (values null, `source` says why), MCP `get_current_conditions` and the
+  `crosby_briefing` prompt. The pages name OpenUV.io with a link.
+- Checked 2026-12-02 from the Worker: its Dec 2 forecast matched Dec 1's
+  almost exactly (peak 3.5) although Dec 2 was forecast overcast, so it does
+  not appear to follow cloud cover. On clear Dec 1 its peak (3.5) was below
+  uvindexapi.com's (4.1).
 
 | | |
 |---|---|

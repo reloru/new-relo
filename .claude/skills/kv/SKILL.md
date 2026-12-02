@@ -35,12 +35,19 @@ rm -rf .wrangler/state          # next `wrangler dev` starts truly empty
 - **`weather`** — NWS forecast + active alerts, shape
   `{ updated, place, periods, hourly, alerts, uv, aqi }`. `uv` is
   `{ hourly: [{date, hour, value}], daily?, degraded?, source? }`; `source:
-  "uvindexapi"` marks uvindexapi.com's forecast, stored while EPA's hourly
-  product is down (`hourly` is the array
+  "uvindexapi"` or `"openuv"` marks a fallback forecast, stored while EPA's
+  hourly product is down (`hourly` is the array
   `loadWeather()` checks to decide the cache is fresh). Written by the cron
   (`*/15 * * * *`) and warmed by `loadWeather()` on a cold cache. Inspecting is
   safe; a bad or deleted value self-heals within 15 min (or on the next
   request). Low risk.
+- **`openuv`** — the OpenUV.io fallback's cache and throttle, shape
+  `{ lastAttemptAt, fetchedAt, hourly, left, lastStatus, blockedUntil? }`.
+  Written only by the cron, only while EPA hourly, uvindexapi.com and today's
+  EPA daily peak are all unavailable, at most every 2 hours (2 calls each,
+  50 a day on the free key). Deleting it is safe but lets the next tick spend
+  2 calls. Never paste its rows anywhere public: OpenUV's terms forbid
+  passing the data on.
 - **`calendar`** — Crosby ISD school calendar, shape
   `{ updated, events: [{ summary, location, start, allDay, end }] }` (`events`
   is the array `loadCalendar()` checks for freshness). Written by the same cron
