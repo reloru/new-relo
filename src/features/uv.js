@@ -1,4 +1,5 @@
-// /uv — the EPA's UV index forecast for Crosby's ZIP code, hour by hour.
+// /uv — the EPA's UV index forecast for Crosby's ZIP code, hour by hour, or
+// uvindexapi.com's while EPA's hourly product is down (named on the page).
 //
 // The numbers are the same ones /weather and the front page show (data.uv in
 // the weather cache, written by fetchUv() in features/air.js); this page adds
@@ -11,7 +12,7 @@ import { TZ } from "../config.js";
 import { BASE_CSS } from "../assets/base-css.js";
 import { topbar, footer, weatherTabs, linkRow, scrollBox } from "../chrome.js";
 import { JSONLD_SITE, sharedHead } from "../seo.js";
-import { uvCurrent, uvPeakOn, uvCategory, uvFocusDate, ctDateStr, UV_ZIP } from "./air.js";
+import { uvCurrent, uvPeakOn, uvCategory, uvFocusDate, ctDateStr, UV_ZIP, uvFromUvIndexApi, uvAttributionHtml, UVINDEX_SITE } from "./air.js";
 
 const PATH = "/uv";
 export const EPA_UV_SCALE_URL = "https://www.epa.gov/sunsafety/uv-index-scale-0";
@@ -67,11 +68,25 @@ const DESC = [
   "The EPA's UV index forecast for Crosby, TX: the day's peak, hour by hour, and what each level means for protecting your skin.",
   "El pronóstico del índice UV de la EPA para Crosby, TX: el pico del día, hora por hora, y qué significa cada nivel para proteger tu piel.",
 ];
-const intro = (lang) =>
-  T(
+const intro = (lang, alt) =>
+  alt
+    ? T(
+        lang,
+        "A forecast of the sun's ultraviolet strength for Crosby. The higher the number, the faster unprotected skin burns.",
+        "Un pronóstico de la fuerza ultravioleta del sol para Crosby. Entre más alto el número, más rápido se quema la piel sin protección.",
+      )
+    : T(
     lang,
     `The EPA's forecast of the sun's ultraviolet strength for Crosby's ZIP code, ${UV_ZIP}. The higher the number, the faster unprotected skin burns.`,
     `El pronóstico de la EPA de la fuerza ultravioleta del sol para el código postal de Crosby, ${UV_ZIP}. Entre más alto el número, más rápido se quema la piel sin protección.`,
+  );
+// While the numbers are uvindexapi.com's, the page says so beside them, with
+// the link its licence requires.
+const altNote = (lang) =>
+  T(
+    lang,
+    "The EPA's hourly UV forecast is not available right now, so these numbers are uvindexapi.com's forecast, which it says comes from NOAA.",
+    "El pronóstico UV por hora de la EPA no está disponible en este momento, así que estas cifras son el pronóstico de uvindexapi.com, que dice que proviene de la NOAA.",
   );
 const peakLabel = (v, lang) => (v.today ? T(lang, "Peak today", "Pico de hoy") : T(lang, "Peak tomorrow", "Pico de mañana"));
 const shadowRule = (lang) =>
@@ -87,6 +102,7 @@ export function uvHtml(data, lang) {
   const desc = T(lang, ...DESC);
   const max = Math.max(1, ...v.hours.map((h) => h.value));
   const band = v.peak != null ? uvBand(v.peak) : null;
+  const alt = uvFromUvIndexApi(data);
   return `<!DOCTYPE html>
 <html lang="${T(lang, "en", "es-MX")}">
 <head>
@@ -138,7 +154,8 @@ ${topbar(PATH, lang)}
 <main id="main">
   ${weatherTabs(PATH, lang)}
   <h1>${esc(title)}</h1>
-  <p class="intro">${esc(intro(lang))}</p>
+  <p class="intro">${esc(intro(lang, alt))}</p>
+  ${alt && v.peak != null ? `<p class="intro" data-nosnippet>${esc(altNote(lang)).replace("uvindexapi.com", `<a href="${UVINDEX_SITE}">uvindexapi.com</a>`)}</p>` : ""}
   ${
     v.peak != null
       ? `<div class="uv-hero ${uvClass(v.peak)}" data-nosnippet>
@@ -175,14 +192,16 @@ ${UV_BANDS.map((b) => `      <tr><td>${esc(b.range)}</td><td>${esc(T(lang, ...b.
     ${linkRow(lang, [{ path: "/weather", label: T(lang, "Weather forecast", "Pronóstico del clima") }, { path: "/air", label: T(lang, "Air quality", "Calidad del aire") }, { path: "/methods", hash: "#air", label: T(lang, "How these numbers are made", "Cómo se obtienen estas cifras") }, { url: EPA_UV_SCALE_URL, label: T(lang, "EPA UV index scale", "Escala del índice UV de la EPA") }])}
   </section>
 </main>
-${footer({ page: PATH, lang, source: T(lang, `UV forecast from the <a href="https://www.epa.gov/sunsafety">U.S. Environmental Protection Agency</a>.`, `Pronóstico UV de la <a href="https://www.epa.gov/sunsafety">Agencia de Protección Ambiental de EE. UU.</a>`), data })}
+${footer({ page: PATH, lang, source: alt ? uvAttributionHtml(lang) : T(lang, `UV forecast from the <a href="https://www.epa.gov/sunsafety">U.S. Environmental Protection Agency</a>.`, `Pronóstico UV de la <a href="https://www.epa.gov/sunsafety">Agencia de Protección Ambiental de EE. UU.</a>`), data })}
 </body>
 </html>`;
 }
 
 export function uvMarkdown(data, lang) {
   const v = uvView(data ?? {});
-  const out = [`# ${T(lang, ...TITLE)}`, "", intro(lang), ""];
+  const alt = uvFromUvIndexApi(data);
+  const out = [`# ${T(lang, ...TITLE)}`, "", intro(lang, alt), ""];
+  if (alt && v.peak != null) out.push(altNote(lang).replace("uvindexapi.com", `[uvindexapi.com](${UVINDEX_SITE})`), "");
   if (v.peak != null) {
     out.push(`**${peakLabel(v, lang)}, ${dayName(v.date, lang)}: ${v.peak} (${uvCategory(v.peak, lang)})**${v.now != null ? `. ${T(lang, "Right now", "Ahora")}: ${v.now} (${uvCategory(v.now, lang)})` : ""}`, "");
     out.push(`## ${T(lang, "What to do", "Qué hacer")}`, "", T(lang, ...uvBand(v.peak).what), "");
@@ -194,6 +213,6 @@ export function uvMarkdown(data, lang) {
   } else out.push(T(lang, "The EPA's UV forecast is not available right now.", "El pronóstico UV de la EPA no está disponible en este momento."), "");
   out.push(`## ${T(lang, "How to read the UV index", "Cómo leer el índice UV")}`, "", `| ${T(lang, "UV index", "Índice UV")} | ${T(lang, "Level", "Nivel")} | ${T(lang, "What the EPA advises", "Lo que aconseja la EPA")} |`, "|---|---|---|");
   for (const b of UV_BANDS) out.push(`| ${b.range} | ${T(lang, ...b.name)} | ${T(lang, ...b.what)} |`);
-  out.push("", shadowRule(lang), "", "---", `${T(lang, "UV forecast from the U.S. Environmental Protection Agency", "Pronóstico UV de la Agencia de Protección Ambiental de EE. UU.")}: ${EPA_UV_SCALE_URL} · [crosbynews.com](${canonicalFor("/", lang)})`);
+  out.push("", shadowRule(lang), "", "---", `${alt ? T(lang, "UV forecast from uvindexapi.com", "Pronóstico UV de uvindexapi.com") + `: ${UVINDEX_SITE}` : `${T(lang, "UV forecast from the U.S. Environmental Protection Agency", "Pronóstico UV de la Agencia de Protección Ambiental de EE. UU.")}: ${EPA_UV_SCALE_URL}`} · [crosbynews.com](${canonicalFor("/", lang)})`);
   return out.join("\n");
 }

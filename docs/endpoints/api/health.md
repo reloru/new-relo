@@ -191,10 +191,12 @@ refresh — so before 2026-11-10 a dead or frozen AQI or UV feed was invisible:
 `weather` kept reporting `ok: true`, and its `dataChangedAt` kept moving
 because the hourly forecast changes every tick.
 
-`uv` also reports `ok: false` while the site is serving EPA's **daily** UV peak
-because the hourly product is down ("EPA's hourly UV product is unavailable …
-showing EPA's daily peak forecast only"). The page has a UV number in that
-state; the row says the primary product does not.
+`uv` also reports `ok: false` while EPA's hourly product is down and the site
+is serving a fallback: uvindexapi.com's hourly forecast ("EPA's hourly UV
+product is unavailable … showing uvindexapi.com's hourly forecast instead"),
+or, when that fails too, EPA's **daily** peak ("… showing EPA's daily peak
+forecast only"). The pages have UV numbers in both states; the row says the
+primary product does not.
 
 Except before 4 AM Central: EPA's hourly product answers 404 every night from
 about midnight until the new forecast day posts, around 3:15 AM (observed

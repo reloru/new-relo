@@ -24,6 +24,7 @@ export const PRIVACY = {
       p: [
         "The site displays data from several external, public sources. The site's server fetches all of it and keeps a copy, so your browser never contacts these sources and nothing about you is sent to them:",
         "U.S. National Weather Service (api.weather.gov): public-domain forecasts, conditions, and alerts for Crosby, TX; and the U.S. EPA (UV index) and NOAA (river and bayou levels, the tropical outlook and the radar image).",
+        "uvindexapi.com: an hourly UV forecast for Crosby's coordinates, requested only while EPA's hourly UV forecast is unavailable.",
         "EPA/AirNow (airnowapi.org): the measured air-quality index for the Houston-Galveston-Brazoria reporting area that includes Crosby; Open-Meteo provides a modeled fallback for Crosby's coordinates when AirNow isn't reporting (labeled measured vs modeled throughout).",
         "Houston Health Department (houstonhealth.org): the measured daily pollen and mold count (tree, weed, and grass pollen and mold spores, on the National Allergy Bureau scale) for the Houston area, which applies regionally to Crosby; published weekday mornings.",
         "U.S. Geological Survey (api.waterdata.usgs.gov): real-time water conditions (temperature, dissolved oxygen, pH, turbidity, and stage) for the nearby waters people fish, and the rain measured at the Lake Houston dam.",
@@ -85,6 +86,7 @@ export const PRIVACY_ES = {
       p: [
         "El sitio muestra datos de varias fuentes externas y públicas. El servidor del sitio lo obtiene todo y guarda una copia, así que tu navegador nunca contacta estas fuentes y no se les envía nada sobre ti:",
         "Servicio Meteorológico Nacional de EE. UU. (api.weather.gov): pronósticos, condiciones y alertas de dominio público para Crosby, TX; además de la EPA de EE. UU. (índice UV) y la NOAA (niveles de ríos y arroyos, el panorama tropical y la imagen de radar).",
+        "uvindexapi.com: un pronóstico UV por hora para las coordenadas de Crosby, que se pide solo mientras el pronóstico UV por hora de la EPA no está disponible.",
         "EPA/AirNow (airnowapi.org): el índice de calidad del aire medido para el área de reporte Houston-Galveston-Brazoria que incluye a Crosby; Open-Meteo aporta un respaldo modelado para las coordenadas de Crosby cuando AirNow no reporta (etiquetado como medido o modelado en todo el sitio).",
         "Departamento de Salud de Houston (houstonhealth.org): el conteo diario medido de polen y moho (polen de árboles, malezas y pastos, y esporas de moho, en la escala de la Oficina Nacional de Alergias) para el área de Houston, que aplica regionalmente a Crosby; publicado entre semana por la mañana.",
         "Servicio Geológico de EE. UU. (api.waterdata.usgs.gov): condiciones del agua en tiempo real (temperatura, oxígeno disuelto, pH, turbidez y nivel) de las aguas de pesca cercanas, y la lluvia medida en la presa de Lake Houston.",
