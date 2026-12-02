@@ -18,7 +18,7 @@ import { HOME_SCRIPT } from "../assets/client-scripts.js";
 import { topbar, footer, weatherTabs, linkRow, scrollBox } from "../chrome.js";
 import { JSONLD_SITE, sharedHead } from "../seo.js";
 import { fetchUv, uvCurrent, uvPeakToday, uvPeakOn, uvFocusDate, uvCategory, ctDateStr, fetchAqi, fetchNearbyOzone,
-         aqiCategory, aqiApiObject, uvAltSource, uvAttributionHtml, uvSourceInfo, uvForExport } from "./air.js";
+         aqiCategory, aqiApiObject, uvAltSource, uvAttributionHtml, uvSourceInfo, uvForExport, applyCloudCover, skyCoverByHour } from "./air.js";
 import { pollenCatLabel, pollenCatRank } from "./pollen.js";
 
 export async function getJson(url) {
@@ -41,7 +41,7 @@ export async function fetchWeather(env, { cron = false } = {}) {
   // and the air-quality index (AirNow measured, Open-Meteo modeled fallback)
   // are independent. UV and AQI are each failure-tolerant (null on error) so a
   // third-party hiccup can never block the NWS refresh.
-  const [forecast, hourly, alertsData, uv, aqi, nearbyOzone] = await Promise.all([
+  let [forecast, hourly, alertsData, uv, aqi, nearbyOzone] = await Promise.all([
     getJson(forecastUrl),
     getJson(hourlyUrl),
     getJson(`https://api.weather.gov/alerts/active?point=${LAT},${LON}`),
@@ -58,6 +58,15 @@ export async function fetchWeather(env, { cron = false } = {}) {
       return null;
     }),
   ]);
+  // OpenUV.io's numbers are clear-sky; lower each hour for NWS's forecast sky
+  // cover with OpenUV's own factors. Fetched only when OpenUV is the source.
+  if (uv?.source === "openuv") {
+    const grid = await getJson(points.properties.forecastGridData).catch((e) => {
+      console.error("NWS sky cover fetch failed:", e && e.message);
+      return null;
+    });
+    uv = applyCloudCover(uv, grid ? skyCoverByHour(grid) : null);
+  }
   // Cross-reference monitor rides along with the AQI object (both are air
   // quality, and the /air card + /api/air read it there). Kept even when the
   // headline falls back to modeled — a real nearby monitor reading is useful.

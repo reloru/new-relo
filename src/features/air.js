@@ -109,10 +109,12 @@ async function fetchUvIndexApi() {
 // numbers appear on pages only, never in /api/weather or MCP (uvForExport).
 // Its UV is clear-sky by its own FAQ: computed from the sun's zenith angle and
 // ozone (NASA OMI OMTO3e) with NIWA's model, factored for elevation and
-// sun-earth distance, with cloud correction left to the client. The site does
-// not correct it (the terms forbid modifying the data) and says it is
-// clear-sky wherever it shows. Seen 2026-12-02: its Dec 2 forecast matched
-// Dec 1's although Dec 2 was forecast overcast. A forecast covers one day, sunrise to
+// sun-earth distance, with cloud correction left to the client: its FAQ gives
+// the factors and invites apps to apply them ("you could use that information
+// ... to correct OpenUV UV Index value"). fetchWeather() does, per hour, with
+// the NWS gridpoint sky-cover forecast (applyCloudCover); without it the
+// clear-sky numbers are shown and labeled so. Seen 2026-12-02: its Dec 2
+// forecast matched Dec 1's although Dec 2 was cloudier. A forecast covers one day, sunrise to
 // sunset, stamped a few seconds off the hour; `dt` picks the day.
 //
 // Quota: calls are made only from the cron (never from a request's cold
@@ -136,9 +138,51 @@ export function parseOpenUv(json, date) {
     const at = Math.round(ms / 3600000) * 3600000;
     const hour = ctHourOf(at);
     if (ctDateStr(at) !== date || hour < UV_DAY_HOURS[0] || hour > UV_DAY_HOURS[1]) continue;
-    rows.push({ date, hour, value: Math.round(value) });
+    rows.push({ date, hour, value: Math.round(value), raw: value });
   }
   return rows;
+}
+
+// OpenUV's FAQ cloud factors, on its cloud-cover fraction thresholds (NWS
+// sky cover is a percent). Its rain/sleet/snow rule is not applied: NWS gives
+// precipitation as a probability, not a condition, and a forecast that is
+// mostly overcast is already in the 31% band.
+export function openUvCloudFactor(skyPercent) {
+  if (skyPercent >= 90) return 0.31;
+  if (skyPercent >= 70) return 0.73;
+  if (skyPercent >= 20) return 0.89;
+  return 1;
+}
+// NWS gridpoint skyCover ({ validTime: "2026-12-02T06:00:00+00:00/PT2H",
+// value: 58 }) as a Map "YYYY-MM-DD H" (Central) → percent, one entry per hour
+// each value covers.
+export function skyCoverByHour(grid) {
+  const out = new Map();
+  for (const v of grid?.properties?.skyCover?.values ?? []) {
+    const m = /^([^/]+)\/P(?:(\d+)D)?(?:T(?:(\d+)H)?)?$/.exec(String(v?.validTime || ""));
+    const start = m && Date.parse(m[1]);
+    if (!m || !Number.isFinite(start) || !Number.isFinite(v.value)) continue;
+    const hours = Number(m[2] || 0) * 24 + Number(m[3] || 0);
+    for (let i = 0; i < hours; i++) {
+      const ms = start + i * 3600000;
+      out.set(`${ctDateStr(ms)} ${ctHourOf(ms)}`, v.value);
+    }
+  }
+  return out;
+}
+// Each OpenUV hour times its cloud factor, rounded. `cloudAdjusted` is true
+// only when every hour had a sky-cover value; an hour without one keeps its
+// clear-sky value. Rows cached before `raw` existed use their rounded value.
+export function applyCloudCover(uv, sky) {
+  if (!Array.isArray(uv?.hourly)) return uv;
+  let all = sky instanceof Map && sky.size > 0;
+  const hourly = uv.hourly.map((e) => {
+    const raw = Number.isFinite(e.raw) ? e.raw : e.value;
+    const pct = sky instanceof Map ? sky.get(`${e.date} ${e.hour}`) : undefined;
+    if (!Number.isFinite(pct)) { all = false; return { date: e.date, hour: e.hour, value: Math.round(raw), raw }; }
+    return { date: e.date, hour: e.hour, value: Math.round(raw * openUvCloudFactor(pct)), raw, sky: pct };
+  });
+  return { ...uv, hourly, cloudAdjusted: all };
 }
 async function openUvDay(key, date) {
   const res = await fetch(`https://api.openuv.io/api/v1/forecast?lat=${LAT}&lng=${LON}&alt=10&dt=${date}T18:00:00.000Z`, {

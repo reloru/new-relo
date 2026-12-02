@@ -42,7 +42,9 @@ rm -rf .wrangler/state          # next `wrangler dev` starts truly empty
   safe; a bad or deleted value self-heals within 15 min (or on the next
   request). Low risk.
 - **`openuv`** — the OpenUV.io fallback's cache and throttle, shape
-  `{ lastAttemptAt, fetchedAt, hourly, left, lastStatus, blockedUntil? }`.
+  `{ lastAttemptAt, fetchedAt, hourly, left, lastStatus, blockedUntil? }`;
+  `hourly` rows keep OpenUV's clear-sky `raw` value (the cloud adjustment is
+  applied to the `weather` copy each tick).
   Written only by the cron, only while EPA hourly, uvindexapi.com and today's
   EPA daily peak are all unavailable, at most every 2 hours (2 calls each,
   50 a day on the free key). Deleting it is safe but lets the next tick spend

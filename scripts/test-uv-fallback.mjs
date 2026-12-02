@@ -18,7 +18,8 @@
 //
 // Run: node scripts/test-uv-fallback.mjs
 
-import { parseUvIndexApi, fetchUv, carryUvToday, uvCurrent, uvPeakToday, parseOpenUv, openUvRows, OPENUV_KV_KEY } from "../src/features/air.js";
+import { parseUvIndexApi, fetchUv, carryUvToday, uvCurrent, uvPeakToday, parseOpenUv, openUvRows, OPENUV_KV_KEY, openUvCloudFactor, skyCoverByHour, applyCloudCover } from "../src/features/air.js";
+import { fetchWeather } from "../src/features/weather.js";
 import { createHarness } from "./lib/harness.mjs";
 
 let failed = 0;
@@ -149,13 +150,37 @@ const OPENUV_DEC02 = { result: [
   ["2026-12-02T22:00:34.741Z", 0.4319], ["2026-12-02T23:00:34.741Z", 0.0514],
   ["2026-12-03T01:00:00.000Z", 0], ["2026-12-01T17:59:47.531Z", 3.517], ["2026-12-02T18:30:00.000Z", null],
 ].map(([uv_time, uv]) => ({ uv_time, uv })) };
-check("rows for 2026-12-02", parseOpenUv(OPENUV_DEC02, "2026-12-02"), [
-  { date: "2026-12-02", hour: 7, value: 0 }, { date: "2026-12-02", hour: 8, value: 0 }, { date: "2026-12-02", hour: 9, value: 1 },
-  { date: "2026-12-02", hour: 10, value: 2 }, { date: "2026-12-02", hour: 11, value: 3 }, { date: "2026-12-02", hour: 12, value: 4 },
-  { date: "2026-12-02", hour: 13, value: 3 }, { date: "2026-12-02", hour: 14, value: 2 }, { date: "2026-12-02", hour: 15, value: 1 },
-  { date: "2026-12-02", hour: 16, value: 0 }, { date: "2026-12-02", hour: 17, value: 0 },
+check("rows for 2026-12-02 (rounded value, raw kept)", parseOpenUv(OPENUV_DEC02, "2026-12-02"), [
+  { date: "2026-12-02", hour: 7, value: 0, raw: 0 }, { date: "2026-12-02", hour: 8, value: 0, raw: 0.2365 }, { date: "2026-12-02", hour: 9, value: 1, raw: 0.977 },
+  { date: "2026-12-02", hour: 10, value: 2, raw: 1.9642 }, { date: "2026-12-02", hour: 11, value: 3, raw: 2.9514 }, { date: "2026-12-02", hour: 12, value: 4, raw: 3.517 },
+  { date: "2026-12-02", hour: 13, value: 3, raw: 3.1366 }, { date: "2026-12-02", hour: 14, value: 2, raw: 2.2727 }, { date: "2026-12-02", hour: 15, value: 1, raw: 1.1929 },
+  { date: "2026-12-02", hour: 16, value: 0, raw: 0.4319 }, { date: "2026-12-02", hour: 17, value: 0, raw: 0.0514 },
 ]);
-check("a :59:47 stamp rounds up to the hour (Dec 1, 12 PM)", parseOpenUv(OPENUV_DEC02, "2026-12-01"), [{ date: "2026-12-01", hour: 12, value: 4 }]);
+check("a :59:47 stamp rounds up to the hour (Dec 1, 12 PM)", parseOpenUv(OPENUV_DEC02, "2026-12-01"), [{ date: "2026-12-01", hour: 12, value: 4, raw: 3.517 }]);
+
+console.log("\nCloud correction — OpenUV's FAQ factors on NWS sky cover:");
+check("factor at 0, 19, 20, 69, 70, 89, 90, 100%", [0, 19, 20, 69, 70, 89, 90, 100].map(openUvCloudFactor), [1, 1, 0.89, 0.89, 0.73, 0.73, 0.31, 0.31]);
+// Real NWS gridpoint skyCover values for HGX/75,101 (updated 2026-12-02 04:56 UTC), plus a P1DT2H span.
+const GRID = { properties: { skyCover: { values: [
+  { validTime: "2026-12-02T06:00:00+00:00/PT2H", value: 58 },
+  { validTime: "2026-12-02T17:00:00+00:00/PT1H", value: 64 },
+  { validTime: "2026-12-02T18:00:00+00:00/PT1H", value: 69 },
+  { validTime: "2026-12-02T19:00:00+00:00/PT1H", value: 68 },
+  { validTime: "2026-12-05T06:00:00+00:00/P1DT2H", value: 95 },
+  { validTime: "bad", value: 50 },
+] } } };
+const sky = skyCoverByHour(GRID);
+check("06Z/PT2H → midnight and 1 AM Central", [sky.get("2026-12-02 0"), sky.get("2026-12-02 1"), sky.get("2026-12-02 2")], [58, 58, undefined]);
+check("17Z, 18Z, 19Z → 11 AM, noon, 1 PM Central", [sky.get("2026-12-02 11"), sky.get("2026-12-02 12"), sky.get("2026-12-02 13")], [64, 69, 68]);
+check("P1DT2H spans 26 hours", [sky.get("2026-12-05 0"), sky.get("2026-12-06 1"), sky.get("2026-12-06 2")], [95, 95, undefined]);
+const rows11to13 = parseOpenUv(OPENUV_DEC02, "2026-12-02").filter((e) => e.hour >= 11 && e.hour <= 13);
+const adj = applyCloudCover({ source: "openuv", hourly: rows11to13 }, sky);
+check("64–69% cover → ×0.89: 2.9514, 3.517, 3.1366 → 3, 3, 3", { values: adj.hourly.map((e) => e.value), sky: adj.hourly.map((e) => e.sky), adjusted: adj.cloudAdjusted }, { values: [3, 3, 3], sky: [64, 69, 68], adjusted: true });
+const noon = (pct) => applyCloudCover({ hourly: [{ date: "2026-12-02", hour: 12, value: 4, raw: 3.517 }] }, new Map([["2026-12-02 12", pct]])).hourly[0].value;
+check("noon 3.517 at 10%, 75%, 95% cover → 4, 3, 1", [noon(10), noon(75), noon(95)], [4, 3, 1]);
+const partial = applyCloudCover({ hourly: [...rows11to13, { date: "2026-12-02", hour: 14, value: 2, raw: 2.2727 }] }, sky);
+check("an hour without sky cover keeps its clear-sky value, and the snapshot is not adjusted", { v: partial.hourly[3].value, adjusted: partial.cloudAdjusted }, { v: 2, adjusted: false });
+check("no sky cover at all → clear-sky values, not adjusted", (({ hourly, cloudAdjusted }) => ({ v: hourly.map((e) => e.value), cloudAdjusted }))(applyCloudCover({ hourly: rows11to13 }, null)), { v: [3, 4, 3], cloudAdjusted: false });
 
 console.log("\nopenUvRows — the quota: cron only, one attempt per two hours, failures recorded, stop when low:");
 const memKv = (init = {}) => {
@@ -249,6 +274,38 @@ try {
   Date.now = realNow;
 }
 
+console.log("\nfetchWeather — fetches NWS sky cover only for OpenUV.io, and applies it:");
+{
+  const G = "https://api.weather.gov/gridpoints/HGX/75,101";
+  const overcast = { properties: { skyCover: { values: [{ validTime: "2026-12-02T06:00:00+00:00/PT24H", value: 95 }] } } };
+  const run = async ({ alt, grid }) => {
+    const calls = [];
+    globalThis.fetch = async (u) => {
+      const url = String(u); calls.push(url);
+      const j = (b, st = 200) => new Response(JSON.stringify(b), { status: st, headers: { "content-type": "application/json", "x-ratelimit-remaining": "40" } });
+      if (url.includes("/points/")) return j({ properties: { forecast: "https://api.weather.gov/f", forecastHourly: "https://api.weather.gov/h", forecastGridData: G } });
+      if (url === "https://api.weather.gov/f" || url === "https://api.weather.gov/h") return j({ properties: { periods: [] } });
+      if (url.includes("/alerts/active")) return j({ features: [] });
+      if (url.includes("UVHOURLY")) return j({ error: "x" }, 404);
+      if (url.includes("uvindexapi.com")) return alt ? j(UVAPI_DEC02) : j({ ok: false }, 503);
+      if (url.includes("UVDAILY")) return j([{ ZIP_CODE: "77532", UV_INDEX: "4", DATE: "Nov/30/2026" }]);
+      if (url.includes("openuv.io")) return j(OPENUV_DEC02);
+      if (url === G) return grid ? j(grid) : j({}, 500);
+      return j({}, 404);
+    };
+    tick(T0);
+    try {
+      return { data: await fetchWeather({ OPENUV_API_KEY: "k", WEATHER: memKv() }, { cron: true }), gridCalls: calls.filter((u) => u === G).length };
+    } finally { globalThis.fetch = realFetch; Date.now = realNow; }
+  };
+  const a = await run({ grid: overcast });
+  check("OpenUV + 95% cover: noon 3.517 → 1, adjusted", { noon: a.data.uv?.hourly.find((e) => e.hour === 12)?.value, adjusted: a.data.uv?.cloudAdjusted, grid: a.gridCalls }, { noon: 1, adjusted: true, grid: 1 });
+  const b = await run({ grid: null });
+  check("OpenUV, sky cover fails: clear-sky noon 4, not adjusted", { noon: b.data.uv?.hourly.find((e) => e.hour === 12)?.value, adjusted: b.data.uv?.cloudAdjusted }, { noon: 4, adjusted: false });
+  const c = await run({ alt: true, grid: overcast });
+  check("uvindexapi.com source: no sky-cover fetch, values untouched", { grid: c.gridCalls, noon: c.data.uv?.hourly.find((e) => e.hour === 12)?.value, adjusted: c.data.uv?.cloudAdjusted }, { grid: 0, noon: 4, adjusted: undefined });
+}
+
 console.log("\nOpenUV.io's numbers: named on pages, never in /api/weather or MCP:");
 // Includes an hour-22 row so the fixture clock (10:20 PM CT) has a current value to leak.
 const ouDay = (date) => [...day(date), { date, hour: 22, value: 3 }];
@@ -259,9 +316,14 @@ for (const path of ["/uv", "/es/uv", "/", "/weather"]) {
   check(`${path}: links OpenUV.io`, html.includes(OU_LINK), true);
 }
 const ouUv = await (await ouH.get("/uv", { headers: { accept: "text/html" } })).text();
-check("/uv: says OpenUV.io's numbers are clear-sky", ouUv.includes("calculates UV for a clear sky and does not account for clouds"), true);
+check("/uv, not adjusted: says the numbers are clear-sky", ouUv.includes("the cloud-cover forecast to adjust it is not available right now"), true);
 const ouEs = await (await ouH.get("/es/uv", { headers: { accept: "text/html" } })).text();
-check("/es/uv: says it in Spanish", ouEs.includes("calcula el UV para un cielo despejado y no toma en cuenta las nubes"), true);
+check("/es/uv, not adjusted: says it in Spanish", ouEs.includes("el pronóstico de nubosidad para ajustarlo no está disponible"), true);
+const adjH = await createHarness({ mutate: (v) => { v.weather.uv = { source: "openuv", degraded: "x", cloudAdjusted: true, hourly: [...day("2026-11-10"), ...day("2026-11-11")] }; } });
+const adjUv = await (await adjH.get("/uv", { headers: { accept: "text/html" } })).text();
+check("/uv, adjusted: says each hour is lowered for NWS cloud cover", adjUv.includes("this site lowers each hour for the National Weather Service&#39;s forecast cloud cover") || adjUv.includes("this site lowers each hour for the National Weather Service's forecast cloud cover"), true);
+const adjMd = await (await adjH.get("/es/uv", { headers: { accept: "text/markdown" } })).text();
+check("/es/uv Markdown, adjusted: says it in Spanish", adjMd.includes("este sitio reduce cada hora según la nubosidad pronosticada"), true);
 check("/uv: the footer itself credits OpenUV.io", (ouUv.match(/<footer>[\s\S]*<\/footer>/) || [""])[0].includes(OU_LINK), true);
 const ouApi = await (await ouH.get("/api/weather")).json();
 check("/api/weather: values withheld, source says why", { current: ouApi.uv?.current, peak: ouApi.uv?.peakToday, why: /OpenUV\.io/.test(ouApi.uv?.source || "") }, { current: null, peak: null, why: true });

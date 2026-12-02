@@ -84,21 +84,29 @@ const intro = (lang, alt) =>
 // While the numbers are uvindexapi.com's, the page says so beside them, with
 // the link its licence requires.
 const ALT_SITE = { uvindexapi: [UVINDEX_SITE, "uvindexapi.com"], openuv: [OPENUV_SITE, "OpenUV.io"] };
-const altNote = (lang, alt) =>
+// OpenUV.io's numbers are clear-sky; `adjusted` says whether this site lowered
+// them for the NWS sky-cover forecast (applyCloudCover in air.js).
+const altNote = (lang, alt, adjusted) =>
   alt === "openuv"
-    ? T(
-        lang,
-        "The EPA's UV forecasts and uvindexapi.com are not available right now, so these numbers are OpenUV.io's forecast. OpenUV.io calculates UV for a clear sky and does not account for clouds, so under clouds the real UV is lower.",
-        "Los pronósticos UV de la EPA y uvindexapi.com no están disponibles en este momento, así que estas cifras son el pronóstico de OpenUV.io. OpenUV.io calcula el UV para un cielo despejado y no toma en cuenta las nubes, así que con nubes el UV real es menor.",
-      )
+    ? adjusted
+      ? T(
+          lang,
+          "The EPA's UV forecasts and uvindexapi.com are not available right now, so these numbers are OpenUV.io's forecast. OpenUV.io calculates UV for a clear sky; this site lowers each hour for the National Weather Service's forecast cloud cover, with the factors OpenUV.io publishes (down to 31% under overcast skies).",
+          "Los pronósticos UV de la EPA y uvindexapi.com no están disponibles en este momento, así que estas cifras son el pronóstico de OpenUV.io. OpenUV.io calcula el UV para un cielo despejado; este sitio reduce cada hora según la nubosidad pronosticada por el Servicio Meteorológico Nacional, con los factores que publica OpenUV.io (hasta el 31% con cielo cubierto).",
+        )
+      : T(
+          lang,
+          "The EPA's UV forecasts and uvindexapi.com are not available right now, so these numbers are OpenUV.io's forecast. OpenUV.io calculates UV for a clear sky, and the cloud-cover forecast to adjust it is not available right now, so under clouds the real UV is lower.",
+          "Los pronósticos UV de la EPA y uvindexapi.com no están disponibles en este momento, así que estas cifras son el pronóstico de OpenUV.io. OpenUV.io calcula el UV para un cielo despejado, y el pronóstico de nubosidad para ajustarlo no está disponible en este momento, así que con nubes el UV real es menor.",
+        )
     : T(
         lang,
         "The EPA's hourly UV forecast is not available right now, so these numbers are uvindexapi.com's forecast, which it says comes from NOAA.",
         "El pronóstico UV por hora de la EPA no está disponible en este momento, así que estas cifras son el pronóstico de uvindexapi.com, que dice que proviene de la NOAA.",
       );
 // The note with the source's name as a link (HTML) or Markdown link.
-const altNoteHtml = (lang, alt) => { const [url, name] = ALT_SITE[alt]; return esc(altNote(lang, alt)).replace(name, `<a href="${url}">${name}</a>`); };
-const altNoteMd = (lang, alt) => { const [url, name] = ALT_SITE[alt]; return altNote(lang, alt).replace(name, `[${name}](${url})`); };
+const altNoteHtml = (lang, alt, adjusted) => { const [url, name] = ALT_SITE[alt]; return esc(altNote(lang, alt, adjusted)).replace(name, `<a href="${url}">${name}</a>`); };
+const altNoteMd = (lang, alt, adjusted) => { const [url, name] = ALT_SITE[alt]; return altNote(lang, alt, adjusted).replace(name, `[${name}](${url})`); };
 const peakLabel = (v, lang) => (v.today ? T(lang, "Peak today", "Pico de hoy") : T(lang, "Peak tomorrow", "Pico de mañana"));
 const shadowRule = (lang) =>
   T(
@@ -166,7 +174,7 @@ ${topbar(PATH, lang)}
   ${weatherTabs(PATH, lang)}
   <h1>${esc(title)}</h1>
   <p class="intro">${esc(intro(lang, alt))}</p>
-  ${alt && v.peak != null ? `<p class="intro" data-nosnippet>${altNoteHtml(lang, alt)}</p>` : ""}
+  ${alt && v.peak != null ? `<p class="intro" data-nosnippet>${altNoteHtml(lang, alt, data?.uv?.cloudAdjusted === true)}</p>` : ""}
   ${
     v.peak != null
       ? `<div class="uv-hero ${uvClass(v.peak)}" data-nosnippet>
@@ -212,7 +220,7 @@ export function uvMarkdown(data, lang) {
   const v = uvView(data ?? {});
   const alt = ALT_SITE[uvAltSource(data)] ? uvAltSource(data) : null;
   const out = [`# ${T(lang, ...TITLE)}`, "", intro(lang, alt), ""];
-  if (alt && v.peak != null) out.push(altNoteMd(lang, alt), "");
+  if (alt && v.peak != null) out.push(altNoteMd(lang, alt, data?.uv?.cloudAdjusted === true), "");
   if (v.peak != null) {
     out.push(`**${peakLabel(v, lang)}, ${dayName(v.date, lang)}: ${v.peak} (${uvCategory(v.peak, lang)})**${v.now != null ? `. ${T(lang, "Right now", "Ahora")}: ${v.now} (${uvCategory(v.now, lang)})` : ""}`, "");
     out.push(`## ${T(lang, "What to do", "Qué hacer")}`, "", T(lang, ...uvBand(v.peak).what), "");
