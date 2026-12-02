@@ -871,6 +871,7 @@ ${topbar("/mcp", lang)}
       <li><strong>Grok</strong> — <code>grok mcp add --transport http crosbynews ${SITE}/mcp</code>${T(lang, `, or add it as a custom connector in the Grok app.`, `, o agrégalo como conector personalizado en la app de Grok.`)}</li>
       <li><strong>Perplexity</strong> — ${T(lang, `add a custom connector under Settings, paste the URL, and leave authentication set to none.`, `agrega un conector personalizado en Configuración, pega la URL y deja la autenticación en ninguna.`)}</li>
       <li><strong>ChatGPT</strong> — ${T(lang, `on chatgpt.com, open <strong>Plugins</strong> in the sidebar, choose <strong>Add → Add custom MCP server</strong>, paste the URL, and leave authentication set to <strong>No authentication</strong>. ChatGPT adds custom servers on the web only, not in the mobile app.`, `en chatgpt.com, abre <strong>Plugins</strong> en la barra lateral, elige <strong lang="en">Add → Add custom MCP server</strong>, pega la URL y deja la autenticación en <strong lang="en">No authentication</strong>. ChatGPT solo agrega servidores personalizados en la web, no en la app móvil.`)}</li>
+      <li><strong>Kimi</strong> — ${T(lang, `on kimi.ai, open <strong>Plugins</strong>, choose <strong>+ Custom plugin</strong>, and paste the URL.`, `en kimi.ai, abre <strong lang="en">Plugins</strong>, elige <strong lang="en">+ Custom plugin</strong> y pega la URL.`)}</li>
     </ul>
     <p class="intro">${T(lang, "Prefer a webpage?", "¿Prefieres una página web?")}</p>
     ${linkRow(lang, [{ path: "/weather", label: T(lang, "Forecast", "Pronóstico") }, { path: "/hourly", label: T(lang, "Hour by hour", "Hora por hora") }, { path: "/radar", label: "Radar" }])}
@@ -945,6 +946,7 @@ ${SITE}/mcp
 - **Grok** — \`grok mcp add --transport http crosbynews ${SITE}/mcp\`, o agrégalo como conector personalizado en la app de Grok.
 - **Perplexity** — agrega un conector personalizado en Configuración, pega la URL y deja la autenticación en ninguna.
 - **ChatGPT** — en chatgpt.com, abre **Plugins** en la barra lateral, elige **Add → Add custom MCP server**, pega la URL y deja la autenticación en **No authentication**. ChatGPT solo agrega servidores personalizados en la web, no en la app móvil.
+- **Kimi** — en kimi.ai, abre **Plugins**, elige **+ Custom plugin** y pega la URL.
 
 ¿Prefieres una página web? Mira el [pronóstico en vivo](${SITE}/es/weather),
 [por hora](${SITE}/es/hourly) y [radar](${SITE}/es/radar).
@@ -1002,6 +1004,7 @@ ${SITE}/mcp
 - **Grok** — \`grok mcp add --transport http crosbynews ${SITE}/mcp\`, or add it as a custom connector in the Grok app.
 - **Perplexity** — add a custom connector under Settings, paste the URL, and leave authentication set to none.
 - **ChatGPT** — on chatgpt.com, open **Plugins** in the sidebar, choose **Add → Add custom MCP server**, paste the URL, and leave authentication set to **No authentication**. ChatGPT adds custom servers on the web only, not in the mobile app.
+- **Kimi** — on kimi.ai, open **Plugins**, choose **+ Custom plugin**, and paste the URL.
 
 Prefer a webpage? See the [live forecast](${SITE}/),
 [hourly](${SITE}/hourly), and [radar](${SITE}/radar).
