@@ -48,10 +48,27 @@ hourly forecast (below), then EPA's daily peak for an earlier date.
   your application(s)"). So `uvForExport()` removes it from `/api/weather`
   (values null, `source` says why), MCP `get_current_conditions` and the
   `crosby_briefing` prompt. The pages name OpenUV.io with a link.
-- Checked 2026-12-02 from the Worker: its Dec 2 forecast matched Dec 1's
-  almost exactly (peak 3.5) although Dec 2 was forecast overcast, so it does
-  not appear to follow cloud cover. On clear Dec 1 its peak (3.5) was below
-  uvindexapi.com's (4.1).
+- Clear-sky, by OpenUV's own FAQ: "The clear sky UV Index at sea level is
+  first calculated from the solar zenith angle (SZA) and from ozone forecast
+  fields", with NIWA's model and NASA's OMI OMTO3e ozone, then factored for
+  elevation and sun-earth distance. Cloud correction is left to the client,
+  and the FAQ gives the factors and invites apps to apply them.
+- Cloud correction: `fetchWeather()` fetches the NWS gridpoint forecast
+  (`forecastGridData` from the points call, about 270 KB) only when OpenUV is
+  the source, and `applyCloudCover()` multiplies each hour's raw value by
+  `openUvCloudFactor()` of that hour's `skyCover` percent: below 20% ×1,
+  20–70% ×0.89, 70–90% ×0.73, 90% and up ×0.31, then rounds. The FAQ's
+  rain/sleet/snow rule is not applied (NWS gives precipitation as a
+  probability). `uv.cloudAdjusted` is true only when every hour had a sky
+  value; otherwise the clear-sky numbers show and `/uv` says the adjustment
+  is not available. Rows keep `raw` and `sky`. Prior art: a public Home
+  Assistant config (bacco007/HomeAssistantConfig) applies the same factors as
+  a separate "UV Index (Cloud Effect)" sensor.
+- Seen 2026-12-02 from the Worker: its Dec 2 forecast matched Dec 1's (peak
+  3.5) although Dec 2 was forecast overcast. On clear Dec 1 its peak (3.5) was
+  below uvindexapi.com's (4.1).
+- The FAQ's "50 reqs per sec from one IP Address" is a per-second rate limit;
+  the free key's cap is 50 a day (`x-ratelimit-limit: 50`).
 
 | | |
 |---|---|
