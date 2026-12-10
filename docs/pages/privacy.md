@@ -63,7 +63,7 @@ message content is transmitted, which is exactly what the policy claims.
 
 ## Meta
 
-- Title from `PRIVACY.title` — Crosby, TX Weather / Clima de Crosby, TX
+- Title from `PRIVACY.title` — crosbynews.com (both languages)
 - Description from `PRIVACY.description`
 - OG title/description/type/url
 - JSON-LD: `JSONLD_SITE` + `jsonldPrivacy(lang)` (`WebPage`)

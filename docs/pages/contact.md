@@ -46,7 +46,7 @@ iCloud mailbox — not just this page.
 
 ## Meta
 
-- Title from `CONTACT.title` — Crosby, TX Weather / Clima de Crosby, TX
+- Title from `CONTACT.title` — crosbynews.com (both languages)
 - Description from `CONTACT.description`
 - OG title/description/type/url
 - JSON-LD: `JSONLD_SITE` + `jsonldContact(lang)` (`ContactPage`)

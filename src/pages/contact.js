@@ -100,7 +100,7 @@ export function contactHtml(lang) {
 <html lang="${T(lang, "en", "es-MX")}">
 <head>
 <meta charset="utf-8">
-<title>${esc(C.title)} &mdash; ${T(lang, "Crosby, TX Weather", "Clima de Crosby, TX")}</title>
+<title>${esc(C.title)} &mdash; crosbynews.com</title>
 <meta name="description" content="${esc(C.description)}">
 <meta property="og:title" content="${esc(C.title)}">
 <meta property="og:description" content="${esc(C.description)}">
