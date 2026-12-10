@@ -169,7 +169,7 @@ export function privacyHtml(lang) {
 <html lang="${T(lang, "en", "es-MX")}">
 <head>
 <meta charset="utf-8">
-<title>${esc(P.title)} &mdash; ${T(lang, "Crosby, TX Weather", "Clima de Crosby, TX")}</title>
+<title>${esc(P.title)} &mdash; crosbynews.com</title>
 <meta name="description" content="${esc(P.description)}">
 <meta property="og:title" content="${esc(P.title)}">
 <meta property="og:description" content="${esc(P.description)}">
