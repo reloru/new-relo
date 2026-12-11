@@ -69,6 +69,8 @@ const realFetch = globalThis.fetch;
 const realNow = Date.now;
 Date.now = () => Date.parse("2026-12-02T10:00:00-06:00");
 const EPA_DAILY = [{ ZIP_CODE: "77532", UV_INDEX: "4", DATE: "Dec/02/2026" }];
+// Stubs route on the parsed hostname, not a substring of the URL.
+const host = (u) => new URL(u).hostname;
 const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 const stub = (routes) => {
   const calls = [];
@@ -76,7 +78,7 @@ const stub = (routes) => {
     const url = String(u);
     calls.push(url);
     if (url.includes("UVHOURLY")) return routes.hourly();
-    if (url.includes("uvindexapi.com")) return routes.alt();
+    if (host(url) === "uvindexapi.com") return routes.alt();
     if (url.includes("UVDAILY")) return routes.daily();
     throw new Error(`unexpected ${url}`);
   };
@@ -87,7 +89,7 @@ try {
   let calls = stub({ hourly: notFound, alt: () => json(UVAPI_DEC02), daily: () => json(EPA_DAILY) });
   const alt = await fetchUv();
   check("EPA hourly 404 → uvindexapi.com rows", { source: alt.source, degraded: alt.degraded, n: alt.hourly.length, noon: alt.hourly.find((e) => e.hour === 12)?.value }, { source: "uvindexapi", degraded: "EPA UV request failed: 404", n: 7, noon: 4 });
-  check("asks for Central time explicitly", calls.some((u) => u.includes("uvindexapi.com") && u.includes("timezone=America/Chicago")), true);
+  check("asks for Central time explicitly", calls.some((u) => host(u) === "uvindexapi.com" && new URL(u).searchParams.get("timezone") === "America/Chicago"), true);
   check("EPA's daily product is not fetched when uvindexapi.com answered", calls.some((u) => u.includes("UVDAILY")), false);
 
   stub({ hourly: notFound, alt: () => json({ ok: false, message: "down" }, 503), daily: () => json(EPA_DAILY) });
@@ -97,7 +99,7 @@ try {
   calls = stub({ hourly: () => json([{ DATE_TIME: "Dec/02/2026 12 PM", UV_VALUE: 4 }]), alt: () => json(UVAPI_DEC02), daily: () => json(EPA_DAILY) });
   const epa = await fetchUv();
   check("EPA hourly up → EPA rows, no source tag", { source: epa.source, hourly: epa.hourly }, { source: undefined, hourly: [{ date: "2026-12-02", hour: 12, value: 4 }] });
-  check("uvindexapi.com is not called while EPA answers", calls.some((u) => u.includes("uvindexapi.com")), false);
+  check("uvindexapi.com is not called while EPA answers", calls.some((u) => host(u) === "uvindexapi.com"), false);
 } finally {
   globalThis.fetch = realFetch;
 }
@@ -137,7 +139,7 @@ check("/api/weather: uv carries attribution and licence", { peak: api.uv?.peakTo
 const plain = await createHarness({ mutate: (v) => { v.weather.uv = { hourly: day("2026-11-10") }; } });
 const epaHtml = await (await plain.get("/uv", { headers: { accept: "text/html" } })).text();
 check("EPA data: /uv credits the EPA", epaHtml.includes('UV forecast from the <a href="https://www.epa.gov/sunsafety">'), true);
-check("EPA data: no uvindexapi.com link", epaHtml.includes("uvindexapi.com"), false);
+check("EPA data: no uvindexapi.com link", /uvindexapi\.com/.test(epaHtml), false);
 const epaApi = await (await plain.get("/api/weather")).json();
 check("EPA data: /api/weather source is the EPA, no licence field", { source: epaApi.uv?.source, license: epaApi.uv?.license }, { source: "U.S. EPA (Envirofacts UV, ZIP 77532)", license: undefined });
 
@@ -252,23 +254,23 @@ try {
     globalThis.fetch = async (u) => {
       const url = String(u); calls.push(url);
       if (url.includes("UVHOURLY")) return notFound();
-      if (url.includes("uvindexapi.com")) return json({ ok: false }, 503);
+      if (host(url) === "uvindexapi.com") return json({ ok: false }, 503);
       if (url.includes("UVDAILY")) return json(daily);
-      if (url.includes("openuv.io")) return new Response(JSON.stringify(OPENUV_DEC02), { headers: { "x-ratelimit-remaining": "40" } });
+      if (host(url) === "api.openuv.io") return new Response(JSON.stringify(OPENUV_DEC02), { headers: { "x-ratelimit-remaining": "40" } });
       throw new Error(url);
     };
     return calls;
   };
   calls = chain({ daily: EPA_DAILY });
   const todayDaily = await fetchUv({ env: { OPENUV_API_KEY: "k", WEATHER: memKv() }, allowOpenUvFetch: true });
-  check("EPA daily peak for today wins over OpenUV.io", { daily: todayDaily.daily, source: todayDaily.source, openuv: calls.some((u) => u.includes("openuv.io")) }, { daily: { date: "2026-12-02", peak: 4 }, source: undefined, openuv: false });
+  check("EPA daily peak for today wins over OpenUV.io", { daily: todayDaily.daily, source: todayDaily.source, openuv: calls.some((u) => host(u) === "api.openuv.io") }, { daily: { date: "2026-12-02", peak: 4 }, source: undefined, openuv: false });
   const STALE = [{ ZIP_CODE: "77532", UV_INDEX: "4", DATE: "Nov/30/2026" }];
   calls = chain({ daily: STALE });
   const ou = await fetchUv({ env: { OPENUV_API_KEY: "k", WEATHER: memKv() }, allowOpenUvFetch: true });
   check("EPA daily stale → OpenUV.io rows", { source: ou.source, noon: ou.hourly.find((e) => e.date === "2026-12-02" && e.hour === 12)?.value }, { source: "openuv", noon: 4 });
   calls = chain({ daily: STALE });
   const cold = await fetchUv({ env: { OPENUV_API_KEY: "k", WEATHER: memKv() } });
-  check("cold warm, no OpenUV cache → stale EPA daily, no OpenUV call", { daily: cold.daily?.date, openuv: calls.some((u) => u.includes("openuv.io")) }, { daily: "2026-11-30", openuv: false });
+  check("cold warm, no OpenUV cache → stale EPA daily, no OpenUV call", { daily: cold.daily?.date, openuv: calls.some((u) => host(u) === "api.openuv.io") }, { daily: "2026-11-30", openuv: false });
 } finally {
   globalThis.fetch = realFetch;
   Date.now = realNow;
@@ -287,9 +289,9 @@ console.log("\nfetchWeather — fetches NWS sky cover only for OpenUV.io, and ap
       if (url === "https://api.weather.gov/f" || url === "https://api.weather.gov/h") return j({ properties: { periods: [] } });
       if (url.includes("/alerts/active")) return j({ features: [] });
       if (url.includes("UVHOURLY")) return j({ error: "x" }, 404);
-      if (url.includes("uvindexapi.com")) return alt ? j(UVAPI_DEC02) : j({ ok: false }, 503);
+      if (host(url) === "uvindexapi.com") return alt ? j(UVAPI_DEC02) : j({ ok: false }, 503);
       if (url.includes("UVDAILY")) return j([{ ZIP_CODE: "77532", UV_INDEX: "4", DATE: "Nov/30/2026" }]);
-      if (url.includes("openuv.io")) return j(OPENUV_DEC02);
+      if (host(url) === "api.openuv.io") return j(OPENUV_DEC02);
       if (url === G) return grid ? j(grid) : j({}, 500);
       return j({}, 404);
     };
