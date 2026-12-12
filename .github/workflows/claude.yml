@@ -88,12 +88,31 @@ jobs:
     #
     # Keep this in sync with `allowed_bots` below: the action performs its own
     # actor check, so BOTH must name github-actions[bot] or the path is dead.
+    #
+    # TRUSTED THREADS ONLY (2026-12-12). The actor check above decides who
+    # can START a run; it says nothing about whose text Claude then reads.
+    # The repo is public, so anyone can open an issue or a pull request, and
+    # when the owner (or a cloud session) @mentions Claude on it, or labels
+    # or assigns it, Claude takes that stranger's title and body into its
+    # context with bare Bash and CLAUDE_CODE_OAUTH_TOKEN in the environment.
+    # That is the "Comment and Control" prompt-injection class. The action
+    # already strips HTML comments and invisible characters and refuses
+    # actors without write access, but visible text is still read as-is.
+    # So the run also requires the thread itself to be opened by the owner
+    # or a collaborator, or by one of two bots whose text comes from this
+    # repo or its dependency manifests: github-actions[bot] (pollen-watch)
+    # and dependabot[bot]. `include_comments_by_actor` below does the same
+    # for the comments inside a trusted thread.
     if: >-
-      github.event.sender.type != 'Bot'
-      || (github.event_name == 'issues'
-          && github.event.action == 'opened'
-          && github.event.sender.login == 'github-actions[bot]'
-          && contains(github.event.issue.labels.*.name, 'pollen-watch'))
+      (github.event.sender.type != 'Bot'
+       || (github.event_name == 'issues'
+           && github.event.action == 'opened'
+           && github.event.sender.login == 'github-actions[bot]'
+           && contains(github.event.issue.labels.*.name, 'pollen-watch')))
+      && (contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'),
+                   github.event.issue.author_association || github.event.pull_request.author_association)
+          || contains(fromJSON('["github-actions[bot]","dependabot[bot]"]'),
+                      github.event.issue.user.login || github.event.pull_request.user.login))
 
     # Wide by design — Claude opens branches and PRs, comments, and reads CI.
     # `contents: write` is what lets it push a branch; it still cannot push to
@@ -153,6 +172,13 @@ jobs:
           # to any bot account that can comment. An earlier revision used
           # `"*"` and claimed otherwise; that was wrong.
           allowed_bots: "github-actions[bot]"
+
+          # Only these authors' comments, reviews and review comments reach
+          # Claude's context. A stranger's reply on one of the owner's own
+          # issues or PRs is dropped, so it cannot carry instructions in.
+          # Pairs with the trusted-thread clause of the job-level `if:`.
+          # Add a collaborator's login here if one is ever added to the repo.
+          include_comments_by_actor: "reloru,claude[bot],github-actions[bot],dependabot[bot],github-advanced-security[bot]"
 
           # Lets Claude read CI: get_ci_status, get_workflow_run_details,
           # download_job_log. Pairs with `actions: read` above — both are
