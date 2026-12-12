@@ -344,14 +344,19 @@ Three things worth knowing before changing it:
   with the action, which does it case-insensitively. Do not "optimize" it
   back into the workflow without handling case.
 - **There IS an `if:` guard on the ACTOR**, and since 2026-09-09 it carries
-  the single bot exception:
+  the single bot exception. Since 2026-12-12 it also requires a **trusted
+  thread** (next bullet):
 
   ```
-  github.event.sender.type != 'Bot'
-  || (github.event_name == 'issues'
-      && github.event.action == 'opened'
-      && github.event.sender.login == 'github-actions[bot]'
-      && contains(github.event.issue.labels.*.name, 'pollen-watch'))
+  (github.event.sender.type != 'Bot'
+   || (github.event_name == 'issues'
+       && github.event.action == 'opened'
+       && github.event.sender.login == 'github-actions[bot]'
+       && contains(github.event.issue.labels.*.name, 'pollen-watch')))
+  && (contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'),
+               github.event.issue.author_association || github.event.pull_request.author_association)
+      || contains(fromJSON('["github-actions[bot]","dependabot[bot]"]'),
+                  github.event.issue.user.login || github.event.pull_request.user.login))
   ```
 
   None of the phrase-guard risk above — it never inspects the comment body.
@@ -369,6 +374,40 @@ Three things worth knowing before changing it:
   `github.event.issue.labels` on the `opened` event, so `pollen-watch.yml`
   must pass `--label` in the `gh issue create` call. A label applied
   afterwards arrives as `labeled`, which the guard deliberately excludes.
+
+- **Trusted threads only (2026-12-12): whose text Claude reads, not just
+  who starts it.** The actor guard and the action's write-access check
+  decide who can *start* a run. They say nothing about the thread Claude
+  then reads. The repo is public, so anyone can open a pull request (and,
+  until issues were restricted to collaborators on 2026-12-12, an issue).
+  When the owner or a cloud session `@claude`s, labels or assigns such a
+  thread, Claude reads a stranger's title and body with bare `Bash` and
+  `CLAUDE_CODE_OAUTH_TOKEN` in its environment: the "Comment and Control"
+  prompt-injection class. The action (v1.0.290, checked in its source)
+  already strips HTML comments, invisible characters and hidden HTML
+  attributes, refuses actors without write access, denies code-running
+  commands on PRs whose author lacks write access (`restrict_untrusted_prs`,
+  default on) and redacts GitHub and Anthropic tokens from its output, but
+  plain visible text reaches Claude unchanged. Two guards close that:
+
+  - the job `if:` above requires the issue or PR to be opened by an
+    `OWNER`/`MEMBER`/`COLLABORATOR`, or by `github-actions[bot]`
+    (pollen-watch) or `dependabot[bot]` (its PR bodies quote upstream
+    release notes; accepted risk, they come from the repo's own
+    dependencies);
+  - `include_comments_by_actor` limits the comments, reviews and review
+    comments Claude sees to `reloru`, `claude[bot]`, `github-actions[bot]`,
+    `dependabot[bot]` and `github-advanced-security[bot]`, so a stranger's
+    reply on one of the owner's threads is dropped. Add a collaborator's
+    login there if one is ever added.
+
+  | Event | Runs? |
+  |---|---|
+  | owner `@claude`s on an owner-opened issue or PR | yes |
+  | owner `@claude`s, labels or assigns a stranger's issue or PR | no |
+  | owner `@claude`s on a Dependabot PR | yes |
+  | pollen-watch issue opened by `github-actions[bot]` | yes |
+  | stranger comments on an owner thread, owner then `@claude`s | yes, stranger's comment filtered out |
 
 `permissions:` is `contents: write`, `pull-requests: write`,
 `issues: write`, `actions: read`, `id-token: write`. `contents: write` is
